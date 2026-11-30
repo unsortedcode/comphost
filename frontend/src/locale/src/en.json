@@ -728,6 +728,69 @@
 	"login.title": {
 		"defaultMessage": "Login to your account"
 	},
+	"move.action": {
+		"defaultMessage": "Move or copy…"
+	},
+	"move.action.copy": {
+		"defaultMessage": "Copy"
+	},
+	"move.action.move": {
+		"defaultMessage": "Move"
+	},
+	"move.back-done": {
+		"defaultMessage": "Started here again; the copy on the other instance was stopped."
+	},
+	"move.back-done-alone": {
+		"defaultMessage": "Started here again. The other instance couldn't be reached — stop its copy there."
+	},
+	"move.badge": {
+		"defaultMessage": "moved to {peer}"
+	},
+	"move.banner": {
+		"defaultMessage": "Moved to {peer} as {name} ({at}). It's stopped here and kept until you delete it."
+	},
+	"move.cloudflare": {
+		"defaultMessage": "Point the domains at that server through Cloudflare (its Cloudflare settings)"
+	},
+	"move.done-copy": {
+		"defaultMessage": "Copied to {name}."
+	},
+	"move.done-move": {
+		"defaultMessage": "Moved to {name}. It's stopped here."
+	},
+	"move.exposures": {
+		"defaultMessage": "Publish its domains and ports there"
+	},
+	"move.fits": {
+		"defaultMessage": "{name} has room for it."
+	},
+	"move.mode.copy": {
+		"defaultMessage": "Copy"
+	},
+	"move.mode.copy-help": {
+		"defaultMessage": "A copy starts on the other instance; the stack keeps running here unchanged."
+	},
+	"move.mode.move": {
+		"defaultMessage": "Move"
+	},
+	"move.mode.move-help": {
+		"defaultMessage": "The stack, its files, volumes and databases go to the other instance and start there. Here it's stopped once the final copy is made and stays, stopped and marked as moved, until you delete it — so you can move it back."
+	},
+	"move.name": {
+		"defaultMessage": "Name there"
+	},
+	"move.start-here": {
+		"defaultMessage": "Start here again"
+	},
+	"move.title": {
+		"defaultMessage": "Move or copy {name}"
+	},
+	"move.to": {
+		"defaultMessage": "To"
+	},
+	"move.warmup": {
+		"defaultMessage": "Copy once while it keeps running, so it's only stopped for the changes since (recommended)"
+	},
 	"nginx-config.label": {
 		"defaultMessage": "Custom Nginx Configuration"
 	},
@@ -794,6 +857,9 @@
 	"object.event.backed-up": {
 		"defaultMessage": "Backed up {object}"
 	},
+	"object.event.copied": {
+		"defaultMessage": "Copied {object}"
+	},
 	"object.event.created": {
 		"defaultMessage": "Created {object}"
 	},
@@ -836,8 +902,20 @@
 	"object.event.linked": {
 		"defaultMessage": "Linked {object} to a stack"
 	},
+	"object.event.moved": {
+		"defaultMessage": "Moved {object}"
+	},
+	"object.event.moved-back": {
+		"defaultMessage": "Moved {object} back"
+	},
 	"object.event.paired": {
 		"defaultMessage": "Paired with {object}"
+	},
+	"object.event.received-copy": {
+		"defaultMessage": "Received a copy: {object}"
+	},
+	"object.event.received-move": {
+		"defaultMessage": "Received {object}"
 	},
 	"object.event.renewed": {
 		"defaultMessage": "Renewed {object}"

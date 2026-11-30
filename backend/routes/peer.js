@@ -4,9 +4,11 @@
 import express from "express";
 import internalPeer from "../internal/peer.js";
 import internalSettingsTransfer from "../internal/settings-transfer.js";
+import internalStackMove from "../internal/stack-move.js";
 import errs from "../lib/error.js";
 import validator from "../lib/validator/index.js";
 import { debug, express as logger } from "../logger.js";
+import peerRepoRoutes from "./peer-repo.js";
 
 const router = express.Router({ caseSensitive: true, strict: true, mergeParams: true });
 
@@ -57,6 +59,9 @@ router.use(async (req, res, next) => {
 	}
 });
 
+/** The restic repository this peer writes stacks into (moves and copies). */
+router.use("/repo", peerRepoRoutes);
+
 /** GET /api/peer/hello — name and version, to check the pairing */
 router.get(
 	"/hello",
@@ -97,6 +102,49 @@ router.post(
 	answer(async (req, res) =>
 		internalSettingsTransfer.applyFrom(res.locals.peer, req.body?.bundle, req.body?.choices || {}),
 	),
+);
+
+/** POST /api/peer/stacks/check — would the caller's stack fit here? */
+router.post(
+	"/stacks/check",
+	answer((req, res) => internalStackMove.receiveCheck(res.locals.peer, req.body || {})),
+);
+
+/** POST /api/peer/stacks/receive — restore a run the caller sent as a new stack (a job) */
+router.post(
+	"/stacks/receive",
+	answer(async (req, res) => {
+		const data = await validator(
+			{
+				additionalProperties: false,
+				required: ["source_stack", "run_time", "name", "repo_password"],
+				properties: {
+					source_stack: { type: "string", minLength: 1 },
+					run_time: { type: "string", minLength: 1 },
+					name: { type: "string", minLength: 1 },
+					exposures: { type: "boolean" },
+					cloudflare: { type: "boolean" },
+					repo_password: { type: "string", minLength: 1 },
+					owner_email: { type: "string" },
+					mode: { type: "string", enum: ["move", "copy"] },
+				},
+			},
+			req.body,
+		);
+		return internalStackMove.receive(res.locals.peer, data);
+	}),
+);
+
+/** GET /api/peer/stacks/jobs/:id — progress of a receive */
+router.get(
+	"/stacks/jobs/:job_id",
+	answer((req, res) => internalStackMove.job(res.locals.peer, req.params.job_id)),
+);
+
+/** POST /api/peer/stacks/stop { name } — the caller moved a stack back; stop the copy here */
+router.post(
+	"/stacks/stop",
+	answer((req, res) => internalStackMove.stopReceived(res.locals.peer, String(req.body?.name || ""))),
 );
 
 export default router;

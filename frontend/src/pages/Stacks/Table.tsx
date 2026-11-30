@@ -144,6 +144,11 @@ export default function Table({
 									<T id="backups.failed-badge" />
 								</Link>
 							)}
+							{row.meta?.movedTo && (
+								<Link to={`/stacks/${row.id}`} className="badge bg-azure-lt ms-2">
+									<T id="move.badge" data={{ peer: row.meta.movedTo.peerName }} />
+								</Link>
+							)}
 							{(row.driftCount ?? 0) > 0 && (
 								<Link to={`/stacks/${row.id}`} className="badge bg-red-lt ms-2">
 									<IconAlertTriangle size={11} className="me-1" />
@@ -186,8 +191,8 @@ export default function Table({
 										</>
 									) : (
 										<>
-											<IconArrowsLeftRight size={12} className="text-blue me-1" />
-											:{e.incomingPort} ({(e.protocols || []).join("/")})
+											<IconArrowsLeftRight size={12} className="text-blue me-1" />:
+											{e.incomingPort} ({(e.protocols || []).join("/")})
 										</>
 									)}
 								</span>
@@ -222,90 +227,153 @@ export default function Table({
 								<span className="dropdown-header">
 									<T id="object.actions-title" tData={{ object: "stack" }} data={{ id: row.id }} />
 								</span>
-									{can.edit && (
-										<a className="dropdown-item" href="#" onClick={(e) => { e.preventDefault(); onEdit?.(row.id); }}>
-											<IconEdit size={16} />
-											<T id="action.edit" />
-										</a>
-									)}
-									<a className="dropdown-item" href="#" onClick={(e) => { e.preventDefault(); onLogs?.(row.id); }}>
-										<IconFileText size={16} />
-										<T id="stack.action.logs" />
+								{can.edit && (
+									<a
+										className="dropdown-item"
+										href="#"
+										onClick={(e) => {
+											e.preventDefault();
+											onEdit?.(row.id);
+										}}
+									>
+										<IconEdit size={16} />
+										<T id="action.edit" />
 									</a>
-									{can.console && (
-										<a className="dropdown-item" href="#" onClick={(e) => { e.preventDefault(); onConsole?.(row.id); }}>
-											<IconTerminal2 size={16} />
-											<T id="stack.action.console" />
-										</a>
-									)}
-									{can.expose && (
-										<a className="dropdown-item" href="#" onClick={(e) => { e.preventDefault(); onExpose?.(row.id); }}>
-											<IconWorld size={16} />
-											<T id="stack.action.expose" />
-										</a>
-									)}
-									{can.expose && (
-										<a className="dropdown-item" href="#" onClick={(e) => { e.preventDefault(); onStream?.(row.id); }}>
-											<IconArrowsLeftRight size={16} />
-											<T id="stack.action.stream" />
-										</a>
-									)}
-									{can.edit && (
-										<a className="dropdown-item" href="#" onClick={(e) => { e.preventDefault(); onEnv?.(row.id); }}>
-											<IconVariable size={16} />
-											<T id="stack.action.env" />
-										</a>
-									)}
-																		{can.operate && (
-										<a className="dropdown-item" href="#" onClick={(e) => { e.preventDefault(); onUpdates?.(row.id); }}>
-											<IconRefresh size={16} />
-											<T id="stack.action.check-updates" />
-										</a>
-									)}
-									{can.edit && (
-										<a className="dropdown-item" href="#" onClick={(e) => { e.preventDefault(); onStatusSettings?.(row.id); }}>
-											<IconActivity size={16} />
-											<T id="stack.action.status-settings" />
-										</a>
-									)}
-									{can.operate && <div className="dropdown-divider" />}
-									{can.operate && (
-										<a className="dropdown-item" href="#" onClick={act("deploy")}>
-											<IconArrowUp size={16} />
-											<T id="stack.action.deploy" />
-										</a>
-									)}
-									{can.operate && (
-										<a className="dropdown-item" href="#" onClick={act("restart")}>
-											<IconReload size={16} />
-											<T id="stack.action.restart" />
-										</a>
-									)}
-									{can.operate && (
-										<a className="dropdown-item" href="#" onClick={act("stop")}>
-											<IconPlayerStop size={16} />
-											<T id="stack.action.stop" />
-										</a>
-									)}
-									{can.operate && (
-										<a className="dropdown-item" href="#" onClick={act("down")}>
-											<IconPlayerStop size={16} />
-											<T id="stack.action.down" />
-										</a>
-									)}
-									{can.operate && (
-										<a className="dropdown-item" href="#" onClick={act("update")}>
-											<IconRefresh size={16} />
-											<T id="stack.action.update" />
-										</a>
-									)}
-									{can.delete && <div className="dropdown-divider" />}
-									{can.delete && (
-										<a className="dropdown-item" href="#" onClick={(e) => { e.preventDefault(); onDelete?.(row.id); }}>
-											<IconTrash size={16} />
-											<T id="action.delete" />
-										</a>
-									)}
+								)}
+								<a
+									className="dropdown-item"
+									href="#"
+									onClick={(e) => {
+										e.preventDefault();
+										onLogs?.(row.id);
+									}}
+								>
+									<IconFileText size={16} />
+									<T id="stack.action.logs" />
+								</a>
+								{can.console && (
+									<a
+										className="dropdown-item"
+										href="#"
+										onClick={(e) => {
+											e.preventDefault();
+											onConsole?.(row.id);
+										}}
+									>
+										<IconTerminal2 size={16} />
+										<T id="stack.action.console" />
+									</a>
+								)}
+								{can.expose && (
+									<a
+										className="dropdown-item"
+										href="#"
+										onClick={(e) => {
+											e.preventDefault();
+											onExpose?.(row.id);
+										}}
+									>
+										<IconWorld size={16} />
+										<T id="stack.action.expose" />
+									</a>
+								)}
+								{can.expose && (
+									<a
+										className="dropdown-item"
+										href="#"
+										onClick={(e) => {
+											e.preventDefault();
+											onStream?.(row.id);
+										}}
+									>
+										<IconArrowsLeftRight size={16} />
+										<T id="stack.action.stream" />
+									</a>
+								)}
+								{can.edit && (
+									<a
+										className="dropdown-item"
+										href="#"
+										onClick={(e) => {
+											e.preventDefault();
+											onEnv?.(row.id);
+										}}
+									>
+										<IconVariable size={16} />
+										<T id="stack.action.env" />
+									</a>
+								)}
+								{can.operate && (
+									<a
+										className="dropdown-item"
+										href="#"
+										onClick={(e) => {
+											e.preventDefault();
+											onUpdates?.(row.id);
+										}}
+									>
+										<IconRefresh size={16} />
+										<T id="stack.action.check-updates" />
+									</a>
+								)}
+								{can.edit && (
+									<a
+										className="dropdown-item"
+										href="#"
+										onClick={(e) => {
+											e.preventDefault();
+											onStatusSettings?.(row.id);
+										}}
+									>
+										<IconActivity size={16} />
+										<T id="stack.action.status-settings" />
+									</a>
+								)}
+								{can.operate && <div className="dropdown-divider" />}
+								{can.operate && (
+									<a className="dropdown-item" href="#" onClick={act("deploy")}>
+										<IconArrowUp size={16} />
+										<T id="stack.action.deploy" />
+									</a>
+								)}
+								{can.operate && (
+									<a className="dropdown-item" href="#" onClick={act("restart")}>
+										<IconReload size={16} />
+										<T id="stack.action.restart" />
+									</a>
+								)}
+								{can.operate && (
+									<a className="dropdown-item" href="#" onClick={act("stop")}>
+										<IconPlayerStop size={16} />
+										<T id="stack.action.stop" />
+									</a>
+								)}
+								{can.operate && (
+									<a className="dropdown-item" href="#" onClick={act("down")}>
+										<IconPlayerStop size={16} />
+										<T id="stack.action.down" />
+									</a>
+								)}
+								{can.operate && (
+									<a className="dropdown-item" href="#" onClick={act("update")}>
+										<IconRefresh size={16} />
+										<T id="stack.action.update" />
+									</a>
+								)}
+								{can.delete && <div className="dropdown-divider" />}
+								{can.delete && (
+									<a
+										className="dropdown-item"
+										href="#"
+										onClick={(e) => {
+											e.preventDefault();
+											onDelete?.(row.id);
+										}}
+									>
+										<IconTrash size={16} />
+										<T id="action.delete" />
+									</a>
+								)}
 							</div>
 						</span>
 					);
@@ -313,7 +381,20 @@ export default function Table({
 				meta: { className: "text-end w-1" },
 			}),
 		],
-		[columnHelper, busyId, onEdit, onAction, onDelete, onLogs, onConsole, onExpose, onEnv, onStream, onUpdates, onStatusSettings],
+		[
+			columnHelper,
+			busyId,
+			onEdit,
+			onAction,
+			onDelete,
+			onLogs,
+			onConsole,
+			onExpose,
+			onEnv,
+			onStream,
+			onUpdates,
+			onStatusSettings,
+		],
 	);
 
 	const [sorting, setSorting] = useState<SortingState>([]);

@@ -319,6 +319,7 @@ const notifyFailure = async (stack, target, error) => {
  * @param   {Object}   [o.policy]
  * @param   {Function} [o.onProgress]
  * @param   {boolean}  [o.stopAll]  stop every service for the copy (a move's final run)
+ * @param   {boolean}  [o.keepStopped] don't start the stopped services again afterwards
  * @returns {Promise<Object>} the backup_run row
  */
 const runBackup = async (stack, target, o = {}) => {
@@ -473,7 +474,8 @@ const runBackup = async (stack, target, o = {}) => {
 		}
 		throw err;
 	} finally {
-		for (const name of stopped) {
+		// A move's final run leaves them down: nothing may change after the copy.
+		for (const name of o.keepStopped ? [] : stopped) {
 			note(`Starting ${name} again`);
 			await composeIn(plan.dir, "start", name).catch((e) => note(`Couldn't start ${name}: ${e.message}`));
 		}

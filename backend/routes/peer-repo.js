@@ -1,0 +1,149 @@
+// A restic repository a paired instance writes to — /api/peer/repo/. The REST
+// backend protocol (v1 and v2) as restic's own rest-server speaks it, for one
+// repository per peer under /data/peer-repos/<peer id>. Mounted behind the peer
+// authentication in routes/peer.js; restic sends the peer's id and key as HTTP
+// Basic credentials.
+import fs from "node:fs";
+import path from "node:path";
+import { pipeline } from "node:stream/promises";
+import express from "express";
+import { debug, express as logger } from "../logger.js";
+
+export const PEER_REPOS_DIR = "/data/peer-repos";
+const TYPES = new Set(["data", "keys", "locks", "snapshots", "index"]);
+const NAME = /^[a-f0-9]{64}$/;
+const V2 = "application/vnd.x.restic.rest.v2";
+
+export const repoDirOf = (peerId) => path.join(PEER_REPOS_DIR, String(peerId));
+
+const router = express.Router({ caseSensitive: true, strict: false, mergeParams: true });
+
+const fileOf = (dir, type, name) =>
+	type === "data" ? path.join(dir, "data", name.slice(0, 2), name) : path.join(dir, type, name);
+
+const sendFile = (req, res, file) => {
+	let stat;
+	try {
+		stat = fs.statSync(file);
+	} catch {
+		res.sendStatus(404);
+		return;
+	}
+	// Byte ranges must reach restic as stored, not recompressed.
+	res.setHeader("Cache-Control", "no-transform");
+	res.setHeader("Content-Type", "application/octet-stream");
+	res.setHeader("Accept-Ranges", "bytes");
+	const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || "");
+	let start = 0;
+	let end = stat.size - 1;
+	if (range && (range[1] || range[2])) {
+		if (range[1]) {
+			start = Number(range[1]);
+			if (range[2]) end = Math.min(Number(range[2]), stat.size - 1);
+		} else {
+			start = Math.max(0, stat.size - Number(range[2]));
+		}
+		if (start > end || start >= stat.size) {
+			res.setHeader("Content-Range", `bytes */${stat.size}`);
+			res.sendStatus(416);
+			return;
+		}
+		res.status(206);
+		res.setHeader("Content-Range", `bytes ${start}-${end}/${stat.size}`);
+	} else {
+		res.status(200);
+	}
+	res.setHeader("Content-Length", end - start + 1);
+	if (req.method === "HEAD") {
+		res.end();
+		return;
+	}
+	fs.createReadStream(file, { start, end }).pipe(res);
+};
+
+/** Write the request body to `file`, atomically (temp file + rename). */
+const receive = async (req, file) => {
+	fs.mkdirSync(path.dirname(file), { recursive: true });
+	const tmp = `${file}.tmp-${process.pid}-${Date.now()}`;
+	try {
+		await pipeline(req, fs.createWriteStream(tmp, { mode: 0o600 }));
+		fs.renameSync(tmp, file);
+	} catch (err) {
+		fs.rmSync(tmp, { force: true });
+		throw err;
+	}
+};
+
+router.use(async (req, res) => {
+	const dir = repoDirOf(res.locals.peer.id);
+	const parts = req.path.split("/").filter(Boolean);
+	try {
+		// POST /?create=true — make the repository's folders.
+		if (parts.length === 0) {
+			if (req.method === "POST" && req.query.create === "true") {
+				for (const t of TYPES) fs.mkdirSync(path.join(dir, t), { recursive: true });
+				res.sendStatus(200);
+				return;
+			}
+			res.sendStatus(405);
+			return;
+		}
+		if (parts.length === 1 && parts[0] === "config") {
+			const file = path.join(dir, "config");
+			if (req.method === "GET" || req.method === "HEAD") return sendFile(req, res, file);
+			if (req.method === "POST") {
+				await receive(req, file);
+				res.sendStatus(200);
+				return;
+			}
+			res.sendStatus(405);
+			return;
+		}
+		const [type, name] = parts;
+		if (!TYPES.has(type) || parts.length > 2 || (name !== undefined && !NAME.test(name))) {
+			res.sendStatus(404);
+			return;
+		}
+		if (name === undefined) {
+			if (req.method !== "GET") {
+				res.sendStatus(405);
+				return;
+			}
+			// List: v2 wants names with sizes.
+			const base = path.join(dir, type);
+			const files = [];
+			const walk = (d) => {
+				for (const e of fs.existsSync(d) ? fs.readdirSync(d, { withFileTypes: true }) : []) {
+					if (e.isDirectory()) walk(path.join(d, e.name));
+					else if (NAME.test(e.name))
+						files.push({ name: e.name, size: fs.statSync(path.join(d, e.name)).size });
+				}
+			};
+			walk(base);
+			const v2 = String(req.headers.accept || "").includes(V2);
+			res.setHeader("Content-Type", v2 ? V2 : "application/vnd.x.restic.rest.v1");
+			// end(), not send(): send() appends "; charset=utf-8", and restic matches the type exactly.
+			res.status(200).end(JSON.stringify(v2 ? files : files.map((f) => f.name)));
+			return;
+		}
+		const file = fileOf(dir, type, name);
+		if (req.method === "GET" || req.method === "HEAD") return sendFile(req, res, file);
+		if (req.method === "POST") {
+			await receive(req, file);
+			res.sendStatus(200);
+			return;
+		}
+		if (req.method === "DELETE") {
+			fs.rmSync(file, { force: true });
+			res.sendStatus(200);
+			return;
+		}
+		res.sendStatus(405);
+	} catch (err) {
+		debug(logger, `peer repo ${req.method} ${req.path}: ${err.message}`);
+		if (!res.headersSent) res.sendStatus(500);
+		else res.end();
+	}
+});
+
+export default router;

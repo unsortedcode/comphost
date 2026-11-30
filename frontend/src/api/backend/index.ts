@@ -60,6 +60,7 @@ export * from "./setPermissions";
 export * from "./stackAccess";
 export * from "./stackAction";
 export * from "./stackBackups";
+export * from "./stackMove";
 export * from "./streamPost";
 export * from "./testHttpCertificate";
 export * from "./toggleDeadHost";

@@ -228,6 +228,17 @@ unchanged and aren't repeated here — this is what the fork adds or fixes.
   you choose per item to create, replace, keep this side's, or keep both. Users
   are created with a random password, shown once; passwords and two-factor
   setups aren't copied, and nobody loses admin rights through an import.
+- **Move or copy a stack** (stack page) — with its files, volumes and
+  databases, to a paired instance, under the same or another name. The other
+  side first says whether it fits (name, container names, ports, domains). A
+  move copies once while the stack keeps running, then stops everything but the
+  databases, takes a final copy with the databases dumped, and starts the stack
+  there — publishing its domains and ports again, and pointing them there
+  through Cloudflare if you ask. The original stays here, stopped and marked as
+  moved, until you delete it; **Start here again** undoes the move and stops
+  the copy on the other side. A copy leaves the original running. The data
+  travels in a deduplicated, encrypted restic repository the receiving instance
+  keeps for each pairing, so moving the same stack again sends only changes.
 
 ---
 

@@ -9,6 +9,7 @@ import {
 	IconRefresh,
 	IconReload,
 	IconTerminal2,
+	IconTransfer,
 	IconVariable,
 } from "@tabler/icons-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -16,12 +17,20 @@ import { useState } from "react";
 import Alert from "react-bootstrap/Alert";
 import { Link, useParams } from "react-router-dom";
 import type { DriftFinding } from "src/api/backend";
-import { acceptStackDrift, getStackDrift, getStackServices, type StackAction } from "src/api/backend";
+import {
+	acceptStackDrift,
+	getMoveTargets,
+	getStackDrift,
+	getStackServices,
+	type StackAction,
+	startStackHereAgain,
+} from "src/api/backend";
 import { HasPermission, LoadingPage } from "src/components";
 import { useLocaleState } from "src/context";
 import { useStacks } from "src/hooks";
 import { formatDateTime, intl, T } from "src/locale";
 import {
+	showMoveStackModal,
 	showStackActionModal,
 	showStackConsoleModal,
 	showStackEnvModal,
@@ -32,7 +41,7 @@ import {
 	showStackUpdatesModal,
 } from "src/modals";
 import { STACKS, VIEW } from "src/modules/Permissions";
-import { showSuccess } from "src/notifications";
+import { showError, showSuccess } from "src/notifications";
 import DomainsTable from "src/pages/Domains/TableWrapper";
 import AccessCard from "./AccessCard";
 import BackupsCard from "./BackupsCard";
@@ -119,6 +128,13 @@ function StackDetail() {
 		enabled: !!stack,
 		refetchInterval: 30 * 1000,
 	});
+	// Paired instances to move to: admins who own the stack only (the call is refused otherwise).
+	const moveTargets = useQuery({
+		queryKey: ["stack", id, "move-targets"],
+		queryFn: () => getMoveTargets(id),
+		enabled: !!stack?.access?.manageAccess,
+		retry: false,
+	});
 
 	if (isLoading) return <LoadingPage />;
 	if (isError) return <Alert variant="danger">{error?.message || "Unknown error"}</Alert>;
@@ -140,6 +156,7 @@ function StackDetail() {
 			queryClient.invalidateQueries({ queryKey: ["stack", id] });
 		}
 	};
+	const movedTo = stack.meta?.movedTo as { peerName: string; name: string; at: string } | undefined;
 	const btn = (label: string, icon: React.ReactNode, onClick: () => void, extra = "") => (
 		<button type="button" className={`btn btn-sm ${extra}`} disabled={busy} onClick={onClick}>
 			<span className="me-1 d-inline-flex">{icon}</span>
@@ -203,7 +220,45 @@ function StackDetail() {
 					btn("stack.action.check-updates", <IconRefresh size={16} />, () => showStackUpdatesModal(id))}
 				{can?.edit &&
 					btn("stack.action.status-settings", <IconActivity size={16} />, () => showStackStatusModal(id))}
+				{!!moveTargets.data?.length &&
+					!movedTo &&
+					btn("move.action", <IconTransfer size={16} />, () =>
+						showMoveStackModal(id, stack.name, moveTargets.data || []),
+					)}
 			</div>
+
+			{movedTo && (
+				<Alert variant="info">
+					<T id="move.banner" data={{ peer: movedTo.peerName, name: movedTo.name, at: movedTo.at }} />
+					{can?.manageAccess && (
+						<div className="mt-2">
+							<button
+								type="button"
+								className="btn btn-sm"
+								disabled={busy}
+								onClick={async () => {
+									setBusy(true);
+									try {
+										const r = await startStackHereAgain(id);
+										showSuccess(
+											intl.formatMessage({
+												id: r.stoppedThere ? "move.back-done" : "move.back-done-alone",
+											}),
+										);
+									} catch (e: any) {
+										showError(e.message);
+									} finally {
+										setBusy(false);
+										queryClient.invalidateQueries({ queryKey: ["stacks"] });
+									}
+								}}
+							>
+								<T id="move.start-here" />
+							</button>
+						</div>
+					)}
+				</Alert>
+			)}
 
 			<div className="card mb-4">
 				<div className="card-header">

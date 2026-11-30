@@ -486,7 +486,11 @@ const internalRestore = {
 	 * run can belong to a stack on this machine or anywhere else that backed up
 	 * to the same target.
 	 */
-	asNew: async (access, { targetId, sourceStack, runTime, name, exposures, cloudflare }, onProgress) => {
+	asNew: async (
+		access,
+		{ targetId, target: givenTarget, sourceStack, runTime, name, exposures, cloudflare, ownerUserId, meta },
+		onProgress,
+	) => {
 		await access.can("stacks:create", {});
 		await internalStackAccess.assertCanCreate(access);
 		if (!composeStackNameRegex.test(name || "")) {
@@ -499,7 +503,8 @@ const internalRestore = {
 		}
 		const dir = orchestrator.getStackPath(name);
 		if (fs.existsSync(dir)) throw new errs.ValidationError(`${dir} already exists`);
-		const target = await internalSnapshot.targetRaw(targetId);
+		// A paired instance's transfer comes with its own (local) repository.
+		const target = givenTarget || (await internalSnapshot.targetRaw(targetId));
 		const log = [];
 		const note = (m) => {
 			log.push(m);
@@ -525,8 +530,9 @@ const internalRestore = {
 					compose_file_name: manifest.stack.compose_file_name,
 				}),
 				status: 0,
-				owner_user_id: access.token.getUserId(1),
+				owner_user_id: ownerUserId || access.token.getUserId(1),
 				meta: {
+					...(meta || {}),
 					restored_from: { stack: sourceStack, run: runTime, target: target.name },
 					ignore_services: manifest.stack.ignore_services || [],
 				},

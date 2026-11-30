@@ -4,7 +4,8 @@
 //   s3:  { endpoint, bucket, path_prefix, region, access_key_id,
 //          secret_access_key, force_path_style }
 //   ssh: { host, port, user, path, private_key }
-//   rest (paired CompHost): { url, ca_pem }   — see the peer repository
+//   rest (paired CompHost): { url, username, password, ca_pem }   — see the peer repository
+//   local: { path }                          — that repository, on the receiving side
 // plus `restic_password`, generated per target.
 //
 // Streams (volume tars, database dumps) go in with --stdin-from-command, so
@@ -63,8 +64,16 @@ const connectionFor = (target) => {
 			"-o",
 			`sftp.command=ssh -i ${key} -p ${c.port || 22} -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=/dev/null -o BatchMode=yes ${c.user}@${c.host} -s sftp`,
 		);
+	} else if (target.type === "local") {
+		// A repository on this machine's disk: what a paired instance sent here.
+		repo = c.path;
 	} else if (target.type === "rest") {
 		repo = `rest:${c.url}`;
+		// Credentials go in the environment, not the URL (which shows in ps).
+		if (c.username) {
+			env.RESTIC_REST_USERNAME = c.username;
+			env.RESTIC_REST_PASSWORD = c.password || "";
+		}
 		if (c.ca_pem) opts.push("--cacert", tmp("ca", c.ca_pem));
 	} else {
 		throw new errs.ValidationError(`Unknown backup target type: ${target.type}`);

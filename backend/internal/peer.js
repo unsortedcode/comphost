@@ -11,6 +11,7 @@
 // was confirmed as "not trusted" — then the certificate seen while pairing is
 // pinned by its SHA-256 fingerprint and every later call must present it.
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import fs from "node:fs";
 import http from "node:http";
 import https from "node:https";
 import net from "node:net";
@@ -21,6 +22,7 @@ import now from "../models/now_helper.js";
 import peerModel from "../models/peer.js";
 import peerInviteModel from "../models/peer_invite.js";
 import pjson from "../package.json" with { type: "json" };
+import { repoDirOf } from "../routes/peer-repo.js";
 import internalAuditLog from "./audit-log.js";
 import internalComphostSetting from "./comphost-setting.js";
 
@@ -383,6 +385,35 @@ const internalPeer = {
 		return { ok: true, name: hello.name, version: hello.version, ms: Date.now() - started };
 	},
 
+	/**
+	 * The pinned peer's certificate as PEM, fetched over a connection that
+	 * checks the pin — for tools that verify TLS themselves (restic's --cacert).
+	 */
+	certificatePem: (peer) =>
+		new Promise((resolve, reject) => {
+			const u = new URL(peer.url);
+			pinnedConnection(peer.cert_fingerprint, () => null)(
+				{ host: u.hostname, port: Number(u.port) || 443 },
+				(err, socket) => {
+					if (err) {
+						reject(new errs.ValidationError(`Couldn't reach ${u.host}: ${err.message}`));
+						return;
+					}
+					const der = socket.getPeerCertificate(true)?.raw;
+					socket.destroy();
+					if (!der) {
+						reject(new errs.ValidationError(`${u.host} presented no certificate`));
+						return;
+					}
+					const b64 = der
+						.toString("base64")
+						.match(/.{1,64}/g)
+						.join("\n");
+					resolve(`-----BEGIN CERTIFICATE-----\n${b64}\n-----END CERTIFICATE-----\n`);
+				},
+			);
+		}),
+
 	/** What a peer gets from GET /api/peer/hello. */
 	hello: async () => ({ name: await internalPeer.selfName(), version: pjson.version }),
 
@@ -401,6 +432,8 @@ const internalPeer = {
 			}
 		}
 		await peerModel.query().deleteById(peer.id);
+		// The stacks it sent here were restored already; the transfer repository goes.
+		fs.rmSync(repoDirOf(peer.id), { recursive: true, force: true });
 		await internalAuditLog.add(access, {
 			action: "unpaired",
 			object_type: "peer",
@@ -413,6 +446,8 @@ const internalPeer = {
 	/** The other side unpaired: drop it here too. */
 	forget: async (peer) => {
 		await peerModel.query().deleteById(peer.id);
+		// The stacks it sent here were restored already; the transfer repository goes.
+		fs.rmSync(repoDirOf(peer.id), { recursive: true, force: true });
 		logger.info(`${peer.name} unpaired from this instance`);
 		await internalAuditLog.add(internalPeer.systemAccess(peer.created_by), {
 			action: "unpaired",

@@ -4,15 +4,16 @@
 import composerize from "composerize/dist/composerize.js";
 import express from "express";
 import internalBackup from "../internal/backup.js";
-import internalRestore from "../internal/restore.js";
 import internalDrift from "../internal/drift.js";
+import internalRestore from "../internal/restore.js";
 import internalSnapshot, { MODES as SNAPSHOT_MODES } from "../internal/snapshot.js";
 import internalStack from "../internal/stack.js";
 import internalStackAccess, { STACK_ROLES } from "../internal/stack-access.js";
-import { issueTicket } from "../lib/ws/ticket.js";
+import internalStackMove from "../internal/stack-move.js";
 import errs from "../lib/error.js";
 import jwtdecode from "../lib/express/jwt-decode.js";
 import validator from "../lib/validator/index.js";
+import { issueTicket } from "../lib/ws/ticket.js";
 import { debug, express as logger } from "../logger.js";
 
 const router = express.Router({
@@ -572,6 +573,87 @@ router
 			else next(err);
 		}
 	});
+
+/** Paired instances this stack can move to — GET /api/stacks/123/move/targets */
+router
+	.route("/:stack_id/move/targets")
+	.options((_, res) => res.sendStatus(204))
+	.all(jwtdecode())
+	.get(answer((req, res) => internalStackMove.targets(res.locals.access, parseId(req.params.stack_id))));
+
+/** Would it fit there — POST /api/stacks/123/move/check { peer_id, name? } */
+router
+	.route("/:stack_id/move/check")
+	.options((_, res) => res.sendStatus(204))
+	.all(jwtdecode())
+	.post(
+		answer(async (req, res) => {
+			const data = await validator(
+				{
+					additionalProperties: false,
+					required: ["peer_id"],
+					properties: { peer_id: { type: "integer", minimum: 1 }, name: { type: "string" } },
+				},
+				req.body,
+			);
+			return internalStackMove.check(res.locals.access, parseId(req.params.stack_id), data.peer_id, data.name);
+		}),
+	);
+
+/**
+ * Move or copy to a paired instance — POST /api/stacks/123/move
+ * { peer_id, mode, name?, exposures?, cloudflare?, warmup? }, streamed like backup/run.
+ */
+router
+	.route("/:stack_id/move")
+	.options((_, res) => res.sendStatus(204))
+	.all(jwtdecode())
+	.post(async (req, res, next) => {
+		try {
+			const id = parseId(req.params.stack_id);
+			const data = await validator(
+				{
+					additionalProperties: false,
+					required: ["peer_id", "mode"],
+					properties: {
+						peer_id: { type: "integer", minimum: 1 },
+						mode: { type: "string", enum: ["move", "copy"] },
+						name: { type: "string" },
+						exposures: { type: "boolean" },
+						cloudflare: { type: "boolean" },
+						warmup: { type: "boolean" },
+					},
+				},
+				req.body,
+			);
+			await streamed(res, (send) =>
+				internalStackMove.transfer(
+					res.locals.access,
+					id,
+					{
+						peerId: data.peer_id,
+						mode: data.mode,
+						name: data.name,
+						exposures: !!data.exposures,
+						cloudflare: !!data.cloudflare,
+						warmup: data.warmup !== false,
+					},
+					send,
+				),
+			);
+		} catch (err) {
+			debug(logger, `${req.method.toUpperCase()} ${req.path}: ${err}`);
+			if (res.headersSent) res.end();
+			else next(err);
+		}
+	});
+
+/** Undo a move — POST /api/stacks/123/move/undo */
+router
+	.route("/:stack_id/move/undo")
+	.options((_, res) => res.sendStatus(204))
+	.all(jwtdecode())
+	.post(answer((req, res) => internalStackMove.startHereAgain(res.locals.access, parseId(req.params.stack_id))));
 
 /** A saved run's contents — GET /api/stacks/123/backup/preview?target_id=&run_time= */
 router
