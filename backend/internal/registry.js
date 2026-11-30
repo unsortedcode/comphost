@@ -40,6 +40,24 @@ const loginArgs = (registry) => {
 	return r && r !== "docker.io" && r !== "https://index.docker.io/v1/" ? [r] : [];
 };
 
+/** docker's login error, as something a person can act on. */
+const loginFailure = (registry, raw) => {
+	const host = (registry || "").trim() || "Docker Hub";
+	const msg = String(raw || "")
+		.replace(/^Error response from daemon:\s*/i, "")
+		.trim();
+	if (/denied|unauthorized|incorrect username or password|401/i.test(msg)) {
+		const hint = /ghcr\.io/i.test(host)
+			? " For ghcr.io use your GitHub username and a personal access token (classic) with the read:packages scope."
+			: " Check the username and the token or password.";
+		return `${host} refused the login.${hint} (${msg})`;
+	}
+	if (/no such host|timeout|connection refused|network is unreachable|i\/o timeout/i.test(msg)) {
+		return `Couldn't reach ${host} from this server. Check the registry address. (${msg})`;
+	}
+	return `Logging in to ${host} failed: ${msg}`;
+};
+
 const internalRegistry = {
 	/**
 	 * `docker login` a registry into the shared DOCKER_CONFIG (validates creds).
@@ -47,7 +65,12 @@ const internalRegistry = {
 	 */
 	login: async (registry, username, secret) => {
 		ensureConfigDir();
-		await dockerWithStdin(["login", ...loginArgs(registry), "-u", username, "--password-stdin"], secret);
+		try {
+			await dockerWithStdin(["login", ...loginArgs(registry), "-u", username, "--password-stdin"], secret);
+		} catch (err) {
+			// A refused login is the user's to fix, not an internal error: say why.
+			throw new errs.ValidationError(loginFailure(registry, err.message));
+		}
 	},
 
 	/** `docker logout` a registry from the shared DOCKER_CONFIG (best-effort). */
