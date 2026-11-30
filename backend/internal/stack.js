@@ -11,6 +11,7 @@ import streamModel from "../models/stream.js";
 import { CREATED_FILE, composeStackNameRegex, statusConvert, statusFromStates, UNKNOWN } from "../lib/compose/constants.js";
 import { clearBusy, markBusy } from "../lib/compose/busy.js";
 import orchestrator from "../lib/compose/orchestrator.js";
+import { global as logger } from "../logger.js";
 import internalAccessList from "./access-list.js";
 import internalAuditLog from "./audit-log.js";
 import internalCertificate from "./certificate.js";
@@ -594,9 +595,18 @@ const internalStack = {
 				if (orchestrator.findComposeFile(dir)) {
 					await orchestrator.downRemoveOrphans(dir).catch(() => null);
 				}
-				// Never delete an adopted stack's directory — we don't own it.
+				// Never delete an adopted stack's directory — we don't own it. Files
+				// its containers wrote as root are removed through a helper. If even
+				// that fails, the stack is still deleted (its containers are already
+				// down) and the leftover folder is reported rather than half-deleting.
+				let leftover = null;
 				if (!row.compose_dir) {
-					fs.rmSync(dir, { recursive: true, force: true });
+					try {
+						await orchestrator.removeTree(dir);
+					} catch (err) {
+						leftover = dir;
+						logger.warn(`Stack ${row.name} deleted, but its folder remains: ${err.message}`);
+					}
 				}
 
 				await internalStackAccess.removeAll(row.id);
@@ -609,7 +619,7 @@ const internalStack = {
 							action: "deleted",
 							object_type: "stack",
 							object_id: row.id,
-							meta: _.omit(row, omissions()),
+							meta: { ..._.omit(row, omissions()), ...(leftover ? { leftover_folder: leftover } : {}) },
 						}),
 					);
 			})

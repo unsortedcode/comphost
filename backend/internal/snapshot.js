@@ -16,7 +16,6 @@
 //         inside are copied with SQLite's online backup
 //   stop  stopped for the copy and started again
 //   skip  left out
-import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -182,18 +181,8 @@ const planFor = async (stack, policy) => {
 
 // --- helpers ------------------------------------------------------------------
 
-let selfImage = null;
 /** CompHost's own image: has tar, sqlite3 and sh, so helpers need no other pulls. */
-const helperImage = () => {
-	if (selfImage) return selfImage;
-	try {
-		const out = execFileSync("docker", ["inspect", "--format", "{{.Image}}", os.hostname()], { encoding: "utf8" });
-		selfImage = out.trim();
-	} catch {
-		throw new errs.ValidationError("Couldn't find CompHost's own container to run backup helpers from");
-	}
-	return selfImage;
-};
+const helperImage = () => orchestrator.selfImage();
 
 // Tar a mounted directory (or single file) to stdout. SQLite databases found
 // inside are copied with SQLite's online backup — a consistent copy while the

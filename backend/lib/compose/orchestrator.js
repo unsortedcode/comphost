@@ -11,8 +11,9 @@
 //                 the caller. An optional onData(chunk) callback streams output
 //                 live (the seam the future SSE/WebSocket layer plugs into).
 
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { acceptedComposeFileNames } from "./constants.js";
 import { parseImage, remoteDigest } from "./registry-digest.js";
@@ -428,6 +429,65 @@ export const checkImageUpdate = async (image) => {
 	};
 };
 
+let ownImage = null;
+
+/**
+ * The image CompHost itself runs from (found by inspecting its own container).
+ * Short-lived helper containers use it: it has sh, tar and sqlite3, so nothing
+ * extra is pulled.
+ * @returns {string}
+ */
+export const selfImage = () => {
+	if (ownImage) return ownImage;
+	try {
+		ownImage = execFileSync("docker", ["inspect", "--format", "{{.Image}}", os.hostname()], {
+			encoding: "utf8",
+		}).trim();
+	} catch {
+		throw new Error("Couldn't find CompHost's own container to run a helper from");
+	}
+	return ownImage;
+};
+
+/**
+ * Delete a folder tree, including files containers wrote as root. CompHost
+ * runs unprivileged, so those are removed through a short-lived helper
+ * container that mounts the parent folder (paths are the Docker host's, which
+ * CompHost shares for stack folders).
+ * @param   {string} dir  absolute path
+ * @returns {Promise<void>}
+ */
+export const removeTree = async (dir) => {
+	try {
+		fs.rmSync(dir, { recursive: true, force: true });
+		return;
+	} catch (err) {
+		if (err.code !== "EACCES" && err.code !== "EPERM") throw err;
+	}
+	const parent = path.dirname(dir);
+	const name = path.basename(dir);
+	if (!name || name === "." || name === ".." || parent === dir) {
+		throw new Error(`Refusing to remove ${dir}`);
+	}
+	const res = await run([
+		"run",
+		"--rm",
+		"--network",
+		"none",
+		"-v",
+		`${parent}:/parent`,
+		"--entrypoint",
+		"rm",
+		selfImage(),
+		"-rf",
+		"--",
+		`/parent/${name}`,
+	]);
+	if (res.exitCode !== 0 || fs.existsSync(dir)) {
+		throw new Error(`Couldn't remove ${dir}: ${(res.stderr || "").trim().split("\n").pop() || "still there"}`);
+	}
+};
+
 /**
  * Compose projects the daemon knows about (`docker compose ls --all`), including
  * ones CompHost didn't create — the basis for adopting existing stacks.
@@ -478,6 +538,8 @@ export default {
 	composeContainers,
 	watchEvents,
 	checkImageUpdate,
+	selfImage,
+	removeTree,
 	discoverProjects,
 	up,
 	down,
