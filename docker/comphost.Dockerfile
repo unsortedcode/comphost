@@ -47,12 +47,25 @@ ENV SUPPRESS_NO_CONFIG_WARNING=1 \
 RUN echo "fs.file-max = 65535" > /etc/sysctl.conf \
 	&& apt-get update \
 	&& apt-get install -y --no-install-recommends jq logrotate curl ca-certificates \
-		rsync openssh-client unzip \
+		rsync openssh-client unzip sqlite3 bzip2 \
 	&& apt-get clean \
 	&& rm -rf /var/lib/apt/lists/*
 
-# rclone (S3 and many other backends) for volume backups.
-RUN curl -fsSL https://rclone.org/install.sh | bash && rclone version | head -1
+# restic: encrypted, deduplicated stack snapshots. Pinned, and checked against
+# the release's published SHA256 for each architecture.
+ARG RESTIC_VERSION=0.19.1
+RUN set -eux; \
+	case "$(uname -m)" in \
+		x86_64) RARCH=amd64; RSUM=f415415624dcc452f2a02b8c33641791a8c6d6d3b65bbb3543fcf9a25151585c ;; \
+		aarch64) RARCH=arm64; RSUM=a5f64aaab53d51e311fa3829124c5b703f2d14cf187d8640b6be3b2b49376465 ;; \
+		*) echo "no restic build pinned for $(uname -m)"; exit 1 ;; \
+	esac; \
+	curl -fsSL "https://github.com/restic/restic/releases/download/v${RESTIC_VERSION}/restic_${RESTIC_VERSION}_linux_${RARCH}.bz2" -o /tmp/restic.bz2; \
+	echo "${RSUM}  /tmp/restic.bz2" | sha256sum -c -; \
+	bunzip2 /tmp/restic.bz2; \
+	install -m 0755 /tmp/restic /usr/local/bin/restic; \
+	rm -f /tmp/restic; \
+	restic version
 
 # Docker CLI + compose plugin (static binaries — no apt repo/codename guesswork).
 RUN set -eux; \

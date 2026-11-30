@@ -167,6 +167,96 @@
 	"backup-target": {
 		"defaultMessage": "Backup Target"
 	},
+	"backups": {
+		"defaultMessage": "Backups"
+	},
+	"backups.done": {
+		"defaultMessage": "Backup saved ({size} new)."
+	},
+	"backups.enabled": {
+		"defaultMessage": "Back up on this schedule"
+	},
+	"backups.failed-badge": {
+		"defaultMessage": "backup failed"
+	},
+	"backups.history": {
+		"defaultMessage": "History"
+	},
+	"backups.keep.daily": {
+		"defaultMessage": "Daily"
+	},
+	"backups.keep.last": {
+		"defaultMessage": "Keep last"
+	},
+	"backups.keep.monthly": {
+		"defaultMessage": "Monthly"
+	},
+	"backups.keep.weekly": {
+		"defaultMessage": "Weekly"
+	},
+	"backups.mode.default": {
+		"defaultMessage": "Default ({mode})"
+	},
+	"backups.mode.dump": {
+		"defaultMessage": "Database dump"
+	},
+	"backups.mode.live": {
+		"defaultMessage": "Copy while running"
+	},
+	"backups.mode.skip": {
+		"defaultMessage": "Leave out"
+	},
+	"backups.mode.stop": {
+		"defaultMessage": "Stop briefly"
+	},
+	"backups.no-targets": {
+		"defaultMessage": "No backup targets yet. An admin adds them in Settings → Backup."
+	},
+	"backups.none-saved": {
+		"defaultMessage": "Nothing saved in this target yet."
+	},
+	"backups.none-yet": {
+		"defaultMessage": "No backups yet."
+	},
+	"backups.notify": {
+		"defaultMessage": "Email the owner when a scheduled backup fails (needs the mail relay)"
+	},
+	"backups.now": {
+		"defaultMessage": "Back up now"
+	},
+	"backups.remove-policy": {
+		"defaultMessage": "Stop backing up to this target"
+	},
+	"backups.saved": {
+		"defaultMessage": "Backup settings saved."
+	},
+	"backups.saved-runs": {
+		"defaultMessage": "Saved in this target"
+	},
+	"backups.schedule": {
+		"defaultMessage": "When"
+	},
+	"backups.schedule.6h": {
+		"defaultMessage": "Every 6 hours"
+	},
+	"backups.schedule.daily": {
+		"defaultMessage": "Daily 03:00"
+	},
+	"backups.schedule.weekly": {
+		"defaultMessage": "Weekly"
+	},
+	"backups.status.failed": {
+		"defaultMessage": "failed"
+	},
+	"backups.status.ok": {
+		"defaultMessage": "ok"
+	},
+	"backups.status.running": {
+		"defaultMessage": "running"
+	},
+	"backups.what": {
+		"defaultMessage": "What"
+	},
 	"cancel": {
 		"defaultMessage": "Cancel"
 	},
@@ -373,6 +463,9 @@
 	},
 	"dashboard": {
 		"defaultMessage": "Dashboard"
+	},
+	"dashboard.backups-failing": {
+		"defaultMessage": "{count, plural, =0 {Backups all succeeding} one {# stack's backup failing} other {# stacks' backups failing}}"
 	},
 	"dashboard.certificates-expiring": {
 		"defaultMessage": "{count, plural, =0 {All certificates valid} one {# domain's certificate expiring or expired} other {# domains' certificates expiring or expired}}"
@@ -704,6 +797,9 @@
 	"object.event.downed": {
 		"defaultMessage": "Stopped & removed {object}"
 	},
+	"object.event.downloaded-recovery-kit": {
+		"defaultMessage": "Downloaded the recovery kit for {object}"
+	},
 	"object.event.drift-accepted": {
 		"defaultMessage": "Accepted outside changes to {object}"
 	},
@@ -863,6 +959,15 @@
 	"settings.backup.add-target": {
 		"defaultMessage": "Add Target"
 	},
+	"settings.backup.check": {
+		"defaultMessage": "Check"
+	},
+	"settings.backup.check-failed": {
+		"defaultMessage": "check failed {date}"
+	},
+	"settings.backup.check-ok": {
+		"defaultMessage": "checked {date}"
+	},
 	"settings.backup.config-help": {
 		"defaultMessage": "Download a backup of CompHost's configuration: database, JWT keys, generated nginx configs, and each stack's compose file + .env. (Stack volume data is handled by scheduled volume backups.)"
 	},
@@ -878,11 +983,17 @@
 	"settings.backup.public-key": {
 		"defaultMessage": "Public key — add this to the target host's ~/.ssh/authorized_keys"
 	},
+	"settings.backup.recovery-kit": {
+		"defaultMessage": "Recovery kit"
+	},
+	"settings.backup.repository": {
+		"defaultMessage": "Repository"
+	},
 	"settings.backup.targets": {
 		"defaultMessage": "Volume Backup Targets"
 	},
 	"settings.backup.targets-help": {
-		"defaultMessage": "Configure S3 or SSH destinations. Set a schedule to back up all stack volumes automatically, or trigger a backup per-stack from the stack actions."
+		"defaultMessage": "Where stack backups go: an S3 bucket, or a folder on another server over SSH. Backups are encrypted; download each target's recovery kit and keep it somewhere safe — without it nobody can read them. What each stack backs up, and when, is set on the stack's page."
 	},
 	"settings.backup.test": {
 		"defaultMessage": "Test"
@@ -1072,6 +1183,9 @@
 	},
 	"settings.smtp.subnet": {
 		"defaultMessage": "(accepting {subnet})"
+	},
+	"settings.smtp.system-from": {
+		"defaultMessage": "Sender for CompHost's own notices"
 	},
 	"settings.smtp.test": {
 		"defaultMessage": "test"

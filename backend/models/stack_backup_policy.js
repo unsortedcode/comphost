@@ -5,13 +5,14 @@ import now from "./now_helper.js";
 
 Model.knex(db());
 
-const boolFields = ["enabled"];
+const boolFields = ["enabled", "notify", "test_restore"];
 
-class MountBackup extends Model {
+class StackBackupPolicy extends Model {
 	$beforeInsert() {
 		this.created_on = now();
 		this.modified_on = now();
-		if (typeof this.meta === "undefined") this.meta = {};
+		if (typeof this.modes === "undefined") this.modes = {};
+		if (typeof this.mounts === "undefined") this.mounts = {};
 	}
 
 	$beforeUpdate() {
@@ -27,14 +28,14 @@ class MountBackup extends Model {
 	}
 
 	static get name() {
-		return "MountBackup";
+		return "StackBackupPolicy";
 	}
 	static get tableName() {
-		return "mount_backup";
+		return "stack_backup_policy";
 	}
 	static get jsonAttributes() {
-		return ["meta"];
+		return ["modes", "mounts"];
 	}
 }
 
-export default MountBackup;
+export default StackBackupPolicy;

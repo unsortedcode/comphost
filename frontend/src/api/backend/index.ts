@@ -58,6 +58,8 @@ export * from "./responseTypes";
 export * from "./setPermissions";
 export * from "./stackAccess";
 export * from "./stackAction";
+export * from "./stackBackups";
+export * from "./streamPost";
 export * from "./testHttpCertificate";
 export * from "./toggleDeadHost";
 export * from "./toggleProxyHost";

@@ -3,12 +3,13 @@ import {
 	IconArrowsCross,
 	IconBolt,
 	IconBoltOff,
+	IconDatabase,
 	IconDisc,
 	IconShieldExclamation,
 } from "@tabler/icons-react";
 import { useNavigate } from "react-router-dom";
 import { HasPermission } from "src/components";
-import { useDomains, useHostReport } from "src/hooks";
+import { useDomains, useHostReport, useStacks } from "src/hooks";
 import { T } from "src/locale";
 import { DEAD_HOSTS, PROXY_HOSTS, REDIRECTION_HOSTS, STREAMS, VIEW } from "src/modules/Permissions";
 import { needsAttention } from "src/pages/Domains/kinds";
@@ -18,6 +19,9 @@ const Dashboard = () => {
 	const navigate = useNavigate();
 	const { data: domains } = useDomains();
 	const attention = domains?.filter(needsAttention).length ?? 0;
+	// Stacks whose last scheduled backup failed (only for users who can see Stacks)
+	const { data: stacks } = useStacks([], { retry: false });
+	const backupsFailing = stacks?.filter((s) => s.backupStatus === "failed").length ?? 0;
 	const certTrouble =
 		domains?.filter((d) => d.enabled && (d.sslState === "expiring" || d.sslState === "expired")).length ?? 0;
 
@@ -67,6 +71,14 @@ const Dashboard = () => {
 								<IconShieldExclamation />,
 								<T id="dashboard.certificates-expiring" data={{ count: certTrouble }} />,
 							)}
+							{stacks
+								? card(
+										"/stacks",
+										backupsFailing ? "bg-red" : "bg-green",
+										<IconDatabase />,
+										<T id="dashboard.backups-failing" data={{ count: backupsFailing }} />,
+									)
+								: null}
 						</div>
 					</div>
 				) : null}

@@ -166,16 +166,35 @@ unchanged and aren't repeated here — this is what the fork adds or fixes.
 
 ## Backups
 
-- **Config backup** — one-click zip of the database, keys, nginx configs and each
-  stack's compose file and `.env`.
-- **Volume backups** — named volumes *and* bind mounts, with a per-mount choice
-  of target and method (tar snapshot vs rsync). Volumes are located by compose
-  project label, so a **stopped** stack still backs up.
-- **Backup targets** — S3 (rclone) and SSH (rsync), with generated ed25519
-  keypairs (the public key is shown for installing on the remote host) and a
-  Test button that really connects.
-- **Cron scheduling** — real cron expressions, validated on save, on a one-minute
-  tick.
+- **Per-stack snapshots on restic** — each stack you opt in is backed up as a
+  whole: its folder (compose file, `.env`, config files), every named volume
+  and bind mount, consistent database dumps, and a manifest of how it was
+  published. Backups are encrypted and deduplicated, so after the first one only
+  changes are uploaded, and nothing is staged on the server's disk.
+- **Consistent data** — Postgres, MySQL/MariaDB and MongoDB are dumped with
+  their own tools while they run (their raw data files are then left out);
+  SQLite databases inside volumes are copied with SQLite's online backup; Redis
+  saves first. Any service can instead be stopped for the copy, copied while
+  running (the default for everything else), or left out — per service in the
+  stack's policy, or by a `comphost.backup.mode` label in the compose file.
+  `comphost.backup.pre` / `.post` labels run hooks in the container.
+- **Policies per stack** — target, cron schedule, retention (keep last / daily /
+  weekly / monthly), per-service modes and per-mount choices, set on the stack's
+  page, where you can also back up now with live progress, see the history and
+  what's saved in each target.
+- **Failures are visible** — on the stack page, as a badge in the Stacks list
+  and on the dashboard, and by email to the stack's owner through the mail relay
+  when a sender for CompHost's own notices is set.
+- **Targets** — S3 and SSH (SFTP), with generated ed25519 keypairs and a Test
+  button that opens (or creates) the backup repository. Each target has a
+  **recovery kit** to download: the repository address, credentials and the
+  encryption password — without it the backups can't be read. Repositories are
+  pruned and sample-checked weekly; **Check** does it now.
+- **Config backup** — one-click zip of CompHost's own database, keys, nginx
+  configs and each stack's compose file and `.env`.
+- **Upgrading from 0.10** — every target that ran on a schedule becomes a policy
+  for each stack with that schedule, per-mount exclusions carry over, and
+  earlier tar/rsync backups stay on the target untouched.
 
 ---
 

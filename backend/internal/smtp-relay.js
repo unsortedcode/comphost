@@ -321,7 +321,12 @@ ${listen}
 
 const getSettings = async () => {
 	const s = (await internalComphostSetting.getRaw(SETTING_KEY)) || {};
-	return { enabled: !!s.enabled, max_size_mb: Number(s.max_size_mb) || DEFAULT_MAX_MB };
+	return {
+		enabled: !!s.enabled,
+		max_size_mb: Number(s.max_size_mb) || DEFAULT_MAX_MB,
+		// Sender for CompHost's own notices (backup failures); must have a route.
+		system_from: s.system_from || "",
+	};
 };
 
 const maskUpstream = (u) => ({ ...u, password: "", has_password: !!u.password });
@@ -399,6 +404,7 @@ const internalSmtpRelay = {
 		const next = {
 			enabled: data.enabled ?? current.enabled,
 			max_size_mb: data.max_size_mb ?? current.max_size_mb,
+			system_from: data.system_from !== undefined ? String(data.system_from).trim() : current.system_from,
 		};
 		if (next.enabled && !current.enabled) {
 			const taken = await streamsOnRelayPorts();
@@ -488,6 +494,36 @@ const internalSmtpRelay = {
 	 * Send a test message through routing, rewriting and the upstream — the same
 	 * path a hosted service's mail takes after the listener.
 	 */
+	/**
+	 * Mail from CompHost itself (e.g. a failed backup), through the relay's own
+	 * routing, so it reaches people the way hosted services' mail does.
+	 * @param   {string} to
+	 * @param   {string} subject
+	 * @param   {string} text
+	 */
+	sendSystemMail: async (to, subject, text) => {
+		const settings = await getSettings();
+		if (!settings.enabled) throw new Error("the mail relay is off");
+		if (!settings.system_from) {
+			throw new Error("no sender is set for CompHost's own mail (Settings → Mail relay)");
+		}
+		const raw = Buffer.from(
+			[
+				`From: CompHost <${settings.system_from}>`,
+				`To: ${to}`,
+				`Subject: ${subject}`,
+				`Date: ${new Date().toUTCString()}`,
+				`Message-ID: <${Date.now()}.${Math.random().toString(36).slice(2)}@comphost>`,
+				"MIME-Version: 1.0",
+				"Content-Type: text/plain; charset=utf-8",
+				"",
+				text,
+				"",
+			].join("\r\n"),
+		);
+		return deliver(settings.system_from, [to], raw);
+	},
+
 	sendTest: async ({ from, to }) => {
 		const raw = Buffer.from(
 			[

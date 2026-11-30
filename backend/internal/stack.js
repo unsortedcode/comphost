@@ -13,7 +13,6 @@ import { clearBusy, markBusy } from "../lib/compose/busy.js";
 import orchestrator from "../lib/compose/orchestrator.js";
 import internalAccessList from "./access-list.js";
 import internalAuditLog from "./audit-log.js";
-import internalBackup from "./backup.js";
 import internalCertificate from "./certificate.js";
 import internalCloudflare from "./cloudflare.js";
 import internalProxyHost from "./proxy-host.js";
@@ -977,6 +976,9 @@ const internalStack = {
 			});
 	},
 
+	/** The stack's directory on disk (adopted stacks keep their own). */
+	pathOf: (row) => stackPathOf(row),
+
 	/**
 	 * Hash of the stack's compose file as it is on disk now, or null when the
 	 * file is missing.
@@ -1389,35 +1391,6 @@ const internalStack = {
 				.catch(() => null);
 			return { updates: results, updateCount };
 		});
-	},
-
-	/**
-	 * Back up a stack's volumes to a backup target (on-demand).
-	 * @param   {Access} access
-	 * @param   {Object} data  { id, target_id }
-	 * @returns {Promise<Object>}
-	 */
-	backup: (access, data) => {
-		return internalStackAccess
-			.require(access, data.id, "operator")
-			.then(() => internalStack.get(access, { id: data.id }))
-			.then(async (row) => {
-				if (!row?.id) {
-					throw new errs.ItemNotFoundError(data.id);
-				}
-				const target = await internalBackup.getTargetRaw(Number.parseInt(data.target_id, 10));
-				if (!target) {
-					throw new errs.ValidationError("Backup target not found");
-				}
-				const result = await internalBackup.backupStackVolumes(row, target);
-				await internalAuditLog.add(access, {
-					action: "backed-up",
-					object_type: "stack",
-					object_id: row.id,
-					meta: { name: row.name, target: target.name, ...result },
-				});
-				return result;
-			});
 	},
 
 	// Each accepts an optional onData callback to stream live command output.

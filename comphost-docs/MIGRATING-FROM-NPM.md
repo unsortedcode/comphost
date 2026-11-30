@@ -129,7 +129,8 @@ Your existing hosts keep working untouched. To start using the new half:
   Hosts that match nothing (another machine, an ambiguous target) keep working
   unlinked.
 
-- **Set up a backup target** (Settings → Backup) before you need one.
+- **Set up a backup target** (Settings → Backup) before you need one, download
+  its recovery kit, and turn on backups for each stack on its page.
 
 - **Mail relay** (Settings → Mail relay) is off until you turn it on. The `smtp`
   name it needs on the `comphost` network is added automatically, so your

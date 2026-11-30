@@ -1,11 +1,13 @@
-import { IconDownload, IconTrash } from "@tabler/icons-react";
+import { IconDownload, IconKey, IconTrash } from "@tabler/icons-react";
 import { type ReactNode, useEffect, useState } from "react";
 import { Alert } from "react-bootstrap";
 import {
 	type BackupTarget,
+	checkBackupTarget,
 	createBackupTarget,
 	deleteBackupTarget,
 	downloadConfigBackup,
+	downloadRecoveryKit,
 	getBackupTargets,
 	testBackupTarget,
 } from "src/api/backend";
@@ -13,8 +15,9 @@ import { Button } from "src/components";
 import { T } from "src/locale";
 
 /**
- * Backup settings: one-click config backup download + management of volume-backup
- * targets (S3 via rclone, SSH via rsync) with an optional schedule.
+ * Backup settings: one-click config backup download, and the targets stack
+ * backups go to (S3 or SSH/SFTP). What gets backed up, and when, is set per
+ * stack on its page.
  */
 export default function BackupSettings() {
 	const [busy, setBusy] = useState(false);
@@ -24,6 +27,20 @@ export default function BackupSettings() {
 	const [form, setForm] = useState<Record<string, string>>({ name: "" });
 	const [testing, setTesting] = useState(0);
 	const [testResult, setTestResult] = useState<{ ok: boolean; message: string } | null>(null);
+	const [checking, setChecking] = useState(0);
+
+	const check = async (id: number) => {
+		setChecking(id);
+		setTestResult(null);
+		try {
+			const r = await checkBackupTarget(id);
+			setTestResult({ ok: r.ok, message: r.output });
+			load();
+		} catch (e: any) {
+			setTestResult({ ok: false, message: e.message });
+		}
+		setChecking(0);
+	};
 
 	const load = () => getBackupTargets().then(setTargets).catch((e) => setError(e.message));
 	// eslint-disable-next-line react-hooks/exhaustive-deps
@@ -66,7 +83,6 @@ export default function BackupSettings() {
 				name: form.name,
 				type,
 				config,
-				scheduleCron: form.schedule_cron || "",
 			} as any);
 			setForm({ name: "" });
 			load();
@@ -137,7 +153,9 @@ export default function BackupSettings() {
 						<tr>
 							<th>Name</th>
 							<th>Type</th>
-							<th>Schedule</th>
+							<th>
+								<T id="settings.backup.repository" />
+							</th>
 							<th />
 						</tr>
 					</thead>
@@ -145,11 +163,29 @@ export default function BackupSettings() {
 						{targets.map((t) => (
 							<tr key={t.id}>
 								<td>{t.name}</td>
-								<td>{t.type.toUpperCase()}</td>
-								<td>{(t as any).scheduleCron || (t.scheduleHours > 0 ? `every ${t.scheduleHours}h` : "manual")}</td>
-								<td className="text-end">
+								<td>{t.type === "ssh" ? "SSH (SFTP)" : "S3"}</td>
+								<td className="small text-secondary">
+									{t.meta?.lastMaintained ? (
+										<span className={t.meta.lastCheckOk ? "text-green" : "text-red"}>
+											<T
+												id={t.meta.lastCheckOk ? "settings.backup.check-ok" : "settings.backup.check-failed"}
+												data={{ date: new Date(t.meta.lastMaintained).toLocaleDateString() }}
+											/>
+										</span>
+									) : (
+										"—"
+									)}
+								</td>
+								<td className="text-end text-nowrap">
 									<Button size="sm" className="me-1" onClick={() => test(t.id)} isLoading={testing === t.id}>
 										<T id="settings.backup.test" />
+									</Button>
+									<Button size="sm" className="me-1" onClick={() => check(t.id)} isLoading={checking === t.id}>
+										<T id="settings.backup.check" />
+									</Button>
+									<Button size="sm" className="me-1" onClick={() => downloadRecoveryKit(t.id, t.name)}>
+										<IconKey size={14} className="me-1" />
+										<T id="settings.backup.recovery-kit" />
 									</Button>
 									<Button size="sm" onClick={() => remove(t.id)}>
 										<IconTrash size={14} />
@@ -194,8 +230,8 @@ export default function BackupSettings() {
 								value={type}
 								onChange={(e) => setType(e.target.value as "s3" | "ssh")}
 							>
-								<option value="s3">S3 (rclone)</option>
-								<option value="ssh">SSH (rsync)</option>
+								<option value="s3">S3</option>
+								<option value="ssh">SSH (SFTP)</option>
 							</select>
 						</div>
 						{field("name", "Name", { placeholder: "my-backups" })}
@@ -225,7 +261,6 @@ export default function BackupSettings() {
 								</div>
 							</>
 						)}
-						{field("schedule_cron", "Schedule (cron) — e.g. 0 3 * * *", { placeholder: "blank = manual only" })}
 					</div>
 					<Button actionType="primary" size="sm" onClick={addTarget} disabled={!form.name}>
 						<T id="settings.backup.add-target" />

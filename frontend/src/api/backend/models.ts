@@ -74,6 +74,8 @@ export interface Stack {
 	driftCount?: number;
 	/** On create: required variables still without a value in .env */
 	missingRequired?: string[];
+	/** "failed" when an enabled backup policy's last run failed (list only) */
+	backupStatus?: string | null;
 	/** The current user's role and abilities on this stack */
 	access?: StackAccess | null;
 	// Expansions:

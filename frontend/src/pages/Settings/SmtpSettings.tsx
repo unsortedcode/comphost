@@ -158,6 +158,24 @@ export default function SmtpSettings() {
 				</span>
 			</label>
 			{cfg.enabled ? (
+				<div className="d-flex flex-wrap align-items-center gap-2 mb-2">
+					<label className="small text-secondary mb-0" htmlFor="systemFrom">
+						<T id="settings.smtp.system-from" />
+					</label>
+					<input
+						id="systemFrom"
+						className="form-control form-control-sm w-auto"
+						placeholder="comphost@example.com"
+						defaultValue={cfg.systemFrom}
+						onBlur={(e) => {
+							if (e.target.value.trim() !== cfg.systemFrom) {
+								run(() => setSmtpRelay({ systemFrom: e.target.value.trim() }));
+							}
+						}}
+					/>
+				</div>
+			) : null}
+			{cfg.enabled ? (
 				<div className="small mb-4">
 					{s.error ? (
 						<div className="text-red">{s.error}</div>

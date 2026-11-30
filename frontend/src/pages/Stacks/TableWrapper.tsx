@@ -16,7 +16,6 @@ import {
 	showStackExposeModal,
 	showStackLogsModal,
 	showStackModal,
-	showStackMountsModal,
 	showStackStatusModal,
 	showStackStreamModal,
 	showStackUpdatesModal,
@@ -125,7 +124,6 @@ export default function TableWrapper() {
 					onLogs={(id: number) => showStackLogsModal(id)}
 					onConsole={(id: number) => showStackConsoleModal(id)}
 					onExpose={(id: number) => showStackExposeModal(id)}
-					onMounts={(id: number) => showStackMountsModal(id)}
 					onEnv={(id: number) => showStackEnvModal(id)}
 					onStream={(id: number) => showStackStreamModal(id)}
 					onUpdates={(id: number) => showStackUpdatesModal(id)}

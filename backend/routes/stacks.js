@@ -5,6 +5,7 @@ import composerize from "composerize/dist/composerize.js";
 import express from "express";
 import internalBackup from "../internal/backup.js";
 import internalDrift from "../internal/drift.js";
+import internalSnapshot, { MODES as SNAPSHOT_MODES } from "../internal/snapshot.js";
 import internalStack from "../internal/stack.js";
 import internalStackAccess, { STACK_ROLES } from "../internal/stack-access.js";
 import { issueTicket } from "../lib/ws/ticket.js";
@@ -85,8 +86,11 @@ router
 				},
 			);
 			const rows = await internalStack.getAll(res.locals.access, data.expand, data.query);
+			const backups = await internalSnapshot.statusByStack();
 			for (const row of rows) {
 				row.drift_count = internalDrift.openCount(row.id);
+				// "failed" when any enabled backup policy's last run failed
+				row.backup_status = backups[row.id] || null;
 			}
 			res.status(200).send(rows);
 		} catch (err) {
@@ -182,6 +186,24 @@ router
 		}
 	});
 
+
+/**
+ * Where a stack can be backed up to — GET /api/stacks/backup-targets. Names
+ * only; the targets themselves are admin settings.
+ */
+router
+	.route("/backup-targets")
+	.options((_, res) => res.sendStatus(204))
+	.all(jwtdecode())
+	.get(async (req, res, next) => {
+		try {
+			await res.locals.access.can("stacks:list");
+			res.status(200).send(await internalBackup.targetChoices());
+		} catch (err) {
+			debug(logger, `${req.method.toUpperCase()} ${req.path}: ${err}`);
+			next(err);
+		}
+	});
 
 /**
  * GET /api/stacks/discover — compose projects on this host not yet managed by
@@ -331,66 +353,115 @@ router
 		}
 	});
 
-/**
- * Per-mount backup config — GET/PUT /api/stacks/123/mounts
- */
-router
-	.route("/:stack_id/mounts")
-	.options((_, res) => {
-		res.sendStatus(204);
-	})
-	.all(jwtdecode())
-	.get(async (req, res, next) => {
-		try {
-			const row = await internalStack.get(res.locals.access, { id: parseId(req.params.stack_id) });
-			res.status(200).send(await internalBackup.getStackMounts(row));
-		} catch (err) {
-			debug(logger, `${req.method.toUpperCase()} ${req.path}: ${err}`);
-			next(err);
-		}
-	})
-	.put(async (req, res, next) => {
-		try {
-			const payload = await validator(
-				{
-					additionalProperties: false,
-					required: ["mounts"],
-					properties: {
-						mounts: {
-							type: "array",
-							items: {
-								type: "object",
-								additionalProperties: false,
-								required: ["kind", "source"],
-								properties: {
-									kind: { type: "string", enum: ["volume", "bind"] },
-									source: { type: "string", minLength: 1 },
-									target_id: { type: "integer", minimum: 0 },
-									method: { type: "string", enum: ["tar", "rsync"] },
-									enabled: { type: "boolean" },
-								},
-							},
-						},
-					},
-				},
-				req.body,
-			);
-			const row = await internalStack.get(res.locals.access, { id: parseId(req.params.stack_id) });
-			res.status(200).send(await internalBackup.setStackMounts(res.locals.access, row, payload.mounts));
-		} catch (err) {
-			debug(logger, `${req.method.toUpperCase()} ${req.path}: ${err}`);
-			next(err);
-		}
+/** Server-sent events: headers, and a sender that splits multi-line messages. */
+const sse = (res) => {
+	res.writeHead(200, {
+		"Content-Type": "text/event-stream",
+		"Cache-Control": "no-cache, no-transform",
+		Connection: "keep-alive",
+		"X-Accel-Buffering": "no",
 	});
+	return (msg) => {
+		for (const line of String(msg).split(/\r?\n/)) {
+			res.write(`data: ${line}\n`);
+		}
+		res.write("\n");
+		res.flush?.();
+	};
+};
+
+const policySchema = {
+	additionalProperties: false,
+	required: ["target_id"],
+	properties: {
+		target_id: { type: "integer", minimum: 1 },
+		enabled: { type: "boolean" },
+		schedule_cron: { type: "string" },
+		keep_last: { type: "integer", minimum: 0 },
+		keep_daily: { type: "integer", minimum: 0 },
+		keep_weekly: { type: "integer", minimum: 0 },
+		keep_monthly: { type: "integer", minimum: 0 },
+		modes: { type: "object", additionalProperties: { type: "string", enum: SNAPSHOT_MODES } },
+		mounts: { type: "object", additionalProperties: { type: "boolean" } },
+		notify: { type: "boolean" },
+		test_restore: { type: "boolean" },
+	},
+};
+
+/** A GET handler returning fn(req)'s result. */
+const answer = (fn) => async (req, res, next) => {
+	try {
+		res.status(200).send(await fn(req, res));
+	} catch (err) {
+		debug(logger, `${req.method.toUpperCase()} ${req.path}: ${err}`);
+		next(err);
+	}
+};
+
+const targetIdOf = (req) => Number.parseInt(req.query.target_id, 10) || 0;
 
 /**
- * On-demand volume backup — POST /api/stacks/123/backup { target_id }
+ * What a backup of this stack contains — GET /api/stacks/123/backup/plan?target_id=
  */
 router
-	.route("/:stack_id/backup")
-	.options((_, res) => {
-		res.sendStatus(204);
-	})
+	.route("/:stack_id/backup/plan")
+	.options((_, res) => res.sendStatus(204))
+	.all(jwtdecode())
+	.get(answer((req, res) => internalSnapshot.plan(res.locals.access, parseId(req.params.stack_id), targetIdOf(req))));
+
+/**
+ * Backup policies — GET / PUT /api/stacks/123/backup/policies
+ */
+router
+	.route("/:stack_id/backup/policies")
+	.options((_, res) => res.sendStatus(204))
+	.all(jwtdecode())
+	.get(answer((req, res) => internalSnapshot.policies(res.locals.access, parseId(req.params.stack_id))))
+	.put(
+		answer(async (req, res) =>
+			internalSnapshot.savePolicy(
+				res.locals.access,
+				parseId(req.params.stack_id),
+				await validator(policySchema, req.body),
+			),
+		),
+	);
+
+router
+	.route("/:stack_id/backup/policies/:policy_id")
+	.options((_, res) => res.sendStatus(204))
+	.all(jwtdecode())
+	.delete(
+		answer((req, res) =>
+			internalSnapshot.deletePolicy(res.locals.access, parseId(req.params.stack_id), parseId(req.params.policy_id)),
+		),
+	);
+
+/** Backup history — GET /api/stacks/123/backup/runs */
+router
+	.route("/:stack_id/backup/runs")
+	.options((_, res) => res.sendStatus(204))
+	.all(jwtdecode())
+	.get(answer((req, res) => internalSnapshot.runs(res.locals.access, parseId(req.params.stack_id))));
+
+/** Saved runs in a target — GET /api/stacks/123/backup/snapshots?target_id= */
+router
+	.route("/:stack_id/backup/snapshots")
+	.options((_, res) => res.sendStatus(204))
+	.all(jwtdecode())
+	.get(
+		answer((req, res) =>
+			internalSnapshot.snapshots(res.locals.access, parseId(req.params.stack_id), targetIdOf(req)),
+		),
+	);
+
+/**
+ * Back up now, with progress — POST /api/stacks/123/backup/run { target_id },
+ * streamed as server-sent events ending with `event: done` or `event: error`.
+ */
+router
+	.route("/:stack_id/backup/run")
+	.options((_, res) => res.sendStatus(204))
 	.all(jwtdecode())
 	.post(async (req, res, next) => {
 		try {
@@ -399,11 +470,18 @@ router
 				{ additionalProperties: false, required: ["target_id"], properties: { target_id: { type: "integer" } } },
 				req.body,
 			);
-			const result = await internalStack.backup(res.locals.access, { id, target_id: data.target_id });
-			res.status(200).send(result);
+			const send = sse(res);
+			try {
+				const run = await internalSnapshot.backupNow(res.locals.access, id, data.target_id, send);
+				res.write(`event: done\ndata: ${JSON.stringify({ id: run.id, bytes_added: run.bytes_added })}\n\n`);
+			} catch (err) {
+				res.write(`event: error\ndata: ${JSON.stringify({ message: err.message })}\n\n`);
+			}
+			res.end();
 		} catch (err) {
 			debug(logger, `${req.method.toUpperCase()} ${req.path}: ${err}`);
-			next(err);
+			if (res.headersSent) res.end();
+			else next(err);
 		}
 	});
 

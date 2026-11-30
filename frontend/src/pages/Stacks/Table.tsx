@@ -3,7 +3,6 @@ import {
 	IconArrowUp,
 	IconDotsVertical,
 	IconEdit,
-	IconDatabase,
 	IconLock,
 	IconActivity,
 	IconArrowsLeftRight,
@@ -73,7 +72,6 @@ interface Props {
 	onLogs?: (id: number) => void;
 	onConsole?: (id: number) => void;
 	onExpose?: (id: number) => void;
-	onMounts?: (id: number) => void;
 	onEnv?: (id: number) => void;
 	onStream?: (id: number) => void;
 	onUpdates?: (id: number) => void;
@@ -92,7 +90,6 @@ export default function Table({
 	onLogs,
 	onConsole,
 	onExpose,
-	onMounts,
 	onEnv,
 	onStream,
 	onUpdates,
@@ -141,6 +138,12 @@ export default function Table({
 					return (
 						<>
 							<StackStatus status={row.status} statusText={row.statusText} />
+							{row.backupStatus === "failed" && (
+								<Link to={`/stacks/${row.id}`} className="badge bg-red-lt ms-2">
+									<IconAlertTriangle size={11} className="me-1" />
+									<T id="backups.failed-badge" />
+								</Link>
+							)}
 							{(row.driftCount ?? 0) > 0 && (
 								<Link to={`/stacks/${row.id}`} className="badge bg-red-lt ms-2">
 									<IconAlertTriangle size={11} className="me-1" />
@@ -253,13 +256,7 @@ export default function Table({
 											<T id="stack.action.env" />
 										</a>
 									)}
-									{can.edit && (
-										<a className="dropdown-item" href="#" onClick={(e) => { e.preventDefault(); onMounts?.(row.id); }}>
-											<IconDatabase size={16} />
-											<T id="stack.action.mounts" />
-										</a>
-									)}
-									{can.operate && (
+																		{can.operate && (
 										<a className="dropdown-item" href="#" onClick={(e) => { e.preventDefault(); onUpdates?.(row.id); }}>
 											<IconRefresh size={16} />
 											<T id="stack.action.check-updates" />
@@ -316,7 +313,7 @@ export default function Table({
 				meta: { className: "text-end w-1" },
 			}),
 		],
-		[columnHelper, busyId, onEdit, onAction, onDelete, onLogs, onConsole, onExpose, onMounts, onEnv, onStream, onUpdates, onStatusSettings],
+		[columnHelper, busyId, onEdit, onAction, onDelete, onLogs, onConsole, onExpose, onEnv, onStream, onUpdates, onStatusSettings],
 	);
 
 	const [sorting, setSorting] = useState<SortingState>([]);

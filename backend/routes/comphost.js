@@ -178,6 +178,37 @@ router
 		}
 	});
 
+/** Recovery kit for a target — GET /api/comphost/backup/targets/:id/recovery-kit (download) */
+router
+	.route("/backup/targets/:id/recovery-kit")
+	.options((_, res) => res.sendStatus(204))
+	.all(jwtdecode())
+	.get(async (req, res, next) => {
+		try {
+			const kit = await internalBackup.recoveryKit(res.locals.access, Number.parseInt(req.params.id, 10));
+			res.setHeader("Content-Type", "text/plain; charset=utf-8");
+			res.setHeader("Content-Disposition", `attachment; filename="${kit.filename}"`);
+			res.status(200).send(kit.text);
+		} catch (err) {
+			debug(logger, `${req.method} ${req.path}: ${err}`);
+			next(err);
+		}
+	});
+
+/** Prune and sample-check a target's repository — POST /api/comphost/backup/targets/:id/check */
+router
+	.route("/backup/targets/:id/check")
+	.options((_, res) => res.sendStatus(204))
+	.all(jwtdecode())
+	.post(async (req, res, next) => {
+		try {
+			res.status(200).send(await internalBackup.checkTarget(res.locals.access, Number.parseInt(req.params.id, 10)));
+		} catch (err) {
+			debug(logger, `${req.method} ${req.path}: ${err}`);
+			next(err);
+		}
+	});
+
 router
 	.route("/backup/targets/:id")
 	.options((_, res) => res.sendStatus(204))
@@ -273,6 +304,7 @@ router
 				properties: {
 					enabled: { type: "boolean" },
 					max_size_mb: { type: "integer", minimum: 1, maximum: 100 },
+					system_from: { type: "string" },
 				},
 			},
 			(data) => internalSmtpRelay.setSettings(data),

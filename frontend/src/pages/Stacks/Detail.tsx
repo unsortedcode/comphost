@@ -3,7 +3,6 @@ import {
 	IconArrowLeft,
 	IconArrowsLeftRight,
 	IconArrowUp,
-	IconDatabase,
 	IconEdit,
 	IconFileText,
 	IconPlayerStop,
@@ -28,7 +27,6 @@ import {
 	showStackEnvModal,
 	showStackLogsModal,
 	showStackModal,
-	showStackMountsModal,
 	showStackStatusModal,
 	showStackStreamModal,
 	showStackUpdatesModal,
@@ -37,6 +35,7 @@ import { STACKS, VIEW } from "src/modules/Permissions";
 import { showSuccess } from "src/notifications";
 import DomainsTable from "src/pages/Domains/TableWrapper";
 import AccessCard from "./AccessCard";
+import BackupsCard from "./BackupsCard";
 import { StackStatus } from "./Table";
 
 /** What the drift watch found — problems first, then repairs, then info. */
@@ -200,7 +199,6 @@ function StackDetail() {
 					btn("stack.action.console", <IconTerminal2 size={16} />, () => showStackConsoleModal(id))}
 				{can?.expose &&
 					btn("stack.action.stream", <IconArrowsLeftRight size={16} />, () => showStackStreamModal(id))}
-				{can?.edit && btn("stack.action.mounts", <IconDatabase size={16} />, () => showStackMountsModal(id))}
 				{can?.operate &&
 					btn("stack.action.check-updates", <IconRefresh size={16} />, () => showStackUpdatesModal(id))}
 				{can?.edit &&
@@ -277,6 +275,8 @@ function StackDetail() {
 						: undefined
 				}
 			/>
+
+			<BackupsCard stackId={id} can={can} />
 
 			{can?.manageAccess && <AccessCard stackId={id} />}
 

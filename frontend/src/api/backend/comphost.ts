@@ -33,8 +33,8 @@ export interface BackupTarget {
 	type: "s3" | "ssh";
 	config: Record<string, any>;
 	enabled: boolean;
-	scheduleHours: number;
-	lastRun?: string | null;
+	/** last_maintained / last_check_ok from the weekly repository upkeep */
+	meta?: Record<string, any>;
 }
 
 export async function getBackupTargets(): Promise<BackupTarget[]> {
@@ -51,11 +51,6 @@ export async function updateBackupTarget(id: number, data: Partial<BackupTarget>
 
 export async function deleteBackupTarget(id: number): Promise<boolean> {
 	return await api.del({ url: `/comphost/backup/targets/${id}` });
-}
-
-/** Run an on-demand volume backup of a stack to a target. */
-export async function backupStack(stackId: number, targetId: number): Promise<{ volumes: string[]; bytes: number }> {
-	return await api.post({ url: `/stacks/${stackId}/backup`, data: { targetId } });
 }
 
 export interface RegistryCredential {
@@ -84,28 +79,14 @@ export async function deleteRegistry(id: number): Promise<boolean> {
 	return await api.del({ url: `/comphost/registries/${id}` });
 }
 
-export interface MountBackupConfig {
-	kind: "volume" | "bind";
-	source: string;
-	destination: string | null;
-	readable: boolean;
-	targetId: number;
-	method: "tar" | "rsync";
-	enabled: boolean;
-	/** rsync needs a path CompHost can read; otherwise it falls back to tar. */
-	rsyncAvailable: boolean;
+/** Prune and sample-check a target's backup repository. */
+export async function checkBackupTarget(id: number): Promise<{ ok: boolean; output: string }> {
+	return await api.post({ url: `/comphost/backup/targets/${id}/check` });
 }
 
-/** Per-mount backup config for a stack (volumes + bind mounts). */
-export async function getStackMounts(stackId: number): Promise<MountBackupConfig[]> {
-	return await api.get({ url: `/stacks/${stackId}/mounts` });
-}
-
-export async function setStackMounts(
-	stackId: number,
-	mounts: Array<Pick<MountBackupConfig, "kind" | "source" | "method" | "enabled"> & { targetId: number }>,
-): Promise<MountBackupConfig[]> {
-	return await api.put({ url: `/stacks/${stackId}/mounts`, data: { mounts } });
+/** Download the text file needed to read a target's backups without CompHost. */
+export async function downloadRecoveryKit(id: number, name: string): Promise<void> {
+	await api.download({ url: `/comphost/backup/targets/${id}/recovery-kit` }, `comphost-recovery-kit-${name}.txt`);
 }
 
 /** Verify a backup target actually works. */
@@ -283,6 +264,8 @@ export interface SmtpRoute {
 export interface SmtpRelayConfig {
 	enabled: boolean;
 	maxSizeMb: number;
+	/** Sender for CompHost's own notices (backup failures); needs a route */
+	systemFrom: string;
 	status: {
 		listening: boolean;
 		subnet: string | null;
@@ -308,7 +291,11 @@ export async function getSmtpRelay(): Promise<SmtpRelayConfig> {
 	return await api.get({ url: "/comphost/smtp" });
 }
 
-export async function setSmtpRelay(data: { enabled?: boolean; maxSizeMb?: number }): Promise<SmtpRelayConfig> {
+export async function setSmtpRelay(data: {
+	enabled?: boolean;
+	maxSizeMb?: number;
+	systemFrom?: string;
+}): Promise<SmtpRelayConfig> {
 	return await api.post({ url: "/comphost/smtp", data });
 }
 
