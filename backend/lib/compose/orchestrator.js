@@ -15,6 +15,7 @@ import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { acceptedComposeFileNames } from "./constants.js";
+import { parseImage, remoteDigest } from "./registry-digest.js";
 
 /**
  * Resolve the stacks directory. Mirrors Dockge's DOCKGE_STACKS_DIR.
@@ -389,38 +390,41 @@ export const composeContainers = async () => {
  * @returns {Promise<{image: string, local: string|null, remote: string|null, updateAvailable: boolean, error?: string}>}
  */
 export const checkImageUpdate = async (image) => {
-	// Local: the digest we actually pulled (empty for locally-built images).
+	const ref = parseImage(image);
+	// Pinned by digest: nothing to update to without editing the compose file.
+	if (!ref.tag) return { image, local: ref.digest, remote: ref.digest, updateAvailable: false };
+
+	// Local: the digest recorded when the tag was pulled (none for built images).
+	// RepoDigests can list several repositories; take this one's.
 	const localRes = await run(["image", "inspect", image, "--format", "{{json .RepoDigests}}"]);
-	let local = null;
+	const locals = [];
 	if (localRes.exitCode === 0) {
 		try {
-			const digests = JSON.parse(localRes.stdout.trim() || "[]");
-			local = (digests[0] || "").split("@")[1] || null;
+			for (const d of JSON.parse(localRes.stdout.trim() || "[]")) {
+				const [repo, digest] = String(d).split("@");
+				const name = repo.replace(/^docker\.io\//, "").replace(/^library\//, "");
+				if (digest && name === ref.name) locals.push(digest);
+			}
 		} catch {
-			// leave null
+			// leave empty
 		}
 	}
 
-	// Remote: the manifest the tag currently points at.
-	const remoteRes = await run(["manifest", "inspect", "--verbose", image]);
-	let remote = null;
-	if (remoteRes.exitCode !== 0) {
-		return { image, local, remote: null, updateAvailable: false, error: remoteRes.stderr.trim().split("\n")[0] };
-	}
+	// Remote: the top-level digest the tag points at now — the same kind of
+	// digest as the local one (an index for multi-platform images).
+	let remote;
 	try {
-		const parsed = JSON.parse(remoteRes.stdout);
-		const first = Array.isArray(parsed) ? parsed[0] : parsed;
-		remote = first?.Descriptor?.digest || first?.digest || null;
-	} catch {
-		// leave null
+		remote = await remoteDigest(image);
+	} catch (err) {
+		return { image, local: locals[0] || null, remote: null, updateAvailable: false, error: err.message };
 	}
 
 	return {
 		image,
-		local,
+		local: locals[0] || null,
 		remote,
 		// Only claim an update when both digests are known and differ — never guess.
-		updateAvailable: !!local && !!remote && local !== remote,
+		updateAvailable: locals.length > 0 && !!remote && !locals.includes(remote),
 	};
 };
 
