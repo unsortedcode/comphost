@@ -212,6 +212,25 @@ unchanged and aren't repeated here — this is what the fork adds or fixes.
 
 ---
 
+## Paired instances
+
+- **Pairing** (Settings → Paired instances) — one instance makes a pairing code
+  (valid ten minutes, once), the other pastes it. Each side then holds a key for
+  calling the other, stored hashed where it's checked. The other side's
+  certificate must be publicly trusted, unless you confirm it isn't — then the
+  one it presents while pairing is pinned and every later call must present it.
+  Unpairing on either side removes the pairing on both.
+- **Copy settings** — in either direction: Cloudflare, registry logins, backup
+  targets (with their repository passwords, so backups made by one instance can
+  be restored on the other), the mail relay (settings, servers, routes), access
+  lists, custom certificates, the default site, and users with their
+  permissions. A preview shows each item as new, different or already the same;
+  you choose per item to create, replace, keep this side's, or keep both. Users
+  are created with a random password, shown once; passwords and two-factor
+  setups aren't copied, and nobody loses admin rights through an import.
+
+---
+
 ## Operations
 
 - **Image update checking** — compares local image digests against the registry

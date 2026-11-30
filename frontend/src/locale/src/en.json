@@ -824,11 +824,20 @@
 	"object.event.enabled": {
 		"defaultMessage": "Enabled {object}"
 	},
+	"object.event.exported-settings": {
+		"defaultMessage": "Settings fetched by {object}"
+	},
 	"object.event.exposed": {
 		"defaultMessage": "Exposed {object}"
 	},
+	"object.event.imported-settings": {
+		"defaultMessage": "Settings imported"
+	},
 	"object.event.linked": {
 		"defaultMessage": "Linked {object} to a stack"
+	},
+	"object.event.paired": {
+		"defaultMessage": "Paired with {object}"
 	},
 	"object.event.renewed": {
 		"defaultMessage": "Renewed {object}"
@@ -839,11 +848,17 @@
 	"object.event.restored": {
 		"defaultMessage": "Restored {object}"
 	},
+	"object.event.sent-settings": {
+		"defaultMessage": "Settings sent to {object}"
+	},
 	"object.event.stopped": {
 		"defaultMessage": "Stopped {object}"
 	},
 	"object.event.unlinked": {
 		"defaultMessage": "Unlinked {object} from its stack"
+	},
+	"object.event.unpaired": {
+		"defaultMessage": "Unpaired from {object}"
 	},
 	"object.event.updated": {
 		"defaultMessage": "Updated {object}"
@@ -868,6 +883,78 @@
 	},
 	"password.show": {
 		"defaultMessage": "Show Password"
+	},
+	"peers.category.access-lists": {
+		"defaultMessage": "Access lists"
+	},
+	"peers.category.backup-targets": {
+		"defaultMessage": "Backup targets"
+	},
+	"peers.category.certificates": {
+		"defaultMessage": "Custom certificates"
+	},
+	"peers.category.cloudflare": {
+		"defaultMessage": "Cloudflare"
+	},
+	"peers.category.default-site": {
+		"defaultMessage": "Default site"
+	},
+	"peers.category.mail-relay": {
+		"defaultMessage": "Mail relay"
+	},
+	"peers.category.registries": {
+		"defaultMessage": "Registry logins"
+	},
+	"peers.category.users": {
+		"defaultMessage": "Users"
+	},
+	"peers.choice.create": {
+		"defaultMessage": "Create"
+	},
+	"peers.choice.keep": {
+		"defaultMessage": "Keep the receiving side's"
+	},
+	"peers.choice.rename": {
+		"defaultMessage": "Keep both"
+	},
+	"peers.choice.replace": {
+		"defaultMessage": "Replace"
+	},
+	"peers.copy.apply": {
+		"defaultMessage": "Apply"
+	},
+	"peers.copy.back": {
+		"defaultMessage": "Back"
+	},
+	"peers.copy.empty": {
+		"defaultMessage": "Nothing of this kind on the sending side."
+	},
+	"peers.copy.fetch": {
+		"defaultMessage": "From {name} to here"
+	},
+	"peers.copy.preview": {
+		"defaultMessage": "Compare"
+	},
+	"peers.copy.send": {
+		"defaultMessage": "From here to {name}"
+	},
+	"peers.copy.summary": {
+		"defaultMessage": "{new} new, {differs} different, {same} already the same. Choose what to do with each; nothing happens until you apply."
+	},
+	"peers.copy.title": {
+		"defaultMessage": "Copy settings — {name}"
+	},
+	"peers.copy.users-created": {
+		"defaultMessage": "These users were created with a random password. Pass them on or set new ones now — they aren't shown again."
+	},
+	"peers.status.differs": {
+		"defaultMessage": "different"
+	},
+	"peers.status.new": {
+		"defaultMessage": "new"
+	},
+	"peers.status.same": {
+		"defaultMessage": "same"
 	},
 	"permissions.hidden": {
 		"defaultMessage": "Hidden"
@@ -1144,6 +1231,66 @@
 	},
 	"settings.default-site.redirect": {
 		"defaultMessage": "Redirect"
+	},
+	"settings.peers": {
+		"defaultMessage": "Paired instances"
+	},
+	"settings.peers.code-valid": {
+		"defaultMessage": "Valid for {minutes} minutes, once."
+	},
+	"settings.peers.copy": {
+		"defaultMessage": "Copy"
+	},
+	"settings.peers.copy-settings": {
+		"defaultMessage": "Copy settings"
+	},
+	"settings.peers.help": {
+		"defaultMessage": "Pair this CompHost with another one to copy settings between them and to move or copy stacks with their data. Paired instances can read each other's settings, secrets included — pair only with servers you run."
+	},
+	"settings.peers.instance": {
+		"defaultMessage": "Instance"
+	},
+	"settings.peers.last-seen": {
+		"defaultMessage": "Last seen"
+	},
+	"settings.peers.make-code": {
+		"defaultMessage": "Create a pairing code"
+	},
+	"settings.peers.make-code-help": {
+		"defaultMessage": "Paste the code on the other instance. It will reach this one at {url} — open this page at the address the other instance should use."
+	},
+	"settings.peers.none": {
+		"defaultMessage": "Not paired with any other instance yet."
+	},
+	"settings.peers.pair": {
+		"defaultMessage": "Pair"
+	},
+	"settings.peers.paired": {
+		"defaultMessage": "Paired with {name}."
+	},
+	"settings.peers.pinned": {
+		"defaultMessage": "certificate pinned"
+	},
+	"settings.peers.self-name": {
+		"defaultMessage": "This instance's name (as the others show it)"
+	},
+	"settings.peers.test": {
+		"defaultMessage": "Test"
+	},
+	"settings.peers.test-ok": {
+		"defaultMessage": "{name} answered (CompHost {version}, {ms} ms)."
+	},
+	"settings.peers.unpair": {
+		"defaultMessage": "Unpair"
+	},
+	"settings.peers.unpair-confirm": {
+		"defaultMessage": "Unpair from {name}? Both sides forget the pairing; nothing that was copied is removed."
+	},
+	"settings.peers.untrusted": {
+		"defaultMessage": "Its certificate isn't publicly trusted (self-signed) or it's on plain http: trust the one it presents now and pin it"
+	},
+	"settings.peers.use-code": {
+		"defaultMessage": "Pair using a code from another instance"
 	},
 	"settings.registries": {
 		"defaultMessage": "Registries"

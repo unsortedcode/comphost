@@ -5,6 +5,7 @@ import {
 	IconBoltOff,
 	IconBrandDocker,
 	IconDisc,
+	IconLink,
 	IconLock,
 	IconLogin2,
 	IconShield,
@@ -32,6 +33,8 @@ const getEventValue = (event: AuditLog) => {
 		case "backup-target":
 		case "registry-credential":
 			return event.meta?.name || "N/A";
+		case "peer":
+			return event.meta?.name || event.meta?.from || "N/A";
 		default:
 			// Degrade gracefully rather than printing "UNKNOWN EVENT TYPE": any future
 			// object type still shows something meaningful.
@@ -83,6 +86,9 @@ const getIcon = (row: AuditLog) => {
 			break;
 		case "registry-credential":
 			ico = <IconLogin2 size={16} className={c} />;
+			break;
+		case "peer":
+			ico = <IconLink size={16} className={c} />;
 			break;
 	}
 

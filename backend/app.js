@@ -14,6 +14,8 @@ import mainRoutes from "./routes/main.js";
  */
 const app = express();
 app.use(fileUpload());
+// Paired instances send settings bundles (certificates included) in one go.
+app.use("/peer", bodyParser.json({ limit: "25mb" }));
 app.use(bodyParser.json());
 app.use(bodyParser.urlencoded({ extended: true }));
 

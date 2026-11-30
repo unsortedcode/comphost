@@ -4,6 +4,7 @@ import { T } from "src/locale";
 import BackupSettings from "./BackupSettings";
 import CloudflareSettings from "./CloudflareSettings";
 import DefaultSite from "./DefaultSite";
+import PeersSettings from "./PeersSettings";
 import RegistriesSettings from "./RegistriesSettings";
 import SecureAdmin from "./SecureAdmin";
 import SmtpSettings from "./SmtpSettings";
@@ -15,6 +16,7 @@ const TABS = [
 	{ key: "registries", label: "settings.registries", Component: RegistriesSettings },
 	{ key: "smtp", label: "settings.smtp", Component: SmtpSettings },
 	{ key: "backup", label: "settings.backup", Component: BackupSettings },
+	{ key: "peers", label: "settings.peers", Component: PeersSettings },
 ];
 
 export default function Layout() {
