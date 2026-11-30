@@ -96,7 +96,9 @@ const run = (target, args, o = {}) => {
 		});
 		let stdout = "";
 		let stderr = "";
+		if (o.stdoutTo) child.stdout.pipe(o.stdoutTo);
 		child.stdout.on("data", (d) => {
+			if (o.stdoutTo) return;
 			if (o.onStdout) o.onStdout(d);
 			else stdout += d.toString();
 		});
@@ -319,6 +321,12 @@ const restic = {
 	 */
 	dump: async (target, snapshotId, filePath, onStdout) => {
 		const res = await run(target, ["dump", snapshotId, filePath], { onStdout });
+		if (res.exitCode !== 0) throw errorOf(res, `Reading ${filePath} from the backup failed`);
+	},
+
+	/** Stream a file out of a snapshot into a writable (ended when done). */
+	dumpTo: async (target, snapshotId, filePath, writable) => {
+		const res = await run(target, ["dump", snapshotId, filePath], { stdoutTo: writable });
 		if (res.exitCode !== 0) throw errorOf(res, `Reading ${filePath} from the backup failed`);
 	},
 

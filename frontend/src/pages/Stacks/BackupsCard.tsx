@@ -2,6 +2,7 @@ import { IconPlayerPlay } from "@tabler/icons-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useState } from "react";
 import Alert from "react-bootstrap/Alert";
+import { useNavigate } from "react-router-dom";
 import {
 	type BackupMode,
 	type BackupPolicy,
@@ -18,6 +19,7 @@ import {
 import { Button } from "src/components";
 import { useLocaleState } from "src/context";
 import { formatDateTime, intl, T } from "src/locale";
+import { showStackRestoreModal } from "src/modals";
 
 const PRESETS: [string, string][] = [
 	["backups.schedule.daily", "0 3 * * *"],
@@ -56,8 +58,17 @@ export const formatBytes = (n: number | null | undefined) => {
  * A stack's backups: where to, when, how each service's data is captured,
  * history, and what's saved in the target.
  */
-export default function BackupsCard({ stackId, can }: { stackId: number; can: StackAccess | null | undefined }) {
+export default function BackupsCard({
+	stackId,
+	stackName,
+	can,
+}: {
+	stackId: number;
+	stackName: string;
+	can: StackAccess | null | undefined;
+}) {
 	const { locale } = useLocaleState();
+	const navigate = useNavigate();
 	const queryClient = useQueryClient();
 	const targets = useQuery({ queryKey: ["backup-target-choices"], queryFn: getBackupTargetChoices });
 	const policies = useQuery({
@@ -333,7 +344,7 @@ export default function BackupsCard({ stackId, can }: { stackId: number; can: St
 								))}
 							</div>
 						)}
-						<label className="form-check mb-3" htmlFor="backup-notify">
+						<label className="form-check mb-1" htmlFor="backup-notify">
 							<input
 								id="backup-notify"
 								className="form-check-input"
@@ -344,6 +355,19 @@ export default function BackupsCard({ stackId, can }: { stackId: number; can: St
 							/>
 							<span className="form-check-label">
 								<T id="backups.notify" />
+							</span>
+						</label>
+						<label className="form-check mb-3" htmlFor="backup-test-restore">
+							<input
+								id="backup-test-restore"
+								className="form-check-input"
+								type="checkbox"
+								disabled={readOnly}
+								checked={policy.testRestore}
+								onChange={(e) => set({ testRestore: e.target.checked })}
+							/>
+							<span className="form-check-label">
+								<T id="backups.test-restore" />
 							</span>
 						</label>
 						{!readOnly && (
@@ -382,6 +406,9 @@ export default function BackupsCard({ stackId, can }: { stackId: number; can: St
 								<tr key={r.id}>
 									<td className="text-nowrap">{formatDateTime(r.createdOn, locale)}</td>
 									<td>
+										<T id={`backups.kind.${r.kind}`} />
+									</td>
+									<td>
 										{(targets.data || []).find((t) => t.id === r.targetId)?.name ??
 											`#${r.targetId}`}
 									</td>
@@ -393,7 +420,9 @@ export default function BackupsCard({ stackId, can }: { stackId: number; can: St
 										</span>
 									</td>
 									<td className="text-secondary">
-										{r.status === "ok" ? `+${formatBytes(r.bytesAdded)}` : ""}
+										{r.status === "ok" && r.kind === "backup"
+											? `+${formatBytes(r.bytesAdded)}`
+											: ""}
 									</td>
 									<td className="text-red">{r.error}</td>
 								</tr>
@@ -423,6 +452,26 @@ export default function BackupsCard({ stackId, can }: { stackId: number; can: St
 											.sort()
 											.join(", ")}
 									</td>
+									{can?.edit && (
+										<td className="text-end">
+											<Button
+												size="sm"
+												onClick={() =>
+													showStackRestoreModal({
+														stackId,
+														stackName,
+														targetId,
+														runTime: s.time,
+													}).then((id) => {
+														refresh();
+														if (id) navigate(`/stacks/${id}`);
+													})
+												}
+											>
+												<T id="restore.action" />
+											</Button>
+										</td>
+									)}
 								</tr>
 							))}
 						</tbody>

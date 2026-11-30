@@ -134,7 +134,13 @@ const planFor = async (stack, policy) => {
 			if (!source || (kind === "bind" && isSystemPath(source))) continue;
 			if (kind === "volume" && cfg.volumes?.[v.source]?.external) continue; // not ours to back up
 			const key = `${kind}:${source}`;
-			const m = mounts.get(key) || { key, kind, source, services: [] };
+			const m = mounts.get(key) || {
+				key,
+				kind,
+				source,
+				volume: kind === "volume" ? v.source : null,
+				services: [],
+			};
 			m.services.push(svc);
 			mounts.set(key, m);
 		}
@@ -157,6 +163,7 @@ const planFor = async (stack, policy) => {
 			key: m.key,
 			kind: m.kind,
 			source: m.source,
+			volume: m.volume,
 			services: m.services.map((s) => s.name),
 			inside_stack: m.kind === "bind" && (m.source === dir || m.source.startsWith(`${dir}/`)),
 			included,
@@ -528,6 +535,8 @@ const internalSnapshot = {
 	groupRuns,
 	targetRaw,
 	resticTime,
+	notifyFailure,
+	helperImage,
 
 	/** What a backup of this stack would contain (viewer). */
 	plan: async (access, stackId, targetId) => {

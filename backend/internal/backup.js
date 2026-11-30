@@ -10,6 +10,7 @@ import restic from "../lib/restic.js";
 import { global as logger } from "../logger.js";
 import backupTargetModel from "../models/backup_target.js";
 import internalAuditLog from "./audit-log.js";
+import internalRestore from "./restore.js";
 import internalSnapshot from "./snapshot.js";
 
 // Secret keys masked in API responses.
@@ -262,7 +263,19 @@ const internalBackup = {
 				if (!stack || !target) continue;
 				logger.info(`Scheduled backup of ${stack.name} to ${target.name}`);
 				try {
-					await internalSnapshot.runBackup(stack, target, { policy });
+					const run = await internalSnapshot.runBackup(stack, target, { policy });
+					if (policy.test_restore && run?.run_time) {
+						const result = await internalRestore.test(stack, target, run.run_time);
+						if (!result.ok) {
+							logger.warn(`Test restore of ${stack.name} from ${target.name} failed: ${result.error}`);
+							if (policy.notify)
+								await internalSnapshot.notifyFailure(
+									stack,
+									target,
+									`Test restore failed: ${result.error}`,
+								);
+						}
+					}
 				} catch (err) {
 					logger.error(`Scheduled backup of ${stack.name} to ${target.name} failed: ${err.message}`);
 				}

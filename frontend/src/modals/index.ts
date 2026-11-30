@@ -19,6 +19,7 @@ export * from "./StackEnvModal";
 export * from "./StackExposeModal";
 export * from "./StackLogsModal";
 export * from "./StackModal";
+export * from "./StackRestoreModal";
 export * from "./StackStatusModal";
 export * from "./StackStreamModal";
 export * from "./StackUpdatesModal";

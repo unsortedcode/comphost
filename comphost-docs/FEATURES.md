@@ -182,6 +182,20 @@ unchanged and aren't repeated here — this is what the fork adds or fixes.
   weekly / monthly), per-service modes and per-mount choices, set on the stack's
   page, where you can also back up now with live progress, see the history and
   what's saved in each target.
+- **Restore** — from any saved run on the stack's page: replace the stack
+  (everything, or just some volumes, folders or databases — a backup of how it is
+  now is taken first), or restore it beside the original as a new stack with its
+  own volumes. Databases are restored into a fresh container and their dump
+  loaded once they're up.
+- **Restore from backup** (Stacks page) — pick a target and any stack saved
+  there, including ones from another server, and bring it up here under a name
+  you choose; its domains and ports can be published again where they're free,
+  and pointed here through Cloudflare. Fixed container names, ports in use and
+  host folders that already hold data stop it with the reason, before anything
+  starts.
+- **Test restores** — optionally after each scheduled backup: the run is
+  unpacked to a scratch folder, its compose file read and its dumps checked,
+  without starting anything; a failure is reported like a failed backup.
 - **Failures are visible** — on the stack page, as a badge in the Stacks list
   and on the dashboard, and by email to the stack's owner through the mail relay
   when a sender for CompHost's own notices is set.

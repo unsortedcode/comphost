@@ -276,7 +276,7 @@ function StackDetail() {
 				}
 			/>
 
-			<BackupsCard stackId={id} can={can} />
+			<BackupsCard key={id} stackId={id} stackName={stack.name} can={can} />
 
 			{can?.manageAccess && <AccessCard stackId={id} />}
 

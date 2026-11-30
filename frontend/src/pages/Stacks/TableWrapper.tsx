@@ -2,6 +2,7 @@ import { IconHelp, IconSearch } from "@tabler/icons-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import Alert from "react-bootstrap/Alert";
+import { useNavigate } from "react-router-dom";
 import { deleteStack, type StackAction } from "src/api/backend";
 import { Button, HasPermission, LoadingPage } from "src/components";
 import { useStacks } from "src/hooks";
@@ -16,6 +17,7 @@ import {
 	showStackExposeModal,
 	showStackLogsModal,
 	showStackModal,
+	showStackRestoreModal,
 	showStackStatusModal,
 	showStackStreamModal,
 	showStackUpdatesModal,
@@ -26,6 +28,7 @@ import Table from "./Table";
 
 export default function TableWrapper() {
 	const queryClient = useQueryClient();
+	const navigate = useNavigate();
 	const [search, setSearch] = useState("");
 	const [busyId, setBusyId] = useState(0);
 	const { isFetching, isLoading, isError, error, data } = useStacks(["owner"]);
@@ -98,6 +101,16 @@ export default function TableWrapper() {
 								<HasPermission section={STACKS} permission={MANAGE} hideError>
 									<Button size="sm" onClick={() => showStackAdoptModal()}>
 										<T id="stack.adopt.action" />
+									</Button>
+									<Button
+										size="sm"
+										onClick={() =>
+											showStackRestoreModal().then((id) => {
+												if (id) navigate(`/stacks/${id}`);
+											})
+										}
+									>
+										<T id="restore.from-backup" />
 									</Button>
 								</HasPermission>
 								<Button size="sm" onClick={() => showHelpModal("Stacks", "purple")}>

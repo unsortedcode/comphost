@@ -4,6 +4,7 @@
 import composerize from "composerize/dist/composerize.js";
 import express from "express";
 import internalBackup from "../internal/backup.js";
+import internalRestore from "../internal/restore.js";
 import internalDrift from "../internal/drift.js";
 import internalSnapshot, { MODES as SNAPSHOT_MODES } from "../internal/snapshot.js";
 import internalStack from "../internal/stack.js";
@@ -206,6 +207,72 @@ router
 	});
 
 /**
+ * Stacks with saved runs in a target — GET /api/stacks/restore-sources?target_id=
+ * (what "Restore from backup" offers).
+ */
+router
+	.route("/restore-sources")
+	.options((_, res) => res.sendStatus(204))
+	.all(jwtdecode())
+	.get(async (req, res, next) => {
+		try {
+			res
+				.status(200)
+				.send(await internalRestore.sources(res.locals.access, Number.parseInt(req.query.target_id, 10) || 0));
+		} catch (err) {
+			debug(logger, `${req.method.toUpperCase()} ${req.path}: ${err}`);
+			next(err);
+		}
+	});
+
+/**
+ * A saved run as a new stack — POST /api/stacks/restore
+ * { target_id, source_stack, run_time, name, exposures?, cloudflare? }, streamed
+ * like backup/run; `event: done` carries the new stack's id.
+ */
+router
+	.route("/restore")
+	.options((_, res) => res.sendStatus(204))
+	.all(jwtdecode())
+	.post(async (req, res, next) => {
+		try {
+			const data = await validator(
+				{
+					additionalProperties: false,
+					required: ["target_id", "source_stack", "run_time", "name"],
+					properties: {
+						target_id: { type: "integer", minimum: 1 },
+						source_stack: { type: "string", minLength: 1 },
+						run_time: { type: "string", minLength: 1 },
+						name: { type: "string", minLength: 1 },
+						exposures: { type: "boolean" },
+						cloudflare: { type: "boolean" },
+					},
+				},
+				req.body,
+			);
+			await streamed(res, (send) =>
+				internalRestore.asNew(
+					res.locals.access,
+					{
+						targetId: data.target_id,
+						sourceStack: data.source_stack,
+						runTime: data.run_time,
+						name: data.name,
+						exposures: !!data.exposures,
+						cloudflare: !!data.cloudflare,
+					},
+					send,
+				),
+			);
+		} catch (err) {
+			debug(logger, `${req.method.toUpperCase()} ${req.path}: ${err}`);
+			if (res.headersSent) res.end();
+			else next(err);
+		}
+	});
+
+/**
  * GET /api/stacks/discover — compose projects on this host not yet managed by
  * CompHost (for adopting an existing box).
  */
@@ -370,6 +437,27 @@ const sse = (res) => {
 	};
 };
 
+/**
+ * Run `fn(send)` behind a server-sent-events response: progress lines, then
+ * `event: done` with its result or `event: error` with the message.
+ */
+const streamed = async (res, fn) => {
+	const send = sse(res);
+	try {
+		const result = await fn(send);
+		res.write(`event: done
+data: ${JSON.stringify(result ?? {})}
+
+`);
+	} catch (err) {
+		res.write(`event: error
+data: ${JSON.stringify({ message: err.message })}
+
+`);
+	}
+	res.end();
+};
+
 const policySchema = {
 	additionalProperties: false,
 	required: ["target_id"],
@@ -478,6 +566,55 @@ router
 				res.write(`event: error\ndata: ${JSON.stringify({ message: err.message })}\n\n`);
 			}
 			res.end();
+		} catch (err) {
+			debug(logger, `${req.method.toUpperCase()} ${req.path}: ${err}`);
+			if (res.headersSent) res.end();
+			else next(err);
+		}
+	});
+
+/** A saved run's contents — GET /api/stacks/123/backup/preview?target_id=&run_time= */
+router
+	.route("/:stack_id/backup/preview")
+	.options((_, res) => res.sendStatus(204))
+	.all(jwtdecode())
+	.get(
+		answer((req, res) =>
+			internalRestore.preview(
+				res.locals.access,
+				parseId(req.params.stack_id),
+				targetIdOf(req),
+				String(req.query.run_time || ""),
+			),
+		),
+	);
+
+/**
+ * Put the stack back to a saved run — POST /api/stacks/123/backup/restore
+ * { target_id, run_time, parts? }, streamed like backup/run.
+ */
+router
+	.route("/:stack_id/backup/restore")
+	.options((_, res) => res.sendStatus(204))
+	.all(jwtdecode())
+	.post(async (req, res, next) => {
+		try {
+			const id = parseId(req.params.stack_id);
+			const data = await validator(
+				{
+					additionalProperties: false,
+					required: ["target_id", "run_time"],
+					properties: {
+						target_id: { type: "integer", minimum: 1 },
+						run_time: { type: "string", minLength: 1 },
+						parts: { type: "array", items: { type: "string" } },
+					},
+				},
+				req.body,
+			);
+			await streamed(res, (send) =>
+				internalRestore.inPlace(res.locals.access, id, data.target_id, data.run_time, data.parts, send),
+			);
 		} catch (err) {
 			debug(logger, `${req.method.toUpperCase()} ${req.path}: ${err}`);
 			if (res.headersSent) res.end();

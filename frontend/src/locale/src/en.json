@@ -194,6 +194,15 @@
 	"backups.keep.weekly": {
 		"defaultMessage": "Weekly"
 	},
+	"backups.kind.backup": {
+		"defaultMessage": "Backup"
+	},
+	"backups.kind.restore": {
+		"defaultMessage": "Restore"
+	},
+	"backups.kind.test-restore": {
+		"defaultMessage": "Test restore"
+	},
 	"backups.mode.default": {
 		"defaultMessage": "Default ({mode})"
 	},
@@ -253,6 +262,9 @@
 	},
 	"backups.status.running": {
 		"defaultMessage": "running"
+	},
+	"backups.test-restore": {
+		"defaultMessage": "After each scheduled backup, check that it restores (unpacks everything and reads the dumps, without starting anything)"
 	},
 	"backups.what": {
 		"defaultMessage": "What"
@@ -824,6 +836,9 @@
 	"object.event.restarted": {
 		"defaultMessage": "Restarted {object}"
 	},
+	"object.event.restored": {
+		"defaultMessage": "Restored {object}"
+	},
 	"object.event.stopped": {
 		"defaultMessage": "Stopped {object}"
 	},
@@ -937,6 +952,84 @@
 	},
 	"registry-credential": {
 		"defaultMessage": "Registry Login"
+	},
+	"restore.action": {
+		"defaultMessage": "Restore…"
+	},
+	"restore.cloudflare": {
+		"defaultMessage": "Point the domains at this server through Cloudflare"
+	},
+	"restore.done": {
+		"defaultMessage": "Restored."
+	},
+	"restore.done-new": {
+		"defaultMessage": "Restored as a new stack."
+	},
+	"restore.everything": {
+		"defaultMessage": "Everything"
+	},
+	"restore.exposures": {
+		"defaultMessage": "Publish its domains and ports again, where they're free here"
+	},
+	"restore.from-backup": {
+		"defaultMessage": "Restore from backup"
+	},
+	"restore.from-run": {
+		"defaultMessage": "Saved run of {stack} from {time}."
+	},
+	"restore.mode.new": {
+		"defaultMessage": "Restore as a new stack"
+	},
+	"restore.mode.replace": {
+		"defaultMessage": "Replace this stack"
+	},
+	"restore.new-action": {
+		"defaultMessage": "Restore"
+	},
+	"restore.new-hint": {
+		"defaultMessage": "It gets its own volumes. Fixed container names, ports in use and folders outside the stack that already hold data stop the restore, with the reason."
+	},
+	"restore.new-name": {
+		"defaultMessage": "Name of the new stack"
+	},
+	"restore.no-sources": {
+		"defaultMessage": "Nothing has been backed up to this target yet."
+	},
+	"restore.open-stack": {
+		"defaultMessage": "Open the stack"
+	},
+	"restore.part.bind": {
+		"defaultMessage": "Folder"
+	},
+	"restore.part.db": {
+		"defaultMessage": "Database of"
+	},
+	"restore.part.stack": {
+		"defaultMessage": "Stack files (compose, .env)"
+	},
+	"restore.part.volume": {
+		"defaultMessage": "Volume"
+	},
+	"restore.replace-action": {
+		"defaultMessage": "Replace with this run"
+	},
+	"restore.replace-warning": {
+		"defaultMessage": "The stack is stopped and its files, volumes and databases are replaced with the saved run. A backup of how it is now is taken first, so this can be undone."
+	},
+	"restore.run": {
+		"defaultMessage": "Saved run"
+	},
+	"restore.source-stack": {
+		"defaultMessage": "Stack"
+	},
+	"restore.target": {
+		"defaultMessage": "Backup target"
+	},
+	"restore.title": {
+		"defaultMessage": "Restore from backup"
+	},
+	"restore.type-name": {
+		"defaultMessage": "Type {name} to confirm"
 	},
 	"role.admin": {
 		"defaultMessage": "Administrator"

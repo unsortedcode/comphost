@@ -107,3 +107,72 @@ export async function runStackBackup(
 ): Promise<{ id: number; bytes_added: number }> {
 	return await streamPost(`/api/stacks/${stackId}/backup/run`, { target_id: targetId }, onProgress);
 }
+
+/** What a saved run holds, for the restore dialog. */
+export interface RestorePreview {
+	parts: string[];
+	manifest: {
+		comphostVersion?: string;
+		stack: { name: string; project: string };
+		services: { name: string; engine: string | null; mode: BackupMode }[];
+		exposures?: {
+			proxyHosts?: { domainNames: string[]; meta?: { comphostService?: string } }[];
+			streams?: { incomingPort: number; meta?: { comphostService?: string } }[];
+		};
+	};
+}
+
+/** Stacks with saved runs in a target (they may come from another machine). */
+export interface RestoreSource {
+	stack: string;
+	runs: { time: string; host: string }[];
+}
+
+export async function getRestorePreview(stackId: number, targetId: number, runTime: string): Promise<RestorePreview> {
+	return await api.get({ url: `/stacks/${stackId}/backup/preview`, params: { targetId, runTime } });
+}
+
+/** Put the stack back to a saved run; `parts` limits it to some of them. */
+export async function restoreStackInPlace(
+	stackId: number,
+	targetId: number,
+	runTime: string,
+	parts: string[] | null,
+	onProgress: (line: string) => void,
+): Promise<{ ok: boolean }> {
+	return await streamPost(
+		`/api/stacks/${stackId}/backup/restore`,
+		{ target_id: targetId, run_time: runTime, ...(parts ? { parts } : {}) },
+		onProgress,
+	);
+}
+
+export async function getRestoreSources(targetId: number): Promise<RestoreSource[]> {
+	return await api.get({ url: "/stacks/restore-sources", params: { targetId } });
+}
+
+/** A saved run as a new stack. */
+export async function restoreStackAsNew(
+	data: {
+		targetId: number;
+		sourceStack: string;
+		runTime: string;
+		name: string;
+		exposures: boolean;
+		cloudflare: boolean;
+	},
+	onProgress: (line: string) => void,
+): Promise<{ id: number; warnings: string[] }> {
+	return await streamPost(
+		"/api/stacks/restore",
+		{
+			target_id: data.targetId,
+			source_stack: data.sourceStack,
+			run_time: data.runTime,
+			name: data.name,
+			exposures: data.exposures,
+			cloudflare: data.cloudflare,
+		},
+		onProgress,
+	);
+}
