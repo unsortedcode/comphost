@@ -33,9 +33,10 @@ import {
 	showStackStreamModal,
 	showStackUpdatesModal,
 } from "src/modals";
-import { MANAGE, STACKS, VIEW } from "src/modules/Permissions";
+import { STACKS, VIEW } from "src/modules/Permissions";
 import { showSuccess } from "src/notifications";
 import DomainsTable from "src/pages/Domains/TableWrapper";
+import AccessCard from "./AccessCard";
 import { StackStatus } from "./Table";
 
 /** What the drift watch found — problems first, then repairs, then info. */
@@ -46,7 +47,8 @@ function DriftCard({
 }: {
 	findings: DriftFinding[];
 	checkedOn: string | null;
-	onAccept: () => Promise<void>;
+	/** Absent when the user may not edit the stack */
+	onAccept?: () => Promise<void>;
 }) {
 	const { locale } = useLocaleState();
 	const rank = (f: DriftFinding) => (f.level === "info" ? 2 : f.repaired ? 1 : 0);
@@ -84,12 +86,10 @@ function DriftCard({
 									</span>
 								) : null}
 								{f.message}
-								{f.code === "compose-edited" ? (
-									<HasPermission section={STACKS} permission={MANAGE} hideError>
-										<button type="button" className="btn btn-sm ms-2" onClick={onAccept}>
-											<T id="drift.accept" />
-										</button>
-									</HasPermission>
+								{f.code === "compose-edited" && onAccept ? (
+									<button type="button" className="btn btn-sm ms-2" onClick={onAccept}>
+										<T id="drift.accept" />
+									</button>
 								) : null}
 							</li>
 						))}
@@ -108,6 +108,7 @@ function StackDetail() {
 	// The list call carries live status + update count; a single GET doesn't.
 	const { data: stacks, isLoading, isError, error } = useStacks(["owner"]);
 	const stack = stacks?.find((s) => s.id === id);
+	const can = stack?.access;
 	const services = useQuery({
 		queryKey: ["stack", id, "services"],
 		queryFn: () => getStackServices(id),
@@ -178,21 +179,32 @@ function StackDetail() {
 			</div>
 
 			<div className="btn-list mb-4">
+				{/* Only what this user's role on the stack (and their rights) allows */}
 				{btn("stack.action.logs", <IconFileText size={16} />, () => showStackLogsModal(id))}
-				<HasPermission section={STACKS} permission={MANAGE} hideError>
-					{btn("stack.action.deploy", <IconArrowUp size={16} />, () => act("deploy"), "btn-purple")}
-					{btn("stack.action.restart", <IconReload size={16} />, () => act("restart"))}
-					{btn("stack.action.stop", <IconPlayerStop size={16} />, () => act("stop"))}
-					{btn("stack.action.down", <IconPlayerStop size={16} />, () => act("down"))}
-					{btn("stack.action.update", <IconRefresh size={16} />, () => act("update"))}
-					{btn("action.edit", <IconEdit size={16} />, () => showStackModal(id))}
-					{btn("stack.action.env", <IconVariable size={16} />, () => showStackEnvModal(id))}
-					{btn("stack.action.console", <IconTerminal2 size={16} />, () => showStackConsoleModal(id))}
-					{btn("stack.action.stream", <IconArrowsLeftRight size={16} />, () => showStackStreamModal(id))}
-					{btn("stack.action.mounts", <IconDatabase size={16} />, () => showStackMountsModal(id))}
-					{btn("stack.action.check-updates", <IconRefresh size={16} />, () => showStackUpdatesModal(id))}
-					{btn("stack.action.status-settings", <IconActivity size={16} />, () => showStackStatusModal(id))}
-				</HasPermission>
+				{can?.operate && (
+					<>
+						{btn("stack.action.deploy", <IconArrowUp size={16} />, () => act("deploy"), "btn-purple")}
+						{btn("stack.action.restart", <IconReload size={16} />, () => act("restart"))}
+						{btn("stack.action.stop", <IconPlayerStop size={16} />, () => act("stop"))}
+						{btn("stack.action.down", <IconPlayerStop size={16} />, () => act("down"))}
+						{btn("stack.action.update", <IconRefresh size={16} />, () => act("update"))}
+					</>
+				)}
+				{can?.edit && (
+					<>
+						{btn("action.edit", <IconEdit size={16} />, () => showStackModal(id))}
+						{btn("stack.action.env", <IconVariable size={16} />, () => showStackEnvModal(id))}
+					</>
+				)}
+				{can?.console &&
+					btn("stack.action.console", <IconTerminal2 size={16} />, () => showStackConsoleModal(id))}
+				{can?.expose &&
+					btn("stack.action.stream", <IconArrowsLeftRight size={16} />, () => showStackStreamModal(id))}
+				{can?.edit && btn("stack.action.mounts", <IconDatabase size={16} />, () => showStackMountsModal(id))}
+				{can?.operate &&
+					btn("stack.action.check-updates", <IconRefresh size={16} />, () => showStackUpdatesModal(id))}
+				{can?.edit &&
+					btn("stack.action.status-settings", <IconActivity size={16} />, () => showStackStatusModal(id))}
 			</div>
 
 			<div className="card mb-4">
@@ -254,13 +266,19 @@ function StackDetail() {
 			<DriftCard
 				findings={drift.data?.findings ?? []}
 				checkedOn={drift.data?.checkedOn ?? null}
-				onAccept={async () => {
-					await acceptStackDrift(id);
-					showSuccess(intl.formatMessage({ id: "drift.accepted" }));
-					queryClient.invalidateQueries({ queryKey: ["stack", id] });
-					queryClient.invalidateQueries({ queryKey: ["stacks"] });
-				}}
+				onAccept={
+					can?.edit
+						? async () => {
+								await acceptStackDrift(id);
+								showSuccess(intl.formatMessage({ id: "drift.accepted" }));
+								queryClient.invalidateQueries({ queryKey: ["stack", id] });
+								queryClient.invalidateQueries({ queryKey: ["stacks"] });
+							}
+						: undefined
+				}
 			/>
+
+			{can?.manageAccess && <AccessCard stackId={id} />}
 
 			<DomainsTable stackId={id} />
 		</div>

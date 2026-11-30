@@ -25,6 +25,7 @@ import streamModel from "../models/stream.js";
 import tokenModel from "../models/token.js";
 import internalAuditLog from "./audit-log.js";
 import internalStack from "./stack.js";
+import internalStackAccess from "./stack-access.js";
 
 const COMPHOST_NETWORK = process.env.COMPHOST_NETWORK || "comphost";
 const TICK_MS = 2 * 60 * 1000;
@@ -277,7 +278,7 @@ const internalDrift = {
 	 * @returns {Promise<Object>}
 	 */
 	accept: async (access, stackId) => {
-		await access.can("stacks:update", stackId);
+		await internalStackAccess.require(access, stackId, "editor");
 		const stack = await internalStack.get(access, { id: stackId });
 		const hash = internalStack.composeFileHash(stack);
 		await stackModel.query().where("id", stack.id).patch({ compose_hash: hash });

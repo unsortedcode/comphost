@@ -680,6 +680,12 @@
 	"object.empty": {
 		"defaultMessage": "There are no {objects}"
 	},
+	"object.event.access-granted": {
+		"defaultMessage": "Gave access to {object}"
+	},
+	"object.event.access-revoked": {
+		"defaultMessage": "Removed access to {object}"
+	},
 	"object.event.backed-up": {
 		"defaultMessage": "Backed up {object}"
 	},
@@ -757,6 +763,21 @@
 	},
 	"permissions.manage": {
 		"defaultMessage": "Manage"
+	},
+	"permissions.stacks.console": {
+		"defaultMessage": "May open a console in their stacks' containers"
+	},
+	"permissions.stacks.expose": {
+		"defaultMessage": "May publish their stacks on domains and ports"
+	},
+	"permissions.stacks.hint": {
+		"defaultMessage": "\"View\" shows only stacks shared with this user; \"Manage\" also lets them create their own. What they may do with a shared stack is set on that stack's page."
+	},
+	"permissions.stacks.quota": {
+		"defaultMessage": "Stacks they may own"
+	},
+	"permissions.stacks.quota.none": {
+		"defaultMessage": "no limit"
 	},
 	"permissions.view": {
 		"defaultMessage": "View Only"
@@ -1111,6 +1132,36 @@
 	},
 	"stack": {
 		"defaultMessage": "Stack"
+	},
+	"stack.access": {
+		"defaultMessage": "Access"
+	},
+	"stack.access.add": {
+		"defaultMessage": "Give access"
+	},
+	"stack.access.choose-user": {
+		"defaultMessage": "Choose a user"
+	},
+	"stack.access.help": {
+		"defaultMessage": "People besides the owner who may work on this stack. Viewer: status and logs. Operator: also deploy, restart, stop and update. Editor: also the compose file, .env and settings. Owner: also publish, delete and manage access. A compose file can reach the whole server (host folders, the Docker socket), so give Editor or Owner only to people you'd trust with the server itself."
+	},
+	"stack.access.no-stacks": {
+		"defaultMessage": "{name} can't see Stacks at all yet; give them at least \"View\" in Users → Permissions for this to take effect."
+	},
+	"stack.access.owner": {
+		"defaultMessage": "owner"
+	},
+	"stack.access.role.editor": {
+		"defaultMessage": "Editor"
+	},
+	"stack.access.role.operator": {
+		"defaultMessage": "Operator"
+	},
+	"stack.access.role.owner": {
+		"defaultMessage": "Owner"
+	},
+	"stack.access.role.viewer": {
+		"defaultMessage": "Viewer"
 	},
 	"stack.action.check-updates": {
 		"defaultMessage": "Check for updates"

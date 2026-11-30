@@ -56,6 +56,7 @@ export * from "./refreshToken";
 export * from "./renewCertificate";
 export * from "./responseTypes";
 export * from "./setPermissions";
+export * from "./stackAccess";
 export * from "./stackAction";
 export * from "./testHttpCertificate";
 export * from "./toggleDeadHost";

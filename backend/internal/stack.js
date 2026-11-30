@@ -17,6 +17,7 @@ import internalBackup from "./backup.js";
 import internalCertificate from "./certificate.js";
 import internalCloudflare from "./cloudflare.js";
 import internalProxyHost from "./proxy-host.js";
+import internalStackAccess from "./stack-access.js";
 import internalStream from "./stream.js";
 
 const omissions = () => ["is_deleted", "owner.is_deleted"];
@@ -328,6 +329,7 @@ const internalStack = {
 	create: (access, data) => {
 		return access
 			.can("stacks:create", data)
+			.then(() => internalStackAccess.assertCanCreate(access))
 			.then(() => {
 				const name = (data.name || "").trim();
 				if (!composeStackNameRegex.test(name)) {
@@ -413,8 +415,8 @@ const internalStack = {
 	 * @returns {Promise<Object>}
 	 */
 	update: (access, data) => {
-		return access
-			.can("stacks:update", data.id)
+		return internalStackAccess
+			.require(access, data.id, "editor")
 			.then(() => internalStack.get(access, { id: data.id }))
 			.then(async (row) => {
 				if (!row?.id) {
@@ -467,7 +469,7 @@ const internalStack = {
 		const thisData = data || {};
 		return access
 			.can("stacks:get", thisData.id)
-			.then((access_data) => {
+			.then(async () => {
 				const query = stackModel
 					.query()
 					.where("is_deleted", 0)
@@ -475,8 +477,10 @@ const internalStack = {
 					.allowGraph(stackModel.defaultAllowGraph)
 					.first();
 
-				if (access_data.permission_visibility !== "all") {
-					query.andWhere("owner_user_id", access.token.getUserId(1));
+				// Own stacks and stacks shared with the user (unless they see all)
+				const visible = await internalStackAccess.visibleIds(access);
+				if (visible) {
+					query.whereIn("id", visible);
 				}
 
 				if (typeof thisData.expand !== "undefined" && thisData.expand !== null) {
@@ -497,6 +501,7 @@ const internalStack = {
 				row.ignore_services = ignoredServicesOf(row);
 				row.compose_content = readComposeContent(row);
 				row.exposures = await internalStack.listExposures(row.id);
+				await internalStackAccess.annotate(access, [row]);
 
 				if (typeof thisData.omit !== "undefined" && thisData.omit !== null) {
 					return _.omit(row, thisData.omit);
@@ -514,7 +519,7 @@ const internalStack = {
 	getAll: (access, expand, searchQuery) => {
 		return access
 			.can("stacks:list")
-			.then((access_data) => {
+			.then(async () => {
 				const query = stackModel
 					.query()
 					.where("is_deleted", 0)
@@ -522,8 +527,10 @@ const internalStack = {
 					.allowGraph(stackModel.defaultAllowGraph)
 					.orderBy("name", "ASC");
 
-				if (access_data.permission_visibility !== "all") {
-					query.andWhere("owner_user_id", access.token.getUserId(1));
+				// Own stacks and stacks shared with the user (unless they see all)
+				const visible = await internalStackAccess.visibleIds(access);
+				if (visible) {
+					query.whereIn("id", visible);
 				}
 
 				if (typeof searchQuery === "string" && searchQuery.length > 0) {
@@ -553,7 +560,7 @@ const internalStack = {
 					row.update_count = row.meta?.update_count ?? null;
 					row.update_checked_on = row.meta?.update_checked_on ?? null;
 				}
-				return rows;
+				return internalStackAccess.annotate(access, rows);
 			});
 	},
 
@@ -563,8 +570,8 @@ const internalStack = {
 	 * @returns {Promise<Boolean>}
 	 */
 	delete: (access, data) => {
-		return access
-			.can("stacks:delete", data.id)
+		return internalStackAccess
+			.require(access, data.id, "owner")
 			.then(() => internalStack.get(access, { id: data.id }))
 			.then(async (row) => {
 				if (!row?.id) {
@@ -593,6 +600,7 @@ const internalStack = {
 					fs.rmSync(dir, { recursive: true, force: true });
 				}
 
+				await internalStackAccess.removeAll(row.id);
 				return stackModel
 					.query()
 					.where("id", row.id)
@@ -622,8 +630,8 @@ const internalStack = {
 	 * @returns {Promise<Object>}   { exitCode, stdout, stderr, stack }
 	 */
 	runLifecycle: (access, id, op, action, onData) => {
-		return access
-			.can("stacks:update", id)
+		return internalStackAccess
+			.require(access, id, "operator")
 			.then(() => internalStack.get(access, { id }))
 			.then(async (row) => {
 				if (!row?.id) {
@@ -700,7 +708,7 @@ const internalStack = {
 	 * @returns {Promise<{dir: string, stacksDir: string, service: string, name: string}>}
 	 */
 	execTarget: (access, id, service) => {
-		return access.can("stacks:update", id).then(() =>
+		return internalStackAccess.require(access, id, "editor", "console").then(() =>
 			internalStack.get(access, { id }).then(async (row) => {
 				if (!row?.id) {
 					throw new errs.ItemNotFoundError(id);
@@ -832,8 +840,8 @@ const internalStack = {
 	 */
 	expose: (access, data, onProgress) => {
 		const progress = (msg) => onProgress?.(msg);
-		return access
-			.can("stacks:update", data.id)
+		return internalStackAccess
+			.require(access, data.id, "owner", "expose")
 			.then(() => internalStack.get(access, { id: data.id }))
 			.then(async (row) => {
 				if (!row?.id) {
@@ -1037,7 +1045,10 @@ const internalStack = {
 	 * @returns {Promise<{content: string, variables: Array<Object>}>}
 	 */
 	getEnv: (access, id) => {
-		return internalStack.get(access, { id }).then((row) => {
+		return internalStackAccess
+			.require(access, id, "editor")
+			.then(() => internalStack.get(access, { id }))
+			.then((row) => {
 			if (!row?.id) {
 				throw new errs.ItemNotFoundError(id);
 			}
@@ -1053,8 +1064,8 @@ const internalStack = {
 	 * @param   {Object} data  { content? , variables?: [{name, value}] }
 	 */
 	setEnv: (access, id, data) => {
-		return access
-			.can("stacks:update", id)
+		return internalStackAccess
+			.require(access, id, "editor")
 			.then(() => internalStack.get(access, { id }))
 			.then(async (row) => {
 				if (!row?.id) {
@@ -1093,8 +1104,8 @@ const internalStack = {
 	 * @param   {Object} data  { id, service, port, incoming_port, tcp?, udp? }
 	 */
 	exposeStream: (access, data) => {
-		return access
-			.can("stacks:update", data.id)
+		return internalStackAccess
+			.require(access, data.id, "owner", "expose")
 			.then(() => internalStack.get(access, { id: data.id }))
 			.then(async (row) => {
 				if (!row?.id) {
@@ -1176,8 +1187,8 @@ const internalStack = {
 	 * @returns {Promise<Object>}
 	 */
 	setIgnoredServices: (access, id, services) => {
-		return access
-			.can("stacks:update", id)
+		return internalStackAccess
+			.require(access, id, "editor")
 			.then(() => internalStack.get(access, { id }))
 			.then(async (row) => {
 				if (!row?.id) {
@@ -1282,7 +1293,10 @@ const internalStack = {
 	 * @returns {Promise<Object>}
 	 */
 	adopt: (access, data) => {
-		return access.can("stacks:create", data).then(async () => {
+		return access
+			.can("stacks:create", data)
+			.then(() => internalStackAccess.assertCanCreate(access))
+			.then(async () => {
 			const name = (data.name || "").trim();
 			if (!composeStackNameRegex.test(name)) {
 				throw new errs.ValidationError("Stack name may only contain lowercase letters, numbers, - and _");
@@ -1341,7 +1355,10 @@ const internalStack = {
 	 * @returns {Promise<{updates: Array<Object>, updateCount: number}>}
 	 */
 	checkUpdates: (access, id) => {
-		return internalStack.get(access, { id }).then(async (row) => {
+		return internalStackAccess
+			.require(access, id, "operator")
+			.then(() => internalStack.get(access, { id }))
+			.then(async (row) => {
 			if (!row?.id) {
 				throw new errs.ItemNotFoundError(id);
 			}
@@ -1381,8 +1398,8 @@ const internalStack = {
 	 * @returns {Promise<Object>}
 	 */
 	backup: (access, data) => {
-		return access
-			.can("stacks:update", data.id)
+		return internalStackAccess
+			.require(access, data.id, "operator")
 			.then(() => internalStack.get(access, { id: data.id }))
 			.then(async (row) => {
 				if (!row?.id) {

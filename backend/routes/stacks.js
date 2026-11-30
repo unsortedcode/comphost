@@ -6,6 +6,7 @@ import express from "express";
 import internalBackup from "../internal/backup.js";
 import internalDrift from "../internal/drift.js";
 import internalStack from "../internal/stack.js";
+import internalStackAccess, { STACK_ROLES } from "../internal/stack-access.js";
 import { issueTicket } from "../lib/ws/ticket.js";
 import errs from "../lib/error.js";
 import jwtdecode from "../lib/express/jwt-decode.js";
@@ -409,6 +410,93 @@ router
 /**
  * Services list — GET /api/stacks/123/services
  */
+/**
+ * Who has access to a stack — GET /api/stacks/123/access (owner role).
+ */
+router
+	.route("/:stack_id/access")
+	.options((_, res) => {
+		res.sendStatus(204);
+	})
+	.all(jwtdecode())
+	.get(async (req, res, next) => {
+		try {
+			res.status(200).send(await internalStackAccess.listGrants(res.locals.access, parseId(req.params.stack_id)));
+		} catch (err) {
+			debug(logger, `${req.method.toUpperCase()} ${req.path}: ${err}`);
+			next(err);
+		}
+	});
+
+/**
+ * Users a stack's owner can give access to — GET /api/stacks/123/access/candidates
+ */
+router
+	.route("/:stack_id/access/candidates")
+	.options((_, res) => {
+		res.sendStatus(204);
+	})
+	.all(jwtdecode())
+	.get(async (req, res, next) => {
+		try {
+			res.status(200).send(
+				await internalStackAccess.grantCandidates(res.locals.access, parseId(req.params.stack_id)),
+			);
+		} catch (err) {
+			debug(logger, `${req.method.toUpperCase()} ${req.path}: ${err}`);
+			next(err);
+		}
+	});
+
+/**
+ * Give a user a role on a stack, or take it away —
+ * PUT /api/stacks/123/access/7 { role } · DELETE /api/stacks/123/access/7
+ */
+router
+	.route("/:stack_id/access/:user_id")
+	.options((_, res) => {
+		res.sendStatus(204);
+	})
+	.all(jwtdecode())
+	.put(async (req, res, next) => {
+		try {
+			const data = await validator(
+				{
+					additionalProperties: false,
+					required: ["role"],
+					properties: { role: { type: "string", enum: STACK_ROLES } },
+				},
+				req.body,
+			);
+			res.status(200).send(
+				await internalStackAccess.setGrant(
+					res.locals.access,
+					parseId(req.params.stack_id),
+					parseId(req.params.user_id),
+					data.role,
+				),
+			);
+		} catch (err) {
+			debug(logger, `${req.method.toUpperCase()} ${req.path}: ${err}`);
+			next(err);
+		}
+	})
+	.delete(async (req, res, next) => {
+		try {
+			res.status(200).send(
+				await internalStackAccess.setGrant(
+					res.locals.access,
+					parseId(req.params.stack_id),
+					parseId(req.params.user_id),
+					null,
+				),
+			);
+		} catch (err) {
+			debug(logger, `${req.method.toUpperCase()} ${req.path}: ${err}`);
+			next(err);
+		}
+	});
+
 /**
  * Drift watch findings for a stack — GET /api/stacks/123/drift
  */

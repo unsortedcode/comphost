@@ -12,6 +12,7 @@ import mountBackupModel from "../models/mount_backup.js";
 import stackModel from "../models/stack.js";
 import now from "../models/now_helper.js";
 import internalAuditLog from "./audit-log.js";
+import internalStackAccess from "./stack-access.js";
 
 // Secret keys masked in API responses.
 const SECRET_KEYS = ["secret_access_key", "private_key", "password"];
@@ -537,7 +538,7 @@ const internalBackup = {
 
 	/** Upsert the backup config for a stack's mounts. */
 	setStackMounts: async (access, stackRow, items) => {
-		await access.can("stacks:update", stackRow.id);
+		await internalStackAccess.require(access, stackRow.id, "editor");
 		for (const item of items) {
 			const patch = {
 				stack_id: stackRow.id,

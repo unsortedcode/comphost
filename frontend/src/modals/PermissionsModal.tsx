@@ -8,7 +8,7 @@ import Modal from "react-bootstrap/Modal";
 import { setPermissions } from "src/api/backend";
 import { Button, Loading } from "src/components";
 import { useUser } from "src/hooks";
-import { T, TError } from "src/locale";
+import { intl, T, TError } from "src/locale";
 import styles from "./PermissionsModal.module.css";
 
 const showPermissionsModal = (id: number) => {
@@ -29,7 +29,9 @@ const PermissionsModal = EasyModal.create(({ id, visible, remove }: Props) => {
 		setIsSubmitting(true);
 		setErrorMsg(null);
 		try {
-			await setPermissions(id, values);
+			// An empty quota means no limit
+			const quota = `${values.stackQuota ?? ""}`.trim();
+			await setPermissions(id, { ...values, stackQuota: quota === "" ? null : Number(quota) });
 			remove();
 			queryClient.invalidateQueries({ queryKey: ["users"] });
 			queryClient.invalidateQueries({ queryKey: ["user"] });
@@ -151,6 +153,10 @@ const PermissionsModal = EasyModal.create(({ id, visible, remove }: Props) => {
 							proxyHosts: data.permissions?.proxyHosts,
 							redirectionHosts: data.permissions?.redirectionHosts,
 							streams: data.permissions?.streams,
+							stacks: data.permissions?.stacks,
+							stackQuota: data.permissions?.stackQuota ?? "",
+							stackConsole: data.permissions?.stackConsole ?? true,
+							stackExpose: data.permissions?.stackExpose ?? true,
 						} as any
 					}
 					onSubmit={onSubmit}
@@ -259,6 +265,59 @@ const PermissionsModal = EasyModal.create(({ id, visible, remove }: Props) => {
 												{({ field, form }: any) => getPermissionButtons(field, form)}
 											</Field>
 										</div>
+										<div className="mb-3">
+											<label htmlFor="ignored" className="form-label">
+												<T id="stacks" />
+											</label>
+											<Field name="stacks">
+												{({ field, form }: any) => getPermissionButtons(field, form)}
+											</Field>
+											<small className="form-hint">
+												<T id="permissions.stacks.hint" />
+											</small>
+										</div>
+										<div className="row g-2 align-items-center mb-3">
+											<div className="col-auto">
+												<label className="form-label mb-0" htmlFor="stackQuota">
+													<T id="permissions.stacks.quota" />
+												</label>
+											</div>
+											<div className="col-auto">
+												<Field
+													id="stackQuota"
+													name="stackQuota"
+													type="number"
+													min={0}
+													className="form-control form-control-sm"
+													style={{ width: "6rem" }}
+													placeholder={intl.formatMessage({
+														id: "permissions.stacks.quota.none",
+													})}
+												/>
+											</div>
+										</div>
+										<label className="form-check" htmlFor="stackConsole">
+											<Field
+												id="stackConsole"
+												type="checkbox"
+												name="stackConsole"
+												className="form-check-input"
+											/>
+											<span className="form-check-label">
+												<T id="permissions.stacks.console" />
+											</span>
+										</label>
+										<label className="form-check" htmlFor="stackExpose">
+											<Field
+												id="stackExpose"
+												type="checkbox"
+												name="stackExpose"
+												className="form-check-input"
+											/>
+											<span className="form-check-label">
+												<T id="permissions.stacks.expose" />
+											</span>
+										</label>
 									</>
 								)}
 							</Modal.Body>

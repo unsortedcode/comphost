@@ -17,6 +17,25 @@ export interface UserPermissions {
 	accessLists: string;
 	certificates: string;
 	stacks: string;
+	/** How many stacks the user may own; null = no limit */
+	stackQuota?: number | null;
+	/** May open a shell in a stack's containers */
+	stackConsole?: boolean;
+	/** May publish a stack on a domain or port */
+	stackExpose?: boolean;
+}
+
+export type StackRole = "viewer" | "operator" | "editor" | "owner";
+
+/** What the current user may do with one stack (from their role and rights). */
+export interface StackAccess {
+	role: StackRole;
+	operate: boolean;
+	edit: boolean;
+	console: boolean;
+	expose: boolean;
+	delete: boolean;
+	manageAccess: boolean;
 }
 
 export interface StackExposure {
@@ -55,6 +74,8 @@ export interface Stack {
 	driftCount?: number;
 	/** On create: required variables still without a value in .env */
 	missingRequired?: string[];
+	/** The current user's role and abilities on this stack */
+	access?: StackAccess | null;
 	// Expansions:
 	owner?: User;
 }

@@ -216,6 +216,14 @@ unchanged and aren't repeated here — this is what the fork adds or fixes.
 - **docker-socket-proxy overlay** — optional hardening so the raw Docker socket
   isn't mounted.
 - **RBAC** — a `stacks` permission section wired into upstream's existing model.
+- **Per-stack access** — a stack's owner can give other users a role on it:
+  viewer (status, logs), operator (also deploy, restart, stop, update), editor
+  (also compose file, `.env`, settings) or owner (also publish, delete, manage
+  access). Users → Permissions sets how many stacks a user may own, and whether
+  they may open a console or publish stacks at all. Users only see stacks they
+  own or were given; every grant and removal is in the audit log. Editing a
+  compose file still means control of the server, so editor and owner are for
+  trusted people until a compose policy for restricted users exists.
 - **Cookie sessions** — the admin UI's token lives in an `HttpOnly` cookie rather
   than `localStorage`, so script on the origin can't read it. Cookie-authenticated
   writes carry a double-submit CSRF token. `Authorization: Bearer` is unchanged

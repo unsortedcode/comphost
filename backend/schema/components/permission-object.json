@@ -49,6 +49,22 @@
 			"description": "Docker Compose Stacks Permissions",
 			"enum": ["hidden", "view", "manage"],
 			"example": "manage"
+		},
+		"stack_quota": {
+			"type": ["integer", "null"],
+			"description": "How many stacks the user may own; null for no limit",
+			"minimum": 0,
+			"example": 2
+		},
+		"stack_console": {
+			"type": "boolean",
+			"description": "May open a shell in a stack's containers",
+			"example": true
+		},
+		"stack_expose": {
+			"type": "boolean",
+			"description": "May publish a stack on a domain or port",
+			"example": true
 		}
 	}
 }

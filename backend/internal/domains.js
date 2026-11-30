@@ -14,6 +14,7 @@ import internalDrift from "./drift.js";
 import internalProxyHost from "./proxy-host.js";
 import internalRedirectionHost from "./redirection-host.js";
 import internalStack from "./stack.js";
+import internalStackAccess from "./stack-access.js";
 import internalStream from "./stream.js";
 
 const EXPIRING_DAYS = 14;
@@ -224,7 +225,7 @@ const internalDomains = {
 		const meta = { ...(host.meta || {}) };
 		let stackId = 0;
 		if (data.stack_id) {
-			await access.can("stacks:update", data.stack_id);
+			await internalStackAccess.require(access, data.stack_id, "owner");
 			const stack = await stackModel.query().where("is_deleted", 0).andWhere("id", data.stack_id).first();
 			if (!stack) {
 				throw new errs.ItemNotFoundError(data.stack_id);

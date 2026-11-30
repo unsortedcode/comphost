@@ -25,11 +25,21 @@ import {
 } from "@tanstack/react-table";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import type { Stack, StackAction } from "src/api/backend";
-import { EmptyData, GravatarFormatter, HasPermission, ValueWithDateFormatter } from "src/components";
+import type { Stack, StackAccess, StackAction } from "src/api/backend";
+import { EmptyData, GravatarFormatter, ValueWithDateFormatter } from "src/components";
 import { TableLayout } from "src/components/Table/TableLayout";
 import { intl, T } from "src/locale";
-import { MANAGE, STACKS } from "src/modules/Permissions";
+import { STACKS } from "src/modules/Permissions";
+
+const NO_ACCESS: StackAccess = {
+	role: "viewer",
+	operate: false,
+	edit: false,
+	console: false,
+	expose: false,
+	delete: false,
+	manageAccess: false,
+};
 
 // Status code (see backend lib/compose/constants.js) -> label id + badge color.
 const STATUS_META: Record<number, { label: string; color: string }> = {
@@ -188,6 +198,8 @@ export default function Table({
 				cell: (info: any) => {
 					const row: Stack = info.row.original;
 					const busy = busyId === row.id;
+					// What this user may do with this stack (role + rights, from the API)
+					const can = row.access ?? NO_ACCESS;
 					const act = (action: StackAction) => (e: any) => {
 						e.preventDefault();
 						onAction?.(row.id, action);
@@ -207,70 +219,96 @@ export default function Table({
 								<span className="dropdown-header">
 									<T id="object.actions-title" tData={{ object: "stack" }} data={{ id: row.id }} />
 								</span>
-								<a className="dropdown-item" href="#" onClick={(e) => { e.preventDefault(); onEdit?.(row.id); }}>
-									<IconEdit size={16} />
-									<T id="action.edit" />
-								</a>
-								<a className="dropdown-item" href="#" onClick={(e) => { e.preventDefault(); onLogs?.(row.id); }}>
-									<IconFileText size={16} />
-									<T id="stack.action.logs" />
-								</a>
-								<HasPermission section={STACKS} permission={MANAGE} hideError>
-									<a className="dropdown-item" href="#" onClick={(e) => { e.preventDefault(); onConsole?.(row.id); }}>
-										<IconTerminal2 size={16} />
-										<T id="stack.action.console" />
+									{can.edit && (
+										<a className="dropdown-item" href="#" onClick={(e) => { e.preventDefault(); onEdit?.(row.id); }}>
+											<IconEdit size={16} />
+											<T id="action.edit" />
+										</a>
+									)}
+									<a className="dropdown-item" href="#" onClick={(e) => { e.preventDefault(); onLogs?.(row.id); }}>
+										<IconFileText size={16} />
+										<T id="stack.action.logs" />
 									</a>
-									<a className="dropdown-item" href="#" onClick={(e) => { e.preventDefault(); onExpose?.(row.id); }}>
-										<IconWorld size={16} />
-										<T id="stack.action.expose" />
-									</a>
-									<a className="dropdown-item" href="#" onClick={(e) => { e.preventDefault(); onStream?.(row.id); }}>
-										<IconArrowsLeftRight size={16} />
-										<T id="stack.action.stream" />
-									</a>
-									<a className="dropdown-item" href="#" onClick={(e) => { e.preventDefault(); onEnv?.(row.id); }}>
-										<IconVariable size={16} />
-										<T id="stack.action.env" />
-									</a>
-									<a className="dropdown-item" href="#" onClick={(e) => { e.preventDefault(); onMounts?.(row.id); }}>
-										<IconDatabase size={16} />
-										<T id="stack.action.mounts" />
-									</a>
-									<a className="dropdown-item" href="#" onClick={(e) => { e.preventDefault(); onUpdates?.(row.id); }}>
-										<IconRefresh size={16} />
-										<T id="stack.action.check-updates" />
-									</a>
-									<a className="dropdown-item" href="#" onClick={(e) => { e.preventDefault(); onStatusSettings?.(row.id); }}>
-										<IconActivity size={16} />
-										<T id="stack.action.status-settings" />
-									</a>
-									<div className="dropdown-divider" />
-									<a className="dropdown-item" href="#" onClick={act("deploy")}>
-										<IconArrowUp size={16} />
-										<T id="stack.action.deploy" />
-									</a>
-									<a className="dropdown-item" href="#" onClick={act("restart")}>
-										<IconReload size={16} />
-										<T id="stack.action.restart" />
-									</a>
-									<a className="dropdown-item" href="#" onClick={act("stop")}>
-										<IconPlayerStop size={16} />
-										<T id="stack.action.stop" />
-									</a>
-									<a className="dropdown-item" href="#" onClick={act("down")}>
-										<IconPlayerStop size={16} />
-										<T id="stack.action.down" />
-									</a>
-									<a className="dropdown-item" href="#" onClick={act("update")}>
-										<IconRefresh size={16} />
-										<T id="stack.action.update" />
-									</a>
-									<div className="dropdown-divider" />
-									<a className="dropdown-item" href="#" onClick={(e) => { e.preventDefault(); onDelete?.(row.id); }}>
-										<IconTrash size={16} />
-										<T id="action.delete" />
-									</a>
-								</HasPermission>
+									{can.console && (
+										<a className="dropdown-item" href="#" onClick={(e) => { e.preventDefault(); onConsole?.(row.id); }}>
+											<IconTerminal2 size={16} />
+											<T id="stack.action.console" />
+										</a>
+									)}
+									{can.expose && (
+										<a className="dropdown-item" href="#" onClick={(e) => { e.preventDefault(); onExpose?.(row.id); }}>
+											<IconWorld size={16} />
+											<T id="stack.action.expose" />
+										</a>
+									)}
+									{can.expose && (
+										<a className="dropdown-item" href="#" onClick={(e) => { e.preventDefault(); onStream?.(row.id); }}>
+											<IconArrowsLeftRight size={16} />
+											<T id="stack.action.stream" />
+										</a>
+									)}
+									{can.edit && (
+										<a className="dropdown-item" href="#" onClick={(e) => { e.preventDefault(); onEnv?.(row.id); }}>
+											<IconVariable size={16} />
+											<T id="stack.action.env" />
+										</a>
+									)}
+									{can.edit && (
+										<a className="dropdown-item" href="#" onClick={(e) => { e.preventDefault(); onMounts?.(row.id); }}>
+											<IconDatabase size={16} />
+											<T id="stack.action.mounts" />
+										</a>
+									)}
+									{can.operate && (
+										<a className="dropdown-item" href="#" onClick={(e) => { e.preventDefault(); onUpdates?.(row.id); }}>
+											<IconRefresh size={16} />
+											<T id="stack.action.check-updates" />
+										</a>
+									)}
+									{can.edit && (
+										<a className="dropdown-item" href="#" onClick={(e) => { e.preventDefault(); onStatusSettings?.(row.id); }}>
+											<IconActivity size={16} />
+											<T id="stack.action.status-settings" />
+										</a>
+									)}
+									{can.operate && <div className="dropdown-divider" />}
+									{can.operate && (
+										<a className="dropdown-item" href="#" onClick={act("deploy")}>
+											<IconArrowUp size={16} />
+											<T id="stack.action.deploy" />
+										</a>
+									)}
+									{can.operate && (
+										<a className="dropdown-item" href="#" onClick={act("restart")}>
+											<IconReload size={16} />
+											<T id="stack.action.restart" />
+										</a>
+									)}
+									{can.operate && (
+										<a className="dropdown-item" href="#" onClick={act("stop")}>
+											<IconPlayerStop size={16} />
+											<T id="stack.action.stop" />
+										</a>
+									)}
+									{can.operate && (
+										<a className="dropdown-item" href="#" onClick={act("down")}>
+											<IconPlayerStop size={16} />
+											<T id="stack.action.down" />
+										</a>
+									)}
+									{can.operate && (
+										<a className="dropdown-item" href="#" onClick={act("update")}>
+											<IconRefresh size={16} />
+											<T id="stack.action.update" />
+										</a>
+									)}
+									{can.delete && <div className="dropdown-divider" />}
+									{can.delete && (
+										<a className="dropdown-item" href="#" onClick={(e) => { e.preventDefault(); onDelete?.(row.id); }}>
+											<IconTrash size={16} />
+											<T id="action.delete" />
+										</a>
+									)}
 							</div>
 						</span>
 					);

@@ -3,9 +3,13 @@
 
 import { Model } from "objection";
 import db from "../db.js";
+import { convertBoolFieldsToInt, convertIntFieldsToBool } from "../lib/helpers.js";
 import now from "./now_helper.js";
 
 Model.knex(db());
+
+// CompHost stack rights, stored as 0/1
+const boolFields = ["stack_console", "stack_expose"];
 
 class UserPermission extends Model {
 	$beforeInsert () {
@@ -15,6 +19,14 @@ class UserPermission extends Model {
 
 	$beforeUpdate () {
 		this.modified_on = now();
+	}
+
+	$parseDatabaseJson (json) {
+		return convertIntFieldsToBool(super.$parseDatabaseJson(json), boolFields);
+	}
+
+	$formatDatabaseJson (json) {
+		return super.$formatDatabaseJson(convertBoolFieldsToInt(json, boolFields));
 	}
 
 	static get name () {
