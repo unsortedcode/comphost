@@ -15,7 +15,7 @@ import {
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import Alert from "react-bootstrap/Alert";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import type { DriftFinding } from "src/api/backend";
 import {
 	acceptStackDrift,
@@ -34,9 +34,7 @@ import {
 	showMoveStackModal,
 	showStackActionModal,
 	showStackConsoleModal,
-	showStackEnvModal,
 	showStackLogsModal,
-	showStackModal,
 	showStackStatusModal,
 	showStackStreamModal,
 	showStackUpdatesModal,
@@ -113,6 +111,7 @@ function DriftCard({
 /** One stack: status, services, everything it's published as, and its actions. */
 function StackDetail() {
 	const id = Number(useParams().id);
+	const navigate = useNavigate();
 	const queryClient = useQueryClient();
 	const [busy, setBusy] = useState(false);
 	// The list call carries live status + update count; a single GET doesn't.
@@ -217,8 +216,8 @@ function StackDetail() {
 				)}
 				{can?.edit && (
 					<>
-						{btn("action.edit", <IconEdit size={16} />, () => showStackModal(id))}
-						{btn("stack.action.env", <IconVariable size={16} />, () => showStackEnvModal(id))}
+						{btn("action.edit", <IconEdit size={16} />, () => navigate(`/stacks/${id}/compose`))}
+						{btn("stack.action.env", <IconVariable size={16} />, () => navigate(`/stacks/${id}/env`))}
 					</>
 				)}
 				{can?.console &&

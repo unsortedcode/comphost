@@ -1841,6 +1841,9 @@
 	"stack.alias": {
 		"defaultMessage": "Network alias"
 	},
+	"stack.back": {
+		"defaultMessage": "Back to the stack"
+	},
 	"stack.compose": {
 		"defaultMessage": "Compose File"
 	},

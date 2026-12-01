@@ -13,10 +13,8 @@ import {
 	showStackActionModal,
 	showStackAdoptModal,
 	showStackConsoleModal,
-	showStackEnvModal,
 	showStackExposeModal,
 	showStackLogsModal,
-	showStackModal,
 	showStackRestoreModal,
 	showStackStatusModal,
 	showStackStreamModal,
@@ -121,7 +119,11 @@ export default function TableWrapper() {
 								</Button>
 								<HasPermission section={STACKS} permission={MANAGE} hideError>
 									{data?.length ? (
-										<Button size="sm" className="btn-purple" onClick={() => showStackModal("new")}>
+										<Button
+											size="sm"
+											className="btn-purple"
+											onClick={() => navigate("/stacks/new")}
+										>
 											<T id="object.add" tData={{ object: "stack" }} />
 										</Button>
 									) : null}
@@ -135,12 +137,12 @@ export default function TableWrapper() {
 					isFetching={isFetching}
 					isFiltered={!!filtered}
 					busyId={busyId}
-					onEdit={(id: number) => showStackModal(id)}
+					onEdit={(id: number) => navigate(`/stacks/${id}/compose`)}
 					onAction={handleAction}
 					onLogs={(id: number) => showStackLogsModal(id)}
 					onConsole={(id: number) => showStackConsoleModal(id)}
 					onExpose={(id: number) => showStackExposeModal(id)}
-					onEnv={(id: number) => showStackEnvModal(id)}
+					onEnv={(id: number) => navigate(`/stacks/${id}/env`)}
 					onStream={(id: number) => showStackStreamModal(id)}
 					onUpdates={(id: number) => showStackUpdatesModal(id)}
 					onStatusSettings={(id: number) => showStackStatusModal(id)}
@@ -152,7 +154,7 @@ export default function TableWrapper() {
 							children: <T id="object.delete.content" tData={{ object: "stack" }} />,
 						})
 					}
-					onNew={() => showStackModal("new")}
+					onNew={() => navigate("/stacks/new")}
 				/>
 			</div>
 		</div>

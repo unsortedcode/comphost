@@ -1,28 +1,49 @@
+import { IconArrowLeft } from "@tabler/icons-react";
 import CodeEditor from "@uiw/react-textarea-code-editor";
-import EasyModal, { type InnerModalProps } from "ez-modal-react";
 import { Field, Form, Formik } from "formik";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Alert } from "react-bootstrap";
-import Modal from "react-bootstrap/Modal";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { checkStackEnv, composerizeStack, type StackEnvVariable } from "src/api/backend";
-import { Button, Loading } from "src/components";
+import { Button, LoadingPage } from "src/components";
 import { useSetStack, useStack } from "src/hooks";
 import { intl, T } from "src/locale";
 import { showError, showObjectSuccess } from "src/notifications";
 
-const showStackModal = (id: number | "new") => {
-	EasyModal.show(StackModal, { id });
-};
-
-interface Props extends InnerModalProps {
-	id: number | "new";
-}
-
-const editorStyle = {
+export const editorStyle = {
 	fontFamily: "ui-monospace,SFMono-Regular,SF Mono,Consolas,Liberation Mono,Menlo,monospace",
+	fontSize: 13,
 	borderRadius: "0.3rem",
 	backgroundColor: "var(--tblr-bg-surface-dark)",
 };
+
+/**
+ * The bar with Cancel / Save, fixed to the bottom of the window so it's always
+ * in view however long the page gets. (Sticky doesn't work here: the page
+ * wrapper scrolls sideways, which makes it the sticky container, not the
+ * window.) A spacer keeps the end of the page clear of it.
+ */
+export function SaveBar({ children }: { children: ReactNode }) {
+	return (
+		<>
+			<div style={{ height: 72 }} />
+			<div
+				className="border-top"
+				style={{
+					position: "fixed",
+					left: 0,
+					right: 0,
+					bottom: 0,
+					zIndex: 1020,
+					background: "var(--tblr-bg-surface)",
+					boxShadow: "0 -2px 8px rgba(0,0,0,0.15)",
+				}}
+			>
+				<div className="container-xl d-flex gap-2 align-items-center py-2">{children}</div>
+			</div>
+		</>
+	);
+}
 
 /**
  * The variables the compose file uses, checked against the .env being written,
@@ -64,109 +85,130 @@ const validateName = (value: string) => {
 	return undefined;
 };
 
-const StackModal = EasyModal.create(({ id, visible, remove }: Props) => {
+/**
+ * A stack's compose file (and, for a new stack, its first .env) on a page of
+ * its own: the editor gets the window's height and Save is always in view.
+ * Route: /stacks/new and /stacks/:id/compose.
+ */
+export default function ComposeEditor() {
+	const params = useParams();
+	const id: number | "new" = params.id ? Number(params.id) : "new";
+	const navigate = useNavigate();
 	const { data, isLoading, error } = useStack(id);
 	const { mutate: setStack } = useSetStack();
 	const [errorMsg, setErrorMsg] = useState<ReactNode | null>(null);
 	const [isSubmitting, setIsSubmitting] = useState(false);
 	const envUpload = useRef<HTMLInputElement>(null);
+	const back = id === "new" ? "/stacks" : `/stacks/${id}`;
+
+	if (isLoading) return <LoadingPage />;
+	if (error)
+		return (
+			<Alert variant="danger" className="mt-4">
+				{error.message || "Unknown error"}
+			</Alert>
+		);
 
 	const onSubmit = async (values: any) => {
 		if (isSubmitting) return;
 		setIsSubmitting(true);
 		setErrorMsg(null);
-
-		const payload = {
-			id: id === "new" ? undefined : (id as number),
-			name: values.name,
-			composeFileName: values.composeFileName,
-			composeContent: values.composeContent,
-			// Only on create; an existing stack's .env has its own editor.
-			envContent: id === "new" && values.envContent ? values.envContent : undefined,
-		};
-
-		setStack(payload, {
-			onError: (err: any) => setErrorMsg(err.message),
-			onSuccess: (result: any) => {
-				showObjectSuccess("stack", "saved");
-				if (result?.missingRequired?.length) {
-					showError(
-						intl.formatMessage(
-							{ id: "stack.env.saved-missing" },
-							{ names: result.missingRequired.join(", ") },
-						),
-					);
-				}
-				remove();
+		setStack(
+			{
+				id: id === "new" ? undefined : id,
+				name: values.name,
+				composeFileName: values.composeFileName,
+				composeContent: values.composeContent,
+				// Only on create; an existing stack's .env has its own page.
+				envContent: id === "new" && values.envContent ? values.envContent : undefined,
 			},
-			onSettled: () => setIsSubmitting(false),
-		});
+			{
+				onError: (err: any) => setErrorMsg(err.message),
+				onSuccess: (result: any) => {
+					showObjectSuccess("stack", "saved");
+					if (result?.missingRequired?.length) {
+						showError(
+							intl.formatMessage(
+								{ id: "stack.env.saved-missing" },
+								{ names: result.missingRequired.join(", ") },
+							),
+						);
+					}
+					navigate(result?.id ? `/stacks/${result.id}` : back);
+				},
+				onSettled: () => setIsSubmitting(false),
+			},
+		);
 	};
 
 	return (
-		// scrollable: the body scrolls inside the window; the editors scroll inside the body
-		<Modal show={visible} onHide={remove} size="lg" scrollable>
-			{!isLoading && error && (
-				<Alert variant="danger" className="m-3">
-					{error?.message || "Unknown error"}
-				</Alert>
-			)}
-			{isLoading && <Loading noLogo />}
-			{!isLoading && data && (
-				<Formik
-					initialValues={
-						{
-							name: data?.name || "",
-							composeFileName: data?.composeFileName || "compose.yaml",
-							composeContent: data?.composeContent || "",
-							envContent: "",
-						} as any
-					}
-					onSubmit={onSubmit}
-				>
-					{({ setFieldValue, values }: any) => (
-						<Form>
-							<Modal.Header closeButton>
-								<Modal.Title>
+		<div className="mt-4">
+			<div className="mb-3">
+				<Link to={back} className="text-secondary">
+					<IconArrowLeft size={16} className="me-1" />
+					{data?.name || <T id="stacks" />}
+				</Link>
+			</div>
+			<Formik
+				initialValues={
+					{
+						name: data?.name || "",
+						composeFileName: data?.composeFileName || "compose.yaml",
+						composeContent: data?.composeContent || "",
+						envContent: "",
+					} as any
+				}
+				onSubmit={onSubmit}
+			>
+				{({ setFieldValue, values }: any) => (
+					<Form>
+						<div className="card">
+							<div className="card-header">
+								<h3 className="card-title">
 									<T id={data?.id ? "object.edit" : "object.add"} tData={{ object: "stack" }} />
-								</Modal.Title>
-							</Modal.Header>
-							<Modal.Body>
+									{data?.name ? ` — ${data.name}` : ""}
+								</h3>
+							</div>
+							<div className="card-body">
 								<Alert variant="danger" show={!!errorMsg} onClose={() => setErrorMsg(null)} dismissible>
 									{errorMsg}
 								</Alert>
 
-								<Field name="name" validate={data?.id ? undefined : validateName}>
-									{({ field, form }: any) => (
-										<div className="mb-3">
-											<label className="form-label" htmlFor="name">
-												<T id="stack.name" />
-											</label>
-											<input
-												id="name"
-												type="text"
-												className={`form-control ${form.errors.name && form.touched.name ? "is-invalid" : ""}`}
-												placeholder="my-app"
-												disabled={!!data?.id}
-												{...field}
-											/>
-											{form.errors.name && form.touched.name ? (
-												<div className="invalid-feedback">{form.errors.name}</div>
-											) : (
-												<small className="form-hint">
-													<T id="stack.name.hint" />
-												</small>
-											)}
-										</div>
-									)}
-								</Field>
+								{!data?.id && (
+									<Field name="name" validate={validateName}>
+										{({ field, form }: any) => (
+											<div className="mb-3" style={{ maxWidth: 420 }}>
+												<label className="form-label" htmlFor="name">
+													<T id="stack.name" />
+												</label>
+												<input
+													id="name"
+													type="text"
+													className={`form-control ${form.errors.name && form.touched.name ? "is-invalid" : ""}`}
+													placeholder="my-app"
+													{...field}
+												/>
+												{form.errors.name && form.touched.name ? (
+													<div className="invalid-feedback">{form.errors.name}</div>
+												) : (
+													<small className="form-hint">
+														<T id="stack.name.hint" />
+													</small>
+												)}
+											</div>
+										)}
+									</Field>
+								)}
 
 								<Field name="composeContent">
 									{({ field }: any) => (
-										<div className="mb-1">
+										<div>
 											<div className="d-flex align-items-center mb-1">
 												<label className="form-label mb-0 me-auto" htmlFor="composeContent">
 													<T id="stack.compose" />
+													<span className="text-secondary ms-2 small">
+														{values.composeFileName}
+													</span>
 												</label>
 												<Button
 													size="sm"
@@ -176,8 +218,10 @@ const StackModal = EasyModal.create(({ id, visible, remove }: Props) => {
 														);
 														if (!cmd) return;
 														try {
-															const yaml = await composerizeStack(cmd);
-															setFieldValue("composeContent", yaml);
+															setFieldValue(
+																"composeContent",
+																await composerizeStack(cmd),
+															);
 														} catch (err: any) {
 															setErrorMsg(err.message || "Convert failed");
 														}
@@ -186,18 +230,24 @@ const StackModal = EasyModal.create(({ id, visible, remove }: Props) => {
 													<T id="stack.import-run" />
 												</Button>
 											</div>
-											{/* The editor grows with its content; this box keeps it to part
-											    of the window and scrolls instead of the whole modal. */}
+											{/* Scrolls inside its box, sized to the window, so the page and
+											    its Save bar stay put however long the file is. */}
 											<div
-												style={{ maxHeight: "50vh", overflowY: "auto", borderRadius: "0.3rem" }}
+												style={{
+													maxHeight: data?.id ? "calc(100vh - 300px)" : "calc(100vh - 520px)",
+													minHeight: 320,
+													overflowY: "auto",
+													borderRadius: "0.3rem",
+												}}
 											>
 												<CodeEditor
+													id="composeContent"
 													language="yaml"
 													padding={15}
 													data-color-mode="dark"
-													minHeight={300}
+													minHeight={320}
 													indentWidth={2}
-													style={{ ...editorStyle, minHeight: "300px" }}
+													style={{ ...editorStyle, minHeight: "320px" }}
 													{...field}
 												/>
 											</div>
@@ -229,7 +279,7 @@ const StackModal = EasyModal.create(({ id, visible, remove }: Props) => {
 												</div>
 												<div
 													style={{
-														maxHeight: "25vh",
+														maxHeight: 200,
 														overflowY: "auto",
 														borderRadius: "0.3rem",
 													}}
@@ -253,9 +303,9 @@ const StackModal = EasyModal.create(({ id, visible, remove }: Props) => {
 									</Field>
 								)}
 								{!data?.id && <EnvCheck compose={values.composeContent} env={values.envContent} />}
-							</Modal.Body>
-							<Modal.Footer>
-								<Button data-bs-dismiss="modal" onClick={remove} disabled={isSubmitting}>
+							</div>
+							<SaveBar>
+								<Button onClick={() => navigate(back)} disabled={isSubmitting}>
 									<T id="cancel" />
 								</Button>
 								<Button
@@ -267,13 +317,11 @@ const StackModal = EasyModal.create(({ id, visible, remove }: Props) => {
 								>
 									<T id="save" />
 								</Button>
-							</Modal.Footer>
-						</Form>
-					)}
-				</Formik>
-			)}
-		</Modal>
+							</SaveBar>
+						</div>
+					</Form>
+				)}
+			</Formik>
+		</div>
 	);
-});
-
-export { showStackModal };
+}
