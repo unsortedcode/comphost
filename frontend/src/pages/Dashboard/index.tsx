@@ -5,13 +5,16 @@ import {
 	IconBoltOff,
 	IconDatabase,
 	IconDisc,
+	IconShieldCheck,
 	IconShieldExclamation,
 } from "@tabler/icons-react";
+import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
+import { getStandbyCopies } from "src/api/backend";
 import { HasPermission } from "src/components";
-import { useDomains, useHostReport, useStacks } from "src/hooks";
+import { useDomains, useHostReport, useStacks, useUser } from "src/hooks";
 import { T } from "src/locale";
-import { DEAD_HOSTS, PROXY_HOSTS, REDIRECTION_HOSTS, STREAMS, VIEW } from "src/modules/Permissions";
+import { DEAD_HOSTS, isAdmin, PROXY_HOSTS, REDIRECTION_HOSTS, STREAMS, VIEW } from "src/modules/Permissions";
 import { needsAttention } from "src/pages/Domains/kinds";
 
 const Dashboard = () => {
@@ -22,6 +25,16 @@ const Dashboard = () => {
 	// Stacks whose last scheduled backup failed (only for users who can see Stacks)
 	const { data: stacks } = useStacks([], { retry: false });
 	const backupsFailing = stacks?.filter((s) => s.backupStatus === "failed").length ?? 0;
+	const { data: me } = useUser("me");
+	// Standby copies kept here for other servers (admins only).
+	const { data: standbyCopies } = useQuery({
+		queryKey: ["standby-copies"],
+		queryFn: getStandbyCopies,
+		enabled: isAdmin(me?.roles),
+		retry: false,
+		refetchInterval: 60 * 1000,
+	});
+	const standbyAlerts = (standbyCopies || []).filter((c) => c.state === "alerted").length;
 	const certTrouble =
 		domains?.filter((d) => d.enabled && (d.sslState === "expiring" || d.sslState === "expired")).length ?? 0;
 
@@ -77,6 +90,17 @@ const Dashboard = () => {
 										backupsFailing ? "bg-red" : "bg-green",
 										<IconDatabase />,
 										<T id="dashboard.backups-failing" data={{ count: backupsFailing }} />,
+									)
+								: null}
+							{standbyCopies?.length
+								? card(
+										"/fleet",
+										standbyAlerts ? "bg-red" : "bg-green",
+										<IconShieldCheck />,
+										<T
+											id="dashboard.standby"
+											data={{ count: standbyCopies.length, alerts: standbyAlerts }}
+										/>,
 									)
 								: null}
 						</div>

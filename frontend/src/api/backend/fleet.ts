@@ -1,4 +1,5 @@
 import * as api from "./base";
+import type { StandbyCopy } from "./standby";
 
 export interface FleetStack {
 	id: number;
@@ -33,15 +34,8 @@ export interface FleetInstance {
 	stacks?: FleetStack[];
 	certificatesExpiring?: { id: number; name: string; expiresOn: string; provider: string }[];
 	volumes?: { volumes: number; orphaned: number; orphanedCount: number; binds: number } | null;
-	standby?: {
-		copies: {
-			sourceStack: string;
-			peerName: string;
-			state: string;
-			lastRunTime: string | null;
-			lastUpdate: string | null;
-		}[];
-	};
+	/** standby copies this server keeps for others */
+	standby?: { copies: StandbyCopy[] };
 }
 
 export type FleetAction = "deploy" | "restart" | "stop" | "down" | "update" | "check-updates";

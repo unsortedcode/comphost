@@ -26,6 +26,7 @@ export * from "./StackRestoreModal";
 export * from "./StackStatusModal";
 export * from "./StackStreamModal";
 export * from "./StackUpdatesModal";
+export * from "./StandbyFailoverModal";
 export * from "./StreamModal";
 export * from "./TwoFactorModal";
 export * from "./UserModal";

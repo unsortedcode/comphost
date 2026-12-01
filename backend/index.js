@@ -8,6 +8,7 @@ import internalIpRanges from "./internal/ip_ranges.js";
 import internalRegistry from "./internal/registry.js";
 import internalSettingsSync from "./internal/settings-sync.js";
 import internalSmtpRelay from "./internal/smtp-relay.js";
+import internalStandby from "./internal/standby.js";
 import { attachStackTerminal } from "./lib/ws/stack-terminal.js";
 import { global as logger } from "./logger.js";
 import { migrateUp } from "./migrate.js";
@@ -35,6 +36,7 @@ async function appStart() {
 			internalIpRanges.initTimer();
 			internalBackup.initTimer();
 			internalSettingsSync.initTimer();
+			internalStandby.initTimer();
 			internalDrift.initWatch();
 			internalSmtpRelay.init();
 			// Re-apply stored private-registry logins to DOCKER_CONFIG.

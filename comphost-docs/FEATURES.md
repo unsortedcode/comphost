@@ -248,6 +248,18 @@ unchanged and aren't repeated here — this is what the fork adds or fixes.
   its last admin is never removed. One master per kind of setting; a failing
   sync is mailed to the admins. Stopping leaves everything as it is, editable
   again.
+- **Warm standby** (stack page → Standby) — keep a copy of a stack on a paired
+  server, refreshed every few minutes (only changes travel; images are pulled
+  there ahead of time). That server watches this one: when the stack isn't
+  running here, or this server can't be reached, for five minutes, its admins
+  get an email (again every six hours while it lasts, and once it's back), and
+  a stale copy is reported too. **Fail over** there (Fleet page, confirmed by
+  typing the stack's name) starts the latest copy, publishes its domains and
+  ports and repoints them through Cloudflare if chosen, and tells this server
+  to stop its own copy — or this server stops it as soon as it's back.
+  Failover is never automatic, so a broken link between the servers can't
+  start a second live copy; what changed since the last refresh isn't in the
+  copy. Move the stack back to fail back.
 - **Move or copy a stack** (stack page) — with its files, volumes and
   databases, to a paired instance, under the same or another name. The other
   side first says whether it fits (name, container names, ports, domains). A

@@ -485,6 +485,9 @@
 	"dashboard.needs-attention": {
 		"defaultMessage": "{count, plural, =0 {Nothing needs attention} one {# domain needs attention} other {# domains need attention}}"
 	},
+	"dashboard.standby": {
+		"defaultMessage": "{count, plural, one {# standby copy} other {# standby copies}}{alerts, plural, =0 {} other {, # with the primary down}}"
+	},
 	"dead-host": {
 		"defaultMessage": "404 Host"
 	},
@@ -743,6 +746,12 @@
 	"fleet.stacks": {
 		"defaultMessage": "{count} stacks, {running} running"
 	},
+	"fleet.standby-copies": {
+		"defaultMessage": "Standby copies kept here"
+	},
+	"fleet.standby-copy": {
+		"defaultMessage": "{stack} for {peer}, run {run}"
+	},
 	"fleet.this": {
 		"defaultMessage": "this server"
 	},
@@ -992,6 +1001,9 @@
 	"object.event.exposed": {
 		"defaultMessage": "Exposed {object}"
 	},
+	"object.event.failed-over": {
+		"defaultMessage": "{object} failed over to its standby"
+	},
 	"object.event.fleet-check-updates": {
 		"defaultMessage": "Checked {object} for updates from the fleet view"
 	},
@@ -1049,6 +1061,15 @@
 	"object.event.signed-in-from-fleet": {
 		"defaultMessage": "{object} signed in from the fleet view"
 	},
+	"object.event.standby-created": {
+		"defaultMessage": "Set up a standby for {object}"
+	},
+	"object.event.standby-removed": {
+		"defaultMessage": "Removed the standby of {object}"
+	},
+	"object.event.standby-updated": {
+		"defaultMessage": "Changed the standby of {object}"
+	},
 	"object.event.stopped": {
 		"defaultMessage": "Stopped {object}"
 	},
@@ -1060,6 +1081,9 @@
 	},
 	"object.event.synced-settings": {
 		"defaultMessage": "Settings synced from {object}"
+	},
+	"object.event.took-over": {
+		"defaultMessage": "Took over {object} from its primary"
 	},
 	"object.event.unlinked": {
 		"defaultMessage": "Unlinked {object} from its stack"
@@ -2035,6 +2059,78 @@
 	},
 	"stacks": {
 		"defaultMessage": "Stacks"
+	},
+	"standby.cloudflare": {
+		"defaultMessage": "On failover, point the domains at that server through Cloudflare"
+	},
+	"standby.enabled": {
+		"defaultMessage": "Refresh on schedule"
+	},
+	"standby.every": {
+		"defaultMessage": "Refresh every"
+	},
+	"standby.exposures": {
+		"defaultMessage": "On failover, publish its domains and ports there"
+	},
+	"standby.failover.action": {
+		"defaultMessage": "Fail over"
+	},
+	"standby.failover.done": {
+		"defaultMessage": "{name} runs here now."
+	},
+	"standby.failover.name": {
+		"defaultMessage": "Name here"
+	},
+	"standby.failover.title": {
+		"defaultMessage": "Fail over {stack} to this server"
+	},
+	"standby.failover.warning": {
+		"defaultMessage": "This starts {stack} here from the copy {peer} last sent (run {run}). Changes made on {peer} since then aren't in it. {peer} is told to stop its own copy; if it can't be reached it stops it as soon as it's back."
+	},
+	"standby.help": {
+		"defaultMessage": "Keep a warm copy of this stack on a paired server. It's refreshed on a schedule (only changes travel); that server watches this one and emails its admins when this stack is down or this server can't be reached for a few minutes. Starting the copy there is a manual, confirmed step: nothing fails over by itself."
+	},
+	"standby.loss": {
+		"defaultMessage": "A failover starts from the last refresh: up to {minutes, plural, one {# minute} other {# minutes}} of changes made here can be missing."
+	},
+	"standby.minutes": {
+		"defaultMessage": "minutes"
+	},
+	"standby.on": {
+		"defaultMessage": "Standby on"
+	},
+	"standby.remove": {
+		"defaultMessage": "Remove standby"
+	},
+	"standby.saved": {
+		"defaultMessage": "Standby saved."
+	},
+	"standby.state.alerted": {
+		"defaultMessage": "primary down"
+	},
+	"standby.state.failed_over": {
+		"defaultMessage": "failed over"
+	},
+	"standby.state.watching": {
+		"defaultMessage": "ready"
+	},
+	"standby.status.failed": {
+		"defaultMessage": "last refresh failed {at}"
+	},
+	"standby.status.ok": {
+		"defaultMessage": "refreshed on {peer} {at}"
+	},
+	"standby.sync-now": {
+		"defaultMessage": "Refresh now"
+	},
+	"standby.synced": {
+		"defaultMessage": "Standby refreshed."
+	},
+	"standby.taken-over": {
+		"defaultMessage": "A standby on {peer} took this stack over ({at}); it was stopped here so only one copy runs. Move it back from {peer} to bring it here again."
+	},
+	"standby.title": {
+		"defaultMessage": "Standby"
 	},
 	"stream": {
 		"defaultMessage": "Stream"

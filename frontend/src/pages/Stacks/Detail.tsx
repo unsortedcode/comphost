@@ -46,6 +46,7 @@ import { showError, showSuccess } from "src/notifications";
 import DomainsTable from "src/pages/Domains/TableWrapper";
 import AccessCard from "./AccessCard";
 import BackupsCard, { formatBytes } from "./BackupsCard";
+import StandbyCard from "./StandbyCard";
 import { StackStatus } from "./Table";
 
 /** What the drift watch found — problems first, then repairs, then info. */
@@ -248,6 +249,15 @@ function StackDetail() {
 				);
 			})()}
 
+			{stack.meta?.failedOverTo && (
+				<Alert variant="warning">
+					<T
+						id="standby.taken-over"
+						data={{ peer: stack.meta.failedOverTo.peerName, at: stack.meta.failedOverTo.at }}
+					/>
+				</Alert>
+			)}
+
 			{movedTo && (
 				<Alert variant="info">
 					<T id="move.banner" data={{ peer: movedTo.peerName, name: movedTo.name, at: movedTo.at }} />
@@ -353,6 +363,8 @@ function StackDetail() {
 			/>
 
 			<BackupsCard key={id} stackId={id} stackName={stack.name} can={can} />
+
+			{!!moveTargets.data?.length && <StandbyCard stackId={id} peers={moveTargets.data} />}
 
 			{can?.manageAccess && <AccessCard stackId={id} />}
 

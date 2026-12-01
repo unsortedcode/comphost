@@ -84,6 +84,9 @@ const describe = async (stack) => {
 };
 
 const internalStackMove = {
+	/** The repository on a peer this instance writes to (moves, copies, standby). */
+	repoTargetFor,
+
 	// --- sending side ---------------------------------------------------------
 
 	/** Peers a stack can go to (admin + owner of the stack). */

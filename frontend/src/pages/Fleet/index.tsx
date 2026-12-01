@@ -23,6 +23,7 @@ import {
 } from "src/api/backend";
 import { HasPermission, LoadingPage } from "src/components";
 import { intl, T } from "src/locale";
+import { showStandbyFailoverModal } from "src/modals";
 import { ADMIN, VIEW } from "src/modules/Permissions";
 import { showError, showSuccess } from "src/notifications";
 import { formatBytes } from "src/pages/Stacks/BackupsCard";
@@ -70,7 +71,7 @@ const alertsOf = (i: FleetInstance) => {
 		if (c.state === "alerted") {
 			out.push({
 				level: "red",
-				text: <T id="fleet.alert.standby" data={{ stack: c.sourceStack, peer: c.peerName }} />,
+				text: <T id="fleet.alert.standby" data={{ stack: c.sourceStack, peer: c.peerName ?? "" }} />,
 			});
 		}
 	}
@@ -308,6 +309,37 @@ function InstanceCard({ instance }: { instance: FleetInstance }) {
 								detail={`${h.load.map((l) => l.toFixed(2)).join(" ")} · ${h.cpus} CPU`}
 							/>
 						</div>
+					</div>
+				)}
+				{(instance.standby?.copies || []).length > 0 && (
+					<div className="mb-3">
+						<div className="small text-secondary mb-1">
+							<T id="fleet.standby-copies" />
+						</div>
+						{instance.standby?.copies.map((c) => (
+							<div key={c.id} className="d-flex align-items-center gap-2 small mb-1">
+								<span
+									className={`badge ${c.state === "alerted" ? "bg-red-lt" : c.state === "failed_over" ? "bg-azure-lt" : "bg-green-lt"}`}
+								>
+									<T id={`standby.state.${c.state}`} />
+								</span>
+								<span>
+									<T
+										id="fleet.standby-copy"
+										data={{ stack: c.sourceStack, peer: c.peerName ?? "", run: c.lastRunTime }}
+									/>
+								</span>
+								{instance.self && c.state !== "failed_over" && (
+									<button
+										type="button"
+										className={`btn btn-sm ms-auto ${c.state === "alerted" ? "btn-danger" : ""}`}
+										onClick={() => showStandbyFailoverModal(c)}
+									>
+										<T id="standby.failover.action" />
+									</button>
+								)}
+							</div>
+						))}
 					</div>
 				)}
 				{instance.ok && (

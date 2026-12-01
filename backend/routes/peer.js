@@ -7,6 +7,7 @@ import internalPeer from "../internal/peer.js";
 import internalSettingsSync from "../internal/settings-sync.js";
 import internalSettingsTransfer from "../internal/settings-transfer.js";
 import internalStackMove from "../internal/stack-move.js";
+import internalStandby from "../internal/standby.js";
 import errs from "../lib/error.js";
 import validator from "../lib/validator/index.js";
 import { debug, express as logger } from "../logger.js";
@@ -190,6 +191,49 @@ router.post(
 router.post(
 	"/sync/apply",
 	answer((req, res) => internalSettingsSync.apply(res.locals.peer, req.body?.bundle)),
+);
+
+/** POST /api/peer/standby/update — the primary sent a fresh run of a stack kept here */
+router.post(
+	"/standby/update",
+	answer(async (req, res) => {
+		const data = await validator(
+			{
+				additionalProperties: false,
+				required: ["source_stack", "run_time", "repo_password"],
+				properties: {
+					source_stack: { type: "string", minLength: 1 },
+					run_time: { type: "string", minLength: 1 },
+					repo_password: { type: "string", minLength: 1 },
+					interval_minutes: { type: "integer" },
+					exposures: { type: "boolean" },
+					cloudflare: { type: "boolean" },
+					images: { type: "array", items: { type: "string" } },
+					owner_email: { type: "string" },
+				},
+			},
+			req.body,
+		);
+		return internalStandby.receiveUpdate(res.locals.peer, data);
+	}),
+);
+
+/** POST /api/peer/standby/forget { source_stack } — the primary stopped keeping a standby here */
+router.post(
+	"/standby/forget",
+	answer((req, res) => internalStandby.forget(res.locals.peer, String(req.body?.source_stack || ""))),
+);
+
+/** GET /api/peer/standby/status?stack= — is it running here (asked by the standby) */
+router.get(
+	"/standby/status",
+	answer((req) => internalStandby.status(String(req.query.stack || ""))),
+);
+
+/** POST /api/peer/standby/failed-over { source_stack } — the standby took over: stop it here */
+router.post(
+	"/standby/failed-over",
+	answer((req, res) => internalStandby.failedOver(res.locals.peer, String(req.body?.source_stack || ""))),
 );
 
 export default router;
