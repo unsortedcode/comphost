@@ -319,7 +319,9 @@ const internalPeer = {
 		return {
 			peer_id: peer.id,
 			key: keyForThem,
-			name: (await internalPeer.selfName()) || new URL(remoteUrl).hostname,
+			// Only our own name: remoteUrl is the caller's address, not ours. Without a
+			// name set, the caller falls back to our hostname, which it knows.
+			name: await internalPeer.selfName(),
 			version: pjson.version,
 		};
 	},
@@ -380,7 +382,12 @@ const internalPeer = {
 		const hello = await internalPeer.callOk(peer, "GET", "/api/peer/hello", undefined, "The pairing didn't work");
 		await peerModel
 			.query()
-			.patch({ last_seen: now(), meta: { ...(peer.meta || {}), version: hello.version } })
+			.patch({
+				last_seen: now(),
+				// The other side may have been given a name since pairing.
+				...(hello.name ? { name: String(hello.name).slice(0, 100) } : {}),
+				meta: { ...(peer.meta || {}), version: hello.version },
+			})
 			.where("id", peer.id);
 		return { ok: true, name: hello.name, version: hello.version, ms: Date.now() - started };
 	},
