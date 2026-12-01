@@ -2,6 +2,7 @@
 // route but /pair needs `Authorization: Peer <id>:<key>` (see internal/peer.js);
 // user tokens aren't accepted here, and peer keys aren't accepted anywhere else.
 import express from "express";
+import internalFleet from "../internal/fleet.js";
 import internalPeer from "../internal/peer.js";
 import internalSettingsTransfer from "../internal/settings-transfer.js";
 import internalStackMove from "../internal/stack-move.js";
@@ -145,6 +146,37 @@ router.get(
 router.post(
 	"/stacks/stop",
 	answer((req, res) => internalStackMove.stopReceived(res.locals.peer, String(req.body?.name || ""))),
+);
+
+/** GET /api/peer/fleet/summary — this instance for the caller's fleet view */
+router.get(
+	"/fleet/summary",
+	answer(() => internalFleet.summary()),
+);
+
+/** POST /api/peer/fleet/stacks/:id/:action { email } — run an action on a stack here */
+router.post(
+	"/fleet/stacks/:stack_id/:action",
+	answer((req, res) =>
+		internalFleet.stackAction({
+			id: Number.parseInt(req.params.stack_id, 10) || 0,
+			action: req.params.action,
+			by: res.locals.peer,
+			email: typeof req.body?.email === "string" ? req.body.email : null,
+		}),
+	),
+);
+
+/** GET /api/peer/fleet/stacks/:id/logs?tail=200 */
+router.get(
+	"/fleet/stacks/:stack_id/logs",
+	answer((req) => internalFleet.stackLogs(Number.parseInt(req.params.stack_id, 10) || 0, req.query.tail)),
+);
+
+/** POST /api/peer/fleet/login-ticket { email } — a one-time sign-in here for the caller's admin */
+router.post(
+	"/fleet/login-ticket",
+	answer((req, res) => internalFleet.createTicket(res.locals.peer, req.body?.email)),
 );
 
 export default router;

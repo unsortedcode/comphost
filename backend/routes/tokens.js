@@ -1,4 +1,5 @@
 import express from "express";
+import internalFleet from "../internal/fleet.js";
 import internalToken from "../internal/token.js";
 import { clearSessionCookie, setSessionCookie } from "../lib/express/cookies.js";
 import jwtdecode from "../lib/express/jwt-decode.js";
@@ -89,6 +90,34 @@ router
 router.route("/").delete((req, res) => {
 	const { restored } = clearSessionCookie(req, res);
 	res.status(200).send({ restored });
+});
+
+/**
+ * GET /tokens/ticket?t=…&to=/path — sign in with a one-time ticket another
+ * paired instance obtained for its admin (the fleet view's "Open"). Sets the
+ * session cookie, then a tiny page records the session for the app (it keeps
+ * the expiry in localStorage) and goes on to `to`.
+ */
+router.get("/ticket", async (req, res) => {
+	const fail = () => res.redirect(302, "/login");
+	try {
+		const user = await internalFleet.redeemTicket(String(req.query.t || ""));
+		if (!user) return fail();
+		const data = await internalToken.getTokenFromUser(user);
+		setSessionCookie(req, res, data);
+		// Only a path on this site: "/x", never "//host" or "/\host".
+		const to = /^\/(?![/\\])/.test(String(req.query.to || "")) ? String(req.query.to) : "/";
+		const session = JSON.stringify(JSON.stringify({ expires: data.expires, depth: 1 }));
+		res.setHeader("Cache-Control", "no-store");
+		res.status(200)
+			.type("html")
+			.send(
+				`<!doctype html><meta charset="utf-8"><title>Signing in…</title><script>localStorage.setItem("session", ${session});location.replace(${JSON.stringify(to)});</script>`,
+			);
+	} catch (err) {
+		debug(logger, `GET /tokens/ticket: ${err}`);
+		fail();
+	}
 });
 
 export default router;

@@ -228,6 +228,16 @@ unchanged and aren't repeated here — this is what the fork adds or fixes.
   you choose per item to create, replace, keep this side's, or keep both. Users
   are created with a random password, shown once; passwords and two-factor
   setups aren't copied, and nobody loses admin rights through an import.
+- **Fleet** (shown once this server is paired) — every paired server on one
+  page: disk, memory and load, Docker and CompHost versions, its stacks with
+  status, update, drift and backup badges, and what needs a look (unreachable,
+  failed backups, stacks down, certificates expiring within 14 days). Deploy,
+  restart, update, stop, take down, check for updates and read logs on any
+  server's stacks from here; the server running them records it in its audit
+  log, with who asked. **Open** signs you in on another server's admin page
+  with a one-time link (valid 60 seconds), as the admin there with your email,
+  else the admin who made the pairing. Paired servers keep their own settings
+  unless you set up syncing.
 - **Move or copy a stack** (stack page) — with its files, volumes and
   databases, to a paired instance, under the same or another name. The other
   side first says whether it fits (name, container names, ports, domains). A

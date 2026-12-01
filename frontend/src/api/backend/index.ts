@@ -21,6 +21,7 @@ export * from "./downloadCertificate";
 export * from "./endSession";
 export * from "./expansions";
 export * from "./exposeStack";
+export * from "./fleet";
 export * from "./getAccessList";
 export * from "./getAccessLists";
 export * from "./getAuditLog";

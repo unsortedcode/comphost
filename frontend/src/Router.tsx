@@ -25,6 +25,7 @@ const Domains = lazy(() => import("src/pages/Domains"));
 const Stacks = lazy(() => import("src/pages/Stacks"));
 const StackDetail = lazy(() => import("src/pages/Stacks/Detail"));
 const Volumes = lazy(() => import("src/pages/Stacks/Volumes"));
+const Fleet = lazy(() => import("src/pages/Fleet"));
 
 function Router() {
 	const health = useHealth();
@@ -67,6 +68,7 @@ function Router() {
 							<Route path="/settings" element={<Settings />} />
 							<Route path="/users" element={<Users />} />
 							<Route path="/domains" element={<Domains />} />
+							<Route path="/fleet" element={<Fleet />} />
 							{/* The per-type pages folded into Domains; keep old links working */}
 							<Route path="/nginx/proxy" element={<Navigate to="/domains?type=proxy" replace />} />
 							<Route

@@ -3,16 +3,29 @@ import {
 	IconBrandDocker,
 	IconHome,
 	IconLock,
+	IconServer2,
 	IconSettings,
 	IconShield,
 	IconUser,
 	IconWorld,
 } from "@tabler/icons-react";
+import { useQuery } from "@tanstack/react-query";
 import cn from "classnames";
 import React from "react";
+import { getPeers } from "src/api/backend";
 import { HasPermission, NavLink } from "src/components";
+import { useUser } from "src/hooks";
 import { T } from "src/locale";
-import { ACCESS_LISTS, ADMIN, CERTIFICATES, type MANAGE, type Section, STACKS, VIEW } from "src/modules/Permissions";
+import {
+	ACCESS_LISTS,
+	ADMIN,
+	CERTIFICATES,
+	isAdmin,
+	type MANAGE,
+	type Section,
+	STACKS,
+	VIEW,
+} from "src/modules/Permissions";
 
 interface MenuItem {
 	label: string;
@@ -21,6 +34,8 @@ interface MenuItem {
 	items?: MenuItem[];
 	permissionSection?: Section | typeof ADMIN;
 	permission?: typeof VIEW | typeof MANAGE;
+	/** only when this instance is paired with another */
+	needsPeers?: boolean;
 }
 
 const menuItems: MenuItem[] = [
@@ -41,6 +56,13 @@ const menuItems: MenuItem[] = [
 		label: "stacks",
 		permissionSection: STACKS,
 		permission: VIEW,
+	},
+	{
+		to: "/fleet",
+		icon: IconServer2,
+		label: "fleet",
+		permissionSection: ADMIN,
+		needsPeers: true,
 	},
 	{
 		to: "/access",
@@ -149,13 +171,25 @@ const getMenuDropown = (item: MenuItem, onClick?: () => void) => {
 };
 
 export function SiteMenu() {
-	const closeMenu = () => setTimeout(() => {
-		const navbarToggler = document.querySelector<HTMLElement>(".navbar-toggler");
-		const navbarMenu = document.querySelector("#navbar-menu");
-		if (navbarToggler && navbarMenu?.classList.contains("show")) {
-			navbarToggler.click();
-		}
-	}, 300);
+	const { data: me } = useUser("me");
+	// Only admins can list pairings; don't ask for anyone else.
+	const peers = useQuery({
+		queryKey: ["peers"],
+		queryFn: getPeers,
+		enabled: isAdmin(me?.roles),
+		retry: false,
+		staleTime: 5 * 60 * 1000,
+	});
+	const hasPeers = !!peers.data?.peers.length;
+
+	const closeMenu = () =>
+		setTimeout(() => {
+			const navbarToggler = document.querySelector<HTMLElement>(".navbar-toggler");
+			const navbarMenu = document.querySelector("#navbar-menu");
+			if (navbarToggler && navbarMenu?.classList.contains("show")) {
+				navbarToggler.click();
+			}
+		}, 300);
 
 	return (
 		<header className="navbar-expand-md">
@@ -165,10 +199,9 @@ export function SiteMenu() {
 						<div className="row flex-column flex-md-row flex-fill align-items-center">
 							<div className="col">
 								<ul className="navbar-nav">
-									{menuItems.length > 0 &&
-										menuItems.map((item) => {
-											return getMenuItem(item, closeMenu);
-										})}
+									{menuItems
+										.filter((item) => !item.needsPeers || hasPeers)
+										.map((item) => getMenuItem(item, closeMenu))}
 								</ul>
 							</div>
 						</div>

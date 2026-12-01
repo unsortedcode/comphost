@@ -656,6 +656,102 @@
 	"filter.all": {
 		"defaultMessage": "All"
 	},
+	"fleet": {
+		"defaultMessage": "Fleet"
+	},
+	"fleet.action-done": {
+		"defaultMessage": "{name}: {action} done."
+	},
+	"fleet.action-failed": {
+		"defaultMessage": "{name}: {action} failed. {why}"
+	},
+	"fleet.action.check-updates": {
+		"defaultMessage": "Check updates"
+	},
+	"fleet.action.deploy": {
+		"defaultMessage": "Deploy"
+	},
+	"fleet.action.down": {
+		"defaultMessage": "Down"
+	},
+	"fleet.action.restart": {
+		"defaultMessage": "Restart"
+	},
+	"fleet.action.stop": {
+		"defaultMessage": "Stop"
+	},
+	"fleet.action.update": {
+		"defaultMessage": "Update"
+	},
+	"fleet.alert.backups": {
+		"defaultMessage": "Last backup failed for {count, plural, one {# stack} other {# stacks}}"
+	},
+	"fleet.alert.certs": {
+		"defaultMessage": "{count, plural, one {# certificate expires} other {# certificates expire}} within 14 days"
+	},
+	"fleet.alert.disk": {
+		"defaultMessage": "Disk over 90% full"
+	},
+	"fleet.alert.down": {
+		"defaultMessage": "{count, plural, one {# stack is} other {# stacks are}} down or partly running"
+	},
+	"fleet.alert.drift": {
+		"defaultMessage": "{count, plural, one {# stack was} other {# stacks were}} changed outside CompHost"
+	},
+	"fleet.alert.standby": {
+		"defaultMessage": "Standby of {stack}: {peer} isn't answering"
+	},
+	"fleet.alert.unreachable": {
+		"defaultMessage": "Can't be reached: {error}"
+	},
+	"fleet.alert.updates": {
+		"defaultMessage": "{count, plural, one {# stack has} other {# stacks have}} image updates"
+	},
+	"fleet.confirm": {
+		"defaultMessage": "{action} {name}?"
+	},
+	"fleet.disk": {
+		"defaultMessage": "Disk"
+	},
+	"fleet.drift": {
+		"defaultMessage": "{count} drift"
+	},
+	"fleet.free": {
+		"defaultMessage": "{size} free"
+	},
+	"fleet.load": {
+		"defaultMessage": "Load"
+	},
+	"fleet.logs": {
+		"defaultMessage": "Logs"
+	},
+	"fleet.memory": {
+		"defaultMessage": "Memory"
+	},
+	"fleet.open": {
+		"defaultMessage": "Open"
+	},
+	"fleet.refresh": {
+		"defaultMessage": "Refresh"
+	},
+	"fleet.role.follower": {
+		"defaultMessage": "follower"
+	},
+	"fleet.role.master": {
+		"defaultMessage": "master"
+	},
+	"fleet.stacks": {
+		"defaultMessage": "{count} stacks, {running} running"
+	},
+	"fleet.this": {
+		"defaultMessage": "this server"
+	},
+	"fleet.volumes": {
+		"defaultMessage": "{size} in volumes"
+	},
+	"fleet.yes": {
+		"defaultMessage": "Yes"
+	},
 	"footer.github-fork": {
 		"defaultMessage": "Fork me on Github"
 	},
@@ -896,6 +992,24 @@
 	"object.event.exposed": {
 		"defaultMessage": "Exposed {object}"
 	},
+	"object.event.fleet-check-updates": {
+		"defaultMessage": "Checked {object} for updates from the fleet view"
+	},
+	"object.event.fleet-deploy": {
+		"defaultMessage": "Deployed {object} from the fleet view"
+	},
+	"object.event.fleet-down": {
+		"defaultMessage": "Took {object} down from the fleet view"
+	},
+	"object.event.fleet-restart": {
+		"defaultMessage": "Restarted {object} from the fleet view"
+	},
+	"object.event.fleet-stop": {
+		"defaultMessage": "Stopped {object} from the fleet view"
+	},
+	"object.event.fleet-update": {
+		"defaultMessage": "Updated {object} from the fleet view"
+	},
 	"object.event.imported-settings": {
 		"defaultMessage": "Settings imported"
 	},
@@ -907,6 +1021,9 @@
 	},
 	"object.event.moved-back": {
 		"defaultMessage": "Moved {object} back"
+	},
+	"object.event.opened-peer": {
+		"defaultMessage": "Opened {object}"
 	},
 	"object.event.paired": {
 		"defaultMessage": "Paired with {object}"
@@ -928,6 +1045,9 @@
 	},
 	"object.event.sent-settings": {
 		"defaultMessage": "Settings sent to {object}"
+	},
+	"object.event.signed-in-from-fleet": {
+		"defaultMessage": "{object} signed in from the fleet view"
 	},
 	"object.event.stopped": {
 		"defaultMessage": "Stopped {object}"

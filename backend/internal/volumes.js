@@ -244,8 +244,15 @@ const internalVolumes = {
 		};
 	},
 
-	/** Totals only, for the dashboard and the fleet view. */
-	totals: async () => (await load(false)).data.totals,
+	/**
+	 * Totals as last measured, for the fleet view — never waits: with nothing
+	 * cached yet it starts a measurement and answers null (a busy host can take
+	 * minutes for `docker system df`).
+	 */
+	cachedTotals: () => {
+		if (!cache || Date.now() - cache.at >= CACHE_MS) load(false).catch(() => null);
+		return cache ? { ...cache.data.totals, at: new Date(cache.at).toISOString() } : null;
+	},
 
 	/** Delete a volume nothing uses (admin). */
 	removeOrphan: async (access, name) => {
