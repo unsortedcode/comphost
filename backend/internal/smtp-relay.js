@@ -21,6 +21,7 @@ import smtpUpstreamModel from "../models/smtp_upstream.js";
 import streamModel from "../models/stream.js";
 import internalComphostSetting from "./comphost-setting.js";
 import internalNginx from "./nginx.js";
+import internalSyncGuard from "./sync-guard.js";
 
 const SETTING_KEY = "smtp_relay";
 const COMPHOST_NETWORK = process.env.COMPHOST_NETWORK || "comphost";
@@ -400,6 +401,7 @@ const internalSmtpRelay = {
 	}),
 
 	setSettings: async (data) => {
+		await internalSyncGuard.assertNotManaged("mail-relay", 0, "settings");
 		const current = await getSettings();
 		const next = {
 			enabled: data.enabled ?? current.enabled,
@@ -420,6 +422,7 @@ const internalSmtpRelay = {
 	},
 
 	saveUpstream: async (data) => {
+		if (data.id) await internalSyncGuard.assertNotManaged("mail-relay", data.id);
 		const row = {
 			name: data.name,
 			host: data.host,
@@ -438,6 +441,7 @@ const internalSmtpRelay = {
 	},
 
 	deleteUpstream: async (id) => {
+		await internalSyncGuard.assertNotManaged("mail-relay", id);
 		const used = await smtpRouteModel.query().where("upstream_id", id);
 		if (used.length) {
 			throw new errs.ValidationError(
@@ -461,6 +465,7 @@ const internalSmtpRelay = {
 	},
 
 	saveRoute: async (data) => {
+		if (data.id) await internalSyncGuard.assertNotManaged("mail-relay", data.id);
 		const match = data.match.trim().toLowerCase();
 		if (!(match === "*" || /^@[^@\s]+$/.test(match) || /^[^@\s]+@[^@\s]+$/.test(match))) {
 			throw new errs.ValidationError('A route matches an address, "@domain" or "*"');
@@ -486,6 +491,7 @@ const internalSmtpRelay = {
 	},
 
 	deleteRoute: async (id) => {
+		await internalSyncGuard.assertNotManaged("mail-relay", id);
 		await smtpRouteModel.query().deleteById(id);
 		return internalSmtpRelay.getConfig();
 	},

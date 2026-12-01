@@ -439,6 +439,9 @@ const choiceMap = (choices) =>
 	Array.isArray(choices) ? Object.fromEntries(choices.map((c) => [c.key, c.choice])) : choices || {};
 
 const internalSettingsTransfer = {
+	/** The category handlers themselves, for the keep-in-sync engine. */
+	CATEGORIES,
+
 	categories: () => Object.entries(CATEGORIES).map(([key, c]) => ({ key, help: c.help, rename: !!c.rename })),
 
 	exportSettings,

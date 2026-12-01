@@ -63,7 +63,10 @@ const safePeer = (row) =>
 		status: row.status,
 		last_seen: row.last_seen,
 		pinned: !!row.cert_fingerprint,
-		meta: row.meta || {},
+		role: row.role || "independent",
+		sync_categories: row.sync_categories || [],
+		// Never the transfer repository's password.
+		meta: Object.fromEntries(Object.entries(row.meta || {}).filter(([k]) => k !== "repo_password")),
 	};
 
 /**

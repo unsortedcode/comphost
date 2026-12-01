@@ -2,6 +2,7 @@
 // make to each other live in routes/peer.js.
 import express from "express";
 import internalPeer from "../internal/peer.js";
+import internalSettingsSync from "../internal/settings-sync.js";
 import internalSettingsTransfer from "../internal/settings-transfer.js";
 import jwtdecode from "../lib/express/jwt-decode.js";
 import validator from "../lib/validator/index.js";
@@ -116,6 +117,13 @@ router
 	.all(jwtdecode())
 	.get(answer(() => internalSettingsTransfer.categories()));
 
+/** What masters manage here — GET /api/peers/managed → { category: { id-or-key: master } } */
+router
+	.route("/managed")
+	.options((_, res) => res.sendStatus(204))
+	.all(jwtdecode())
+	.get(answer((_, res) => internalSettingsSync.managed(res.locals.access)));
+
 /** DELETE /api/peers/:id — unpair */
 router
 	.route("/:peer_id")
@@ -149,5 +157,34 @@ for (const direction of ["send", "fetch"]) {
 			);
 	}
 }
+
+/** PUT /api/peers/:id/sync { role: master | independent, categories } — keep that server's settings in sync from here */
+router
+	.route("/:peer_id/sync")
+	.options((_, res) => res.sendStatus(204))
+	.all(jwtdecode())
+	.put(
+		answer(async (req, res) => {
+			const data = await validator(
+				{
+					additionalProperties: false,
+					required: ["role"],
+					properties: {
+						role: { type: "string", enum: ["master", "independent"] },
+						categories: { type: "array", items: { type: "string" } },
+					},
+				},
+				req.body,
+			);
+			return internalSettingsSync.setRole(res.locals.access, idOf(req), data);
+		}),
+	);
+
+/** POST /api/peers/:id/sync/now */
+router
+	.route("/:peer_id/sync/now")
+	.options((_, res) => res.sendStatus(204))
+	.all(jwtdecode())
+	.post(answer((req, res) => internalSettingsSync.push(res.locals.access, idOf(req))));
 
 export default router;

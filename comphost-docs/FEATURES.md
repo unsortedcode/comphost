@@ -238,6 +238,16 @@ unchanged and aren't repeated here — this is what the fork adds or fixes.
   with a one-time link (valid 60 seconds), as the admin there with your email,
   else the admin who made the pairing. Paired servers keep their own settings
   unless you set up syncing.
+- **Keep in sync** (Paired instances → Keep in sync…) — make this server the
+  master of another for chosen kinds of settings (the same ones Copy settings
+  knows). The other server gets them now and every five minutes after (or on
+  **Sync now**), and removes them when they're removed on the master. On that
+  server they're read-only and marked "managed by <master>"; its own settings
+  stay its own and are never touched. Users sync with their password hashes
+  and two-factor setup, so one login works on both; admins there keep admin and
+  its last admin is never removed. One master per kind of setting; a failing
+  sync is mailed to the admins. Stopping leaves everything as it is, editable
+  again.
 - **Move or copy a stack** (stack page) — with its files, volumes and
   databases, to a paired instance, under the same or another name. The other
   side first says whether it fits (name, container names, ports, domains). A

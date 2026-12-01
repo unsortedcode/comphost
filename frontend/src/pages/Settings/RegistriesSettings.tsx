@@ -2,7 +2,7 @@ import { IconLogin2, IconTrash } from "@tabler/icons-react";
 import { type ReactNode, useEffect, useState } from "react";
 import { Alert } from "react-bootstrap";
 import { createRegistry, deleteRegistry, getRegistries, type RegistryCredential } from "src/api/backend";
-import { Button } from "src/components";
+import { Button, ManagedNotice } from "src/components";
 import { T } from "src/locale";
 
 /**
@@ -50,6 +50,7 @@ export default function RegistriesSettings() {
 				<IconLogin2 size={18} className="me-1" />
 				<T id="settings.registries" />
 			</h3>
+			<ManagedNotice category="registries" />
 			<Alert variant="danger" show={!!error} onClose={() => setError(null)} dismissible>
 				{error}
 			</Alert>

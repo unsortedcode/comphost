@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 
 import app from "./app.js";
-import { attachStackTerminal } from "./lib/ws/stack-terminal.js";
 import internalBackup from "./internal/backup.js";
-import internalDrift from "./internal/drift.js";
-import internalSmtpRelay from "./internal/smtp-relay.js";
 import internalCertificate from "./internal/certificate.js";
-import internalRegistry from "./internal/registry.js";
+import internalDrift from "./internal/drift.js";
 import internalIpRanges from "./internal/ip_ranges.js";
+import internalRegistry from "./internal/registry.js";
+import internalSettingsSync from "./internal/settings-sync.js";
+import internalSmtpRelay from "./internal/smtp-relay.js";
+import { attachStackTerminal } from "./lib/ws/stack-terminal.js";
 import { global as logger } from "./logger.js";
 import { migrateUp } from "./migrate.js";
 import { getCompiledSchema } from "./schema/index.js";
@@ -33,6 +34,7 @@ async function appStart() {
 			internalCertificate.initTimer();
 			internalIpRanges.initTimer();
 			internalBackup.initTimer();
+			internalSettingsSync.initTimer();
 			internalDrift.initWatch();
 			internalSmtpRelay.init();
 			// Re-apply stored private-registry logins to DOCKER_CONFIG.

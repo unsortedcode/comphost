@@ -735,10 +735,10 @@
 		"defaultMessage": "Refresh"
 	},
 	"fleet.role.follower": {
-		"defaultMessage": "follower"
+		"defaultMessage": "this server follows it"
 	},
 	"fleet.role.master": {
-		"defaultMessage": "master"
+		"defaultMessage": "follows this server"
 	},
 	"fleet.stacks": {
 		"defaultMessage": "{count} stacks, {running} running"
@@ -1051,6 +1051,15 @@
 	},
 	"object.event.stopped": {
 		"defaultMessage": "Stopped {object}"
+	},
+	"object.event.sync-started": {
+		"defaultMessage": "Started syncing settings with {object}"
+	},
+	"object.event.sync-stopped": {
+		"defaultMessage": "Stopped syncing settings with {object}"
+	},
+	"object.event.synced-settings": {
+		"defaultMessage": "Settings synced from {object}"
 	},
 	"object.event.unlinked": {
 		"defaultMessage": "Unlinked {object} from its stack"
@@ -2050,6 +2059,54 @@
 	},
 	"streams.udp": {
 		"defaultMessage": "UDP"
+	},
+	"sync.action": {
+		"defaultMessage": "Keep in sync…"
+	},
+	"sync.done": {
+		"defaultMessage": "Synced: {changed} changed."
+	},
+	"sync.help": {
+		"defaultMessage": "This server becomes the master for what you tick: {name} gets those settings now and every five minutes after, can't change them there, and removes them when you remove them here. Its other settings stay its own."
+	},
+	"sync.last-failed": {
+		"defaultMessage": "last sync failed {at}"
+	},
+	"sync.last-ok": {
+		"defaultMessage": "synced {at}"
+	},
+	"sync.managed-by": {
+		"defaultMessage": "managed by {master}"
+	},
+	"sync.managed-notice": {
+		"defaultMessage": "Some of these settings are kept in sync by {master}; change those there."
+	},
+	"sync.now": {
+		"defaultMessage": "Sync now"
+	},
+	"sync.role.follower": {
+		"defaultMessage": "this server follows {name}"
+	},
+	"sync.role.master": {
+		"defaultMessage": "follows this server"
+	},
+	"sync.save": {
+		"defaultMessage": "Save"
+	},
+	"sync.start": {
+		"defaultMessage": "Start syncing"
+	},
+	"sync.stop": {
+		"defaultMessage": "Stop syncing"
+	},
+	"sync.stopped": {
+		"defaultMessage": "{name} keeps its settings as they are and manages them itself again."
+	},
+	"sync.title": {
+		"defaultMessage": "Keep {name} in sync with this server"
+	},
+	"sync.users-note": {
+		"defaultMessage": "Users sync with their passwords and two-factor setup, so the same login works on {name}. Admins there keep admin, and its last admin is never removed."
 	},
 	"test": {
 		"defaultMessage": "Test"

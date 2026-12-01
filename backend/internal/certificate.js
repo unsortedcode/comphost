@@ -8,8 +8,8 @@ import { ProxyAgent } from "proxy-agent";
 import tempWrite from "temp-write";
 import dnsPlugins from "../certbot/dns-plugins.json" with { type: "json" };
 import { installPlugin } from "../lib/certbot.js";
-import { resolvesAnywhere } from "../lib/dns.js";
 import { useLetsencryptServer, useLetsencryptStaging } from "../lib/config.js";
+import { resolvesAnywhere } from "../lib/dns.js";
 import error from "../lib/error.js";
 import utils from "../lib/utils.js";
 import { debug, ssl as logger } from "../logger.js";
@@ -20,6 +20,7 @@ import internalAuditLog from "./audit-log.js";
 import internalCloudflare from "./cloudflare.js";
 import internalHost from "./host.js";
 import internalNginx from "./nginx.js";
+import internalSyncGuard from "./sync-guard.js";
 
 const letsencryptConfig = "/etc/letsencrypt.ini";
 const certbotCommand = "certbot";
@@ -397,6 +398,7 @@ const internalCertificate = {
 	 * @return {Promise}
 	 */
 	update: async (access, data) => {
+		await internalSyncGuard.assertNotManaged("certificates", data.id);
 		await access.can("certificates:update", data.id);
 		const row = await internalCertificate.get(access, { id: data.id });
 
@@ -546,6 +548,7 @@ const internalCertificate = {
 	 * @returns {Promise}
 	 */
 	delete: async (access, data) => {
+		await internalSyncGuard.assertNotManaged("certificates", data.id);
 		await access.can("certificates:delete", data.id);
 		const row = await internalCertificate.get(access, { id: data.id });
 
@@ -747,6 +750,7 @@ const internalCertificate = {
 	 * @returns {Promise}
 	 */
 	upload: async (access, data) => {
+		await internalSyncGuard.assertNotManaged("certificates", data.id);
 		const row = await internalCertificate.get(access, { id: data.id });
 		if (row.provider !== "other") {
 			throw new error.ValidationError("Cannot upload certificates for this type of provider");

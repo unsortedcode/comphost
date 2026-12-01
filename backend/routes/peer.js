@@ -4,6 +4,7 @@
 import express from "express";
 import internalFleet from "../internal/fleet.js";
 import internalPeer from "../internal/peer.js";
+import internalSettingsSync from "../internal/settings-sync.js";
 import internalSettingsTransfer from "../internal/settings-transfer.js";
 import internalStackMove from "../internal/stack-move.js";
 import errs from "../lib/error.js";
@@ -177,6 +178,18 @@ router.get(
 router.post(
 	"/fleet/login-ticket",
 	answer((req, res) => internalFleet.createTicket(res.locals.peer, req.body?.email)),
+);
+
+/** POST /api/peer/sync/role { role: follower | independent, categories } — the caller becomes (or stops being) our master */
+router.post(
+	"/sync/role",
+	answer((req, res) => internalSettingsSync.acceptRole(res.locals.peer, req.body || {})),
+);
+
+/** POST /api/peer/sync/apply { bundle } — the master's settings, to keep in sync here */
+router.post(
+	"/sync/apply",
+	answer((req, res) => internalSettingsSync.apply(res.locals.peer, req.body?.bundle)),
 );
 
 export default router;

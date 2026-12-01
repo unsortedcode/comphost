@@ -12,6 +12,7 @@ import backupTargetModel from "../models/backup_target.js";
 import internalAuditLog from "./audit-log.js";
 import internalRestore from "./restore.js";
 import internalSnapshot from "./snapshot.js";
+import internalSyncGuard from "./sync-guard.js";
 
 // Secret keys masked in API responses.
 const SECRET_KEYS = ["secret_access_key", "private_key", "password", "restic_password"];
@@ -181,6 +182,7 @@ const internalBackup = {
 	},
 
 	updateTarget: async (access, id, data) => {
+		await internalSyncGuard.assertNotManaged("backup-targets", id);
 		await access.can("settings:update");
 		const existing = await backupTargetModel.query().where("is_deleted", 0).andWhere("id", id).first();
 		if (!existing) throw new errs.ItemNotFoundError(id);
@@ -202,6 +204,7 @@ const internalBackup = {
 	},
 
 	deleteTarget: async (access, id) => {
+		await internalSyncGuard.assertNotManaged("backup-targets", id);
 		await access.can("settings:update");
 		const row = await backupTargetModel.query().where("is_deleted", 0).andWhere("id", id).first();
 		await backupTargetModel.query().where("id", id).patch({ is_deleted: 1 });

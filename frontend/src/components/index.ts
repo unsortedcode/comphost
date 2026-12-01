@@ -7,6 +7,7 @@ export * from "./HasPermission";
 export * from "./Loading";
 export * from "./LoadingPage";
 export * from "./LocalePicker";
+export * from "./Managed";
 export * from "./NavLink";
 export * from "./Page";
 export * from "./SiteContainer";

@@ -9,7 +9,14 @@ export interface Peer {
 	lastSeen: string | null;
 	/** its certificate isn't publicly trusted; the one seen at pairing is pinned */
 	pinned: boolean;
-	meta: { version?: string | null; selfUrl?: string };
+	/** master: this server keeps that one's settings in sync; follower: the other way round */
+	role: "independent" | "master" | "follower";
+	syncCategories: string[];
+	meta: {
+		version?: string | null;
+		selfUrl?: string;
+		sync?: { at: string; ok: boolean; changed?: number; error?: string; failed?: string[] };
+	};
 }
 
 export interface PeerList {
@@ -83,4 +90,24 @@ export async function transferSettings<S extends "preview" | "apply">(
 		// A list, not an object: the client rewrites object keys to snake_case.
 		data: { categories, choices: Object.entries(choices).map(([key, choice]) => ({ key, choice })) },
 	});
+}
+
+/** Keep a paired server's settings in sync from here ("master"), or stop ("independent"). */
+export async function setPeerSync(
+	id: number,
+	role: "master" | "independent",
+	categories: string[] = [],
+): Promise<{ ok: boolean; changed?: number; error?: string }> {
+	return await api.put({ url: `/peers/${id}/sync`, data: { role, categories } });
+}
+
+export async function syncPeerNow(
+	id: number,
+): Promise<{ ok: boolean; changed?: number; error?: string; failed?: string[] }> {
+	return await api.post({ url: `/peers/${id}/sync/now` });
+}
+
+/** { category: { "<local id or key>": "<master name>" } }, keys camelized by the client. */
+export async function getManagedSettings(): Promise<Record<string, Record<string, string>>> {
+	return await api.get({ url: "/peers/managed" });
 }

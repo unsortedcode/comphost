@@ -2,7 +2,7 @@ import CodeEditor from "@uiw/react-textarea-code-editor";
 import { Field, Form, Formik } from "formik";
 import { type ReactNode, useState } from "react";
 import { Alert } from "react-bootstrap";
-import { Button, Loading } from "src/components";
+import { Button, Loading, ManagedNotice } from "src/components";
 import { useSetSetting, useSetting } from "src/hooks";
 import { intl, T, TError } from "src/locale";
 import { validateString } from "src/modules/Validations";
@@ -76,6 +76,7 @@ export default function DefaultSite() {
 			{({ values }) => (
 				<Form>
 					<div className="card-body">
+						<ManagedNotice category="default-site" />
 						<Alert variant="danger" show={!!errorMsg} onClose={() => setErrorMsg(null)} dismissible>
 							{errorMsg}
 						</Alert>

@@ -2,7 +2,7 @@ import { IconCheck, IconCloud } from "@tabler/icons-react";
 import { type ReactNode, useEffect, useState } from "react";
 import { Alert } from "react-bootstrap";
 import { type CloudflareConfig, getCloudflare, setCloudflare } from "src/api/backend";
-import { Button } from "src/components";
+import { Button, ManagedNotice } from "src/components";
 import { T } from "src/locale";
 
 /**
@@ -52,6 +52,7 @@ export default function CloudflareSettings() {
 				<IconCloud size={18} className="me-1" />
 				<T id="settings.cloudflare" />
 			</h3>
+			<ManagedNotice category="cloudflare" />
 			<Alert variant="danger" show={!!error} onClose={() => setError(null)} dismissible>
 				{error}
 			</Alert>

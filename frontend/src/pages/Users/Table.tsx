@@ -14,6 +14,7 @@ import {
 	EmailFormatter,
 	EmptyData,
 	GravatarFormatter,
+	ManagedBadge,
 	RolesFormatter,
 	TrueFalseFormatter,
 	ValueWithDateFormatter,
@@ -67,11 +68,14 @@ export default function Table({
 					const value = info.getValue();
 					// Hack to reuse domains formatter
 					return (
-						<ValueWithDateFormatter
-							value={value.name}
-							createdOn={value.createdOn}
-							disabled={value.isDisabled}
-						/>
+						<>
+							<ValueWithDateFormatter
+								value={value.name}
+								createdOn={value.createdOn}
+								disabled={value.isDisabled}
+							/>
+							<ManagedBadge category="users" id={value.id} />
+						</>
 					);
 				},
 			}),

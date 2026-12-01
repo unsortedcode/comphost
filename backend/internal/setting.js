@@ -2,6 +2,7 @@ import fs from "node:fs";
 import errs from "../lib/error.js";
 import settingModel from "../models/setting.js";
 import internalNginx from "./nginx.js";
+import internalSyncGuard from "./sync-guard.js";
 
 const internalSetting = {
 	/**
@@ -10,7 +11,8 @@ const internalSetting = {
 	 * @param  {String}  data.id
 	 * @return {Promise}
 	 */
-	update: (access, data) => {
+	update: async (access, data) => {
+		if (data.id === "default-site") await internalSyncGuard.assertNotManaged("default-site", 0, "default-site");
 		return access
 			.can("settings:update", data.id)
 			.then((/*access_data*/) => {

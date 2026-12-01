@@ -2,7 +2,7 @@ import { IconDotsVertical, IconEdit, IconTrash } from "@tabler/icons-react";
 import { createColumnHelper, getCoreRowModel, useReactTable } from "@tanstack/react-table";
 import { useMemo } from "react";
 import type { AccessList } from "src/api/backend";
-import { EmptyData, GravatarFormatter, HasPermission, ValueWithDateFormatter } from "src/components";
+import { EmptyData, GravatarFormatter, HasPermission, ManagedBadge, ValueWithDateFormatter } from "src/components";
 import { TableLayout } from "src/components/Table/TableLayout";
 import { intl, T } from "src/locale";
 import { ACCESS_LISTS, MANAGE } from "src/modules/Permissions";
@@ -33,7 +33,10 @@ export default function Table({ data, isFetching, isFiltered, onEdit, onDelete, 
 				id: "name",
 				header: intl.formatMessage({ id: "column.name" }),
 				cell: (info: any) => (
-					<ValueWithDateFormatter value={info.getValue().name} createdOn={info.getValue().createdOn} />
+					<>
+						<ValueWithDateFormatter value={info.getValue().name} createdOn={info.getValue().createdOn} />
+						<ManagedBadge category="access-lists" id={info.getValue().id} />
+					</>
 				),
 			}),
 			columnHelper.accessor((row: any) => row.items, {

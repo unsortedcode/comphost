@@ -11,7 +11,7 @@ import {
 	getBackupTargets,
 	testBackupTarget,
 } from "src/api/backend";
-import { Button } from "src/components";
+import { Button, ManagedNotice } from "src/components";
 import { T } from "src/locale";
 
 /**
@@ -126,6 +126,7 @@ export default function BackupSettings() {
 			<h3 className="mb-3">
 				<T id="settings.backup" />
 			</h3>
+			<ManagedNotice category="backup-targets" />
 			<Alert variant="danger" show={!!error} onClose={() => setError(null)} dismissible>
 				{error}
 			</Alert>

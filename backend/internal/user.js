@@ -6,6 +6,7 @@ import authModel from "../models/auth.js";
 import userModel from "../models/user.js";
 import userPermissionModel from "../models/user_permission.js";
 import internalAuditLog from "./audit-log.js";
+import internalSyncGuard from "./sync-guard.js";
 import internalToken from "./token.js";
 
 const omissions = () => {
@@ -82,7 +83,8 @@ const internalUser = {
 	 * @param  {String}  [data.name]
 	 * @return {Promise}
 	 */
-	update: (access, data) => {
+	update: async (access, data) => {
+		await internalSyncGuard.assertNotManaged("users", data.id);
 		if (typeof data.is_disabled !== "undefined") {
 			data.is_disabled = data.is_disabled ? 1 : 0;
 		}
@@ -220,7 +222,8 @@ const internalUser = {
 	 * @param {String}  [data.reason]
 	 * @returns {Promise}
 	 */
-	delete: (access, data) => {
+	delete: async (access, data) => {
+		await internalSyncGuard.assertNotManaged("users", data.id);
 		return access
 			.can("users:delete", data.id)
 			.then(() => {
@@ -351,7 +354,8 @@ const internalUser = {
 	 * @param  {String}  data.secret
 	 * @return {Promise}
 	 */
-	setPassword: (access, data) => {
+	setPassword: async (access, data) => {
+		await internalSyncGuard.assertNotManaged("users", data.id);
 		return access
 			.can("users:password", data.id)
 			.then(() => {
@@ -430,7 +434,8 @@ const internalUser = {
 	 * @param  {Object}  data
 	 * @return {Promise}
 	 */
-	setPermissions: (access, data) => {
+	setPermissions: async (access, data) => {
+		await internalSyncGuard.assertNotManaged("users", data.id);
 		return access
 			.can("users:permissions", data.id)
 			.then(() => {

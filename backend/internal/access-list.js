@@ -10,6 +10,7 @@ import accessListClientModel from "../models/access_list_client.js";
 import proxyHostModel from "../models/proxy_host.js";
 import internalAuditLog from "./audit-log.js";
 import internalNginx from "./nginx.js";
+import internalSyncGuard from "./sync-guard.js";
 
 const omissions = () => {
 	return ["is_deleted"];
@@ -97,6 +98,7 @@ const internalAccessList = {
 	 * @return {Promise}
 	 */
 	update: async (access, data) => {
+		await internalSyncGuard.assertNotManaged("access-lists", data.id);
 		await access.can("access_lists:update", data.id);
 		const row = await internalAccessList.get(access, { id: data.id });
 		if (row.id !== data.id) {
@@ -251,6 +253,7 @@ const internalAccessList = {
 	 * @returns {Promise}
 	 */
 	delete: async (access, data) => {
+		await internalSyncGuard.assertNotManaged("access-lists", data.id);
 		await access.can("access_lists:delete", data.id);
 		const row = await internalAccessList.get(access, {
 			id: data.id,

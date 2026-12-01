@@ -11,6 +11,7 @@ export * from "./useDnsProviders";
 export * from "./useDomains";
 export * from "./useHealth";
 export * from "./useHostReport";
+export * from "./useManaged";
 export * from "./useProxyHost";
 export * from "./useProxyHosts";
 export * from "./useRedirectionHost";

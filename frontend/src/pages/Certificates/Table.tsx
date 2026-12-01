@@ -9,6 +9,7 @@ import {
 	EmptyData,
 	GravatarFormatter,
 	HasPermission,
+	ManagedBadge,
 	SslStateFormatter,
 	sslStateFromExpiry,
 } from "src/components";
@@ -45,12 +46,15 @@ export default function Table({ data, isFetching, onDelete, onRenew, onDownload,
 				cell: (info: any) => {
 					const value = info.getValue();
 					return (
-						<DomainsFormatter
-							domains={value.domainNames}
-							createdOn={value.createdOn}
-							niceName={value.niceName}
-							provider={value.provider || ""}
-						/>
+						<>
+							<DomainsFormatter
+								domains={value.domainNames}
+								createdOn={value.createdOn}
+								niceName={value.niceName}
+								provider={value.provider || ""}
+							/>
+							<ManagedBadge category="certificates" id={value.id} />
+						</>
 					);
 				},
 			}),

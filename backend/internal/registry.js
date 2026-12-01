@@ -4,6 +4,7 @@ import errs from "../lib/error.js";
 import { global as logger } from "../logger.js";
 import registryCredentialModel from "../models/registry_credential.js";
 import internalAuditLog from "./audit-log.js";
+import internalSyncGuard from "./sync-guard.js";
 
 const DOCKER_CONFIG = process.env.DOCKER_CONFIG || "/data/.docker";
 
@@ -106,6 +107,7 @@ const internalRegistry = {
 	},
 
 	delete: async (access, id) => {
+		await internalSyncGuard.assertNotManaged("registries", id);
 		await access.can("settings:update");
 		const row = await registryCredentialModel.query().where("is_deleted", 0).andWhere("id", id).first();
 		if (!row) throw new errs.ItemNotFoundError(id);

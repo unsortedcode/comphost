@@ -1,12 +1,12 @@
-import { IconCopy, IconLink, IconPlugConnected, IconTransfer, IconTrash } from "@tabler/icons-react";
+import { IconCopy, IconLink, IconPlugConnected, IconRefresh, IconTransfer, IconTrash } from "@tabler/icons-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useState } from "react";
 import { Alert } from "react-bootstrap";
 import { createPairingCode, getPeers, pairWith, setInstanceName, testPeer, unpair } from "src/api/backend";
 import { Button } from "src/components";
 import { useLocaleState } from "src/context";
-import { formatDateTime, T } from "src/locale";
-import { showCopySettingsModal, showDeleteConfirmModal } from "src/modals";
+import { formatDateTime, intl, T } from "src/locale";
+import { showCopySettingsModal, showDeleteConfirmModal, showPeerSyncModal } from "src/modals";
 
 /**
  * Pairing with other CompHost instances: one makes a code, the other pastes
@@ -116,6 +116,28 @@ export default function PeersSettings() {
 											</span>
 										)}
 									</div>
+									{p.role !== "independent" && (
+										<div className="small mt-1">
+											<span className="badge bg-purple-lt me-1">
+												<T id={`sync.role.${p.role}`} data={{ name: p.name }} />
+											</span>
+											<span className="text-secondary">
+												{p.syncCategories
+													.map((c) => intl.formatMessage({ id: `peers.category.${c}` }))
+													.join(", ")}
+											</span>
+											{p.meta?.sync && (
+												<span
+													className={`ms-2 ${p.meta.sync.ok ? "text-secondary" : "text-red"}`}
+												>
+													<T
+														id={p.meta.sync.ok ? "sync.last-ok" : "sync.last-failed"}
+														data={{ at: p.meta.sync.at }}
+													/>
+												</span>
+											)}
+										</div>
+									)}
 								</td>
 								<td className="small text-nowrap">
 									{p.lastSeen ? formatDateTime(p.lastSeen, locale) : "—"}
@@ -144,6 +166,22 @@ export default function PeersSettings() {
 										<IconTransfer size={14} className="me-1" />
 										<T id="settings.peers.copy-settings" />
 									</Button>{" "}
+									{p.role !== "follower" && (
+										<>
+											<Button
+												size="sm"
+												disabled={!!busy}
+												onClick={() =>
+													showPeerSyncModal(p).then(() =>
+														queryClient.invalidateQueries({ queryKey: ["peers"] }),
+													)
+												}
+											>
+												<IconRefresh size={14} className="me-1" />
+												<T id="sync.action" />
+											</Button>{" "}
+										</>
+									)}
 									<Button
 										size="sm"
 										disabled={!!busy}

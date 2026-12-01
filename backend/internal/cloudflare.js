@@ -2,6 +2,7 @@ import { waitForPropagation } from "../lib/dns.js";
 import errs from "../lib/error.js";
 import { ssl as logger } from "../logger.js";
 import internalComphostSetting from "./comphost-setting.js";
+import internalSyncGuard from "./sync-guard.js";
 
 // Overridable so the DNS paths can be exercised against a stub API in tests.
 const CF_API = process.env.CLOUDFLARE_API_URL || "https://api.cloudflare.com/client/v4";
@@ -93,6 +94,7 @@ const internalCloudflare = {
 	 * @param {Object} data
 	 */
 	setConfig: async (data) => {
+		await internalSyncGuard.assertNotManaged("cloudflare", 0, "cloudflare");
 		const current = (await internalComphostSetting.getRaw(SETTING_KEY)) || {};
 		// Trim: pasted tokens routinely carry whitespace/newlines, which Cloudflare
 		// rejects as "Invalid format for Authorization header".

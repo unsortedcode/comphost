@@ -13,7 +13,7 @@ import {
 	setSmtpRelay,
 	testSmtpUpstream,
 } from "src/api/backend";
-import { Button } from "src/components";
+import { Button, ManagedNotice } from "src/components";
 import { useLocaleState } from "src/context";
 import { formatDateTime, intl, T } from "src/locale";
 
@@ -135,6 +135,7 @@ export default function SmtpSettings() {
 				<IconMail size={18} className="me-1" />
 				<T id="settings.smtp" />
 			</h3>
+			<ManagedNotice category="mail-relay" />
 			<Alert variant="danger" show={!!error} onClose={() => setError(null)} dismissible>
 				{error}
 			</Alert>
