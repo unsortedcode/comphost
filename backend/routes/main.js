@@ -23,6 +23,7 @@ import stacksRoutes from "./stacks.js";
 import tokensRoutes from "./tokens.js";
 import usersRoutes from "./users.js";
 import versionRoutes from "./version.js";
+import volumesRoutes from "./volumes.js";
 
 const router = express.Router({
 	caseSensitive: true,
@@ -63,6 +64,7 @@ router.use("/domains", domainsRoutes);
 router.use("/peers", peersRoutes);
 router.use("/peer", peerRoutes);
 router.use("/version", versionRoutes);
+router.use("/volumes", volumesRoutes);
 router.use("/nginx/proxy-hosts", proxyHostsRoutes);
 router.use("/nginx/redirection-hosts", redirectionHostsRoutes);
 router.use("/nginx/dead-hosts", deadHostsRoutes);

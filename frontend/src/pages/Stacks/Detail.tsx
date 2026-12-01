@@ -22,6 +22,7 @@ import {
 	getMoveTargets,
 	getStackDrift,
 	getStackServices,
+	getVolumes,
 	type StackAction,
 	startStackHereAgain,
 } from "src/api/backend";
@@ -44,7 +45,7 @@ import { STACKS, VIEW } from "src/modules/Permissions";
 import { showError, showSuccess } from "src/notifications";
 import DomainsTable from "src/pages/Domains/TableWrapper";
 import AccessCard from "./AccessCard";
-import BackupsCard from "./BackupsCard";
+import BackupsCard, { formatBytes } from "./BackupsCard";
 import { StackStatus } from "./Table";
 
 /** What the drift watch found — problems first, then repairs, then info. */
@@ -127,6 +128,13 @@ function StackDetail() {
 		queryFn: () => getStackDrift(id),
 		enabled: !!stack,
 		refetchInterval: 30 * 1000,
+	});
+	// What this stack keeps on disk (the overview is cached server-side).
+	const storage = useQuery({
+		queryKey: ["volumes", false],
+		queryFn: () => getVolumes(false),
+		enabled: !!stack,
+		staleTime: 60 * 1000,
 	});
 	// Paired instances to move to: admins who own the stack only (the call is refused otherwise).
 	const moveTargets = useQuery({
@@ -226,6 +234,19 @@ function StackDetail() {
 						showMoveStackModal(id, stack.name, moveTargets.data || []),
 					)}
 			</div>
+
+			{(() => {
+				const mine = (storage.data?.rows || []).filter((r) => r.stackId === id);
+				if (!mine.length) return null;
+				const size = mine.reduce((n, r) => n + (r.size || 0), 0);
+				return (
+					<div className="small text-secondary mb-3">
+						<Link to={`/stacks/volumes?stack=${encodeURIComponent(stack.name)}`} className="text-secondary">
+							<T id="volumes.storage" data={{ size: formatBytes(size), count: mine.length }} />
+						</Link>
+					</div>
+				);
+			})()}
 
 			{movedTo && (
 				<Alert variant="info">

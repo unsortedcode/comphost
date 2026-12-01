@@ -1987,5 +1987,86 @@
 	},
 	"users": {
 		"defaultMessage": "Users"
+	},
+	"volumes.all-stacks": {
+		"defaultMessage": "All stacks"
+	},
+	"volumes.backed-up": {
+		"defaultMessage": "backed up"
+	},
+	"volumes.column.containers": {
+		"defaultMessage": "Used by"
+	},
+	"volumes.column.name": {
+		"defaultMessage": "Volume or folder"
+	},
+	"volumes.column.size": {
+		"defaultMessage": "Size"
+	},
+	"volumes.column.stack": {
+		"defaultMessage": "Stack"
+	},
+	"volumes.delete": {
+		"defaultMessage": "Delete unused volume"
+	},
+	"volumes.delete-confirm": {
+		"defaultMessage": "Delete {name} ({size})? No container uses it. Its data is gone for good unless it's in a backup."
+	},
+	"volumes.disk-free": {
+		"defaultMessage": "Free disk"
+	},
+	"volumes.filter.all": {
+		"defaultMessage": "All"
+	},
+	"volumes.filter.orphaned": {
+		"defaultMessage": "Unused"
+	},
+	"volumes.filter.other": {
+		"defaultMessage": "Other containers"
+	},
+	"volumes.filter.stacks": {
+		"defaultMessage": "In stacks"
+	},
+	"volumes.measuring": {
+		"defaultMessage": "Measuring folders…"
+	},
+	"volumes.orphan": {
+		"defaultMessage": "unused"
+	},
+	"volumes.refresh": {
+		"defaultMessage": "Measure again"
+	},
+	"volumes.search": {
+		"defaultMessage": "Search"
+	},
+	"volumes.shown": {
+		"defaultMessage": "{count} shown"
+	},
+	"volumes.sort.name": {
+		"defaultMessage": "By name"
+	},
+	"volumes.sort.size": {
+		"defaultMessage": "Largest first"
+	},
+	"volumes.sort.stack": {
+		"defaultMessage": "By stack"
+	},
+	"volumes.storage": {
+		"defaultMessage": "Storage: {size} in {count} volumes and folders"
+	},
+	"volumes.title": {
+		"defaultMessage": "Volumes"
+	},
+	"volumes.total-binds": {
+		"defaultMessage": "Stack folders"
+	},
+	"volumes.total-images": {
+		"defaultMessage": "Images and build cache"
+	},
+	"volumes.total-orphaned": {
+		"defaultMessage": "Unused volumes"
+	},
+	"volumes.total-volumes": {
+		"defaultMessage": "Volumes"
 	}
 }

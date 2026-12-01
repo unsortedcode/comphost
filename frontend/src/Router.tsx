@@ -24,6 +24,7 @@ const Users = lazy(() => import("src/pages/Users"));
 const Domains = lazy(() => import("src/pages/Domains"));
 const Stacks = lazy(() => import("src/pages/Stacks"));
 const StackDetail = lazy(() => import("src/pages/Stacks/Detail"));
+const Volumes = lazy(() => import("src/pages/Stacks/Volumes"));
 
 function Router() {
 	const health = useHealth();
@@ -75,6 +76,7 @@ function Router() {
 							<Route path="/nginx/404" element={<Navigate to="/domains?type=dead" replace />} />
 							<Route path="/nginx/stream" element={<Navigate to="/domains?type=stream" replace />} />
 							<Route path="/stacks" element={<Stacks />} />
+							<Route path="/stacks/volumes" element={<Volumes />} />
 							<Route path="/stacks/:id" element={<StackDetail />} />
 							<Route path="/" element={<Dashboard />} />
 						</Routes>

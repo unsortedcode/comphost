@@ -113,6 +113,9 @@ export default function TableWrapper() {
 										<T id="restore.from-backup" />
 									</Button>
 								</HasPermission>
+								<Button size="sm" onClick={() => navigate("/stacks/volumes")}>
+									<T id="volumes.title" />
+								</Button>
 								<Button size="sm" onClick={() => showHelpModal("Stacks", "purple")}>
 									<IconHelp size={20} />
 								</Button>

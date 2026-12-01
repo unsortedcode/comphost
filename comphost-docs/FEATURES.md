@@ -244,6 +244,12 @@ unchanged and aren't repeated here — this is what the fork adds or fixes.
 
 ## Operations
 
+- **Volumes** (Stacks → Volumes) — every Docker volume and every folder a
+  stack mounts, with its size, the stack and containers using it (and where),
+  whether it's backed up, and totals for volumes, stack folders, unused
+  volumes, images and free disk. Unused volumes can be deleted. Each stack's
+  page shows how much it keeps on disk. Users who see only some stacks see only
+  their rows.
 - **Image update checking** — compares local image digests against the registry
   and badges stacks that have updates. The count is cached on the row so the list
   doesn't make a per-stack registry round trip; a modal shows per-service local
