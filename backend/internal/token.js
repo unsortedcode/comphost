@@ -11,6 +11,17 @@ const ERROR_MESSAGE_INVALID_AUTH_I18N = "error.invalid-auth";
 const ERROR_MESSAGE_INVALID_2FA = "Invalid verification code";
 const ERROR_MESSAGE_INVALID_2FA_I18N = "error.invalid-2fa";
 
+/** No token lives longer than this, whatever a client asks for. */
+const MAX_TOKEN_MS = 7 * 24 * 3600 * 1000;
+
+/** A requested lifetime, capped at a week. */
+const cappedExpiry = (expiry) => {
+	const wanted = expiry || "1d";
+	const until = parseDatePeriod(wanted);
+	if (until === null) throw new errs.AuthError(`Invalid expiry time: ${wanted}`);
+	return until.valueOf() - Date.now() > MAX_TOKEN_MS ? "7d" : wanted;
+};
+
 export default {
 	/**
 	 * @param   {Object} data
@@ -25,7 +36,7 @@ export default {
 		const Token = TokenModel();
 
 		data.scope = data.scope || "user";
-		data.expiry = data.expiry || "1d";
+		data.expiry = cappedExpiry(data.expiry);
 
 		const user = await userModel
 			.query()
@@ -38,11 +49,7 @@ export default {
 			throw new errs.AuthError(ERROR_MESSAGE_INVALID_AUTH);
 		}
 
-		const auth = await authModel
-			.query()
-			.where("user_id", "=", user.id)
-			.where("type", "=", "password")
-			.first();
+		const auth = await authModel.query().where("user_id", "=", user.id).where("type", "=", "password").first();
 
 		if (!auth) {
 			throw new errs.AuthError(ERROR_MESSAGE_INVALID_AUTH);
@@ -50,10 +57,7 @@ export default {
 
 		const valid = await auth.verifyPassword(data.secret);
 		if (!valid) {
-			throw new errs.AuthError(
-				ERROR_MESSAGE_INVALID_AUTH,
-				ERROR_MESSAGE_INVALID_AUTH_I18N,
-			);
+			throw new errs.AuthError(ERROR_MESSAGE_INVALID_AUTH, ERROR_MESSAGE_INVALID_AUTH_I18N);
 		}
 
 		if (data.scope !== "user" && _.indexOf(user.roles, data.scope) === -1) {
@@ -113,9 +117,22 @@ export default {
 		const Token = TokenModel();
 		const thisData = data || {};
 
-		thisData.expiry = thisData.expiry || "1d";
+		thisData.expiry = cappedExpiry(thisData.expiry);
+
+		// A 2FA challenge can't be turned into a session by refreshing it.
+		if ((access?.token.get("scope") || []).includes("2fa-challenge")) {
+			throw new errs.AuthError("Finish signing in first");
+		}
 
 		if (access?.token.getUserId(0)) {
+			// A disabled or deleted user's token isn't renewed.
+			const current = await userModel
+				.query()
+				.where("id", access.token.getUserId(0))
+				.andWhere("is_deleted", 0)
+				.andWhere("is_disabled", 0)
+				.first();
+			if (!current) throw new errs.AuthError("This account is no longer active");
 			// Create a moment of the expiry expression
 			const expiry = parseDatePeriod(thisData.expiry);
 			if (expiry === null) {
@@ -148,7 +165,7 @@ export default {
 				expires: expiry.toISOString(),
 			};
 		}
-		throw new error.AssertionFailedError("Existing token contained invalid user data");
+		throw new errs.AssertionFailedError("Existing token contained invalid user data");
 	},
 
 	/**
@@ -160,7 +177,7 @@ export default {
 	 */
 	verify2FA: async (challengeToken, code, expiry) => {
 		const Token = TokenModel();
-		const tokenExpiry = expiry || "1d";
+		const tokenExpiry = cappedExpiry(expiry);
 
 		// Verify challenge token
 		let tokenData;
@@ -183,10 +200,7 @@ export default {
 		// Verify 2FA code
 		const valid = await twoFactor.verifyForLogin(userId, code);
 		if (!valid) {
-			throw new errs.AuthError(
-				ERROR_MESSAGE_INVALID_2FA,
-				ERROR_MESSAGE_INVALID_2FA_I18N,
-			);
+			throw new errs.AuthError(ERROR_MESSAGE_INVALID_2FA, ERROR_MESSAGE_INVALID_2FA_I18N);
 		}
 
 		// Create full token

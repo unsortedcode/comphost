@@ -1,6 +1,7 @@
 import _ from "lodash";
 import errs from "../lib/error.js";
 import { castJsonIfNeed } from "../lib/helpers.js";
+import { checkHostInput } from "../lib/nginx-input.js";
 import utils from "../lib/utils.js";
 import redirectionHostModel from "../models/redirection_host.js";
 import internalAuditLog from "./audit-log.js";
@@ -19,7 +20,8 @@ const internalRedirectionHost = {
 	 * @param   {Object}  data
 	 * @returns {Promise}
 	 */
-	create: (access, data) => {
+	create: async (access, data) => {
+		await checkHostInput(access, "redirection", data);
 		let thisData = data || {};
 		const createCertificate = thisData.certificate_id === "new";
 
@@ -118,7 +120,8 @@ const internalRedirectionHost = {
 	 * @param  {Number}  data.id
 	 * @return {Promise}
 	 */
-	update: (access, data) => {
+	update: async (access, data) => {
+		await checkHostInput(access, "redirection", data);
 		let thisData = data || {};
 		const createCertificate = thisData.certificate_id === "new";
 

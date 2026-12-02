@@ -18,7 +18,7 @@ import { clearBusy, isBusy, markBusy } from "../lib/compose/busy.js";
 import { composeStackNameRegex } from "../lib/compose/constants.js";
 import orchestrator from "../lib/compose/orchestrator.js";
 import errs from "../lib/error.js";
-import restic from "../lib/restic.js";
+import restic, { checkSnapshotPath } from "../lib/restic.js";
 import { global as logger } from "../logger.js";
 import backupRunModel from "../models/backup_run.js";
 import now from "../models/now_helper.js";
@@ -26,6 +26,7 @@ import proxyHostModel from "../models/proxy_host.js";
 import stackModel from "../models/stack.js";
 import streamModel from "../models/stream.js";
 import internalAuditLog from "./audit-log.js";
+import internalInstance from "./instance.js";
 import internalSnapshot from "./snapshot.js";
 import internalStack from "./stack.js";
 import internalStackAccess from "./stack-access.js";
@@ -189,47 +190,90 @@ const waitReady = async (containerId, engine, note) => {
 };
 
 /** The parts of one run, and its manifest. */
-const loadRun = async (target, stackName, runTime) => {
+const loadRun = async (target, stackName, runTime, { ownOnly = false } = {}) => {
 	const snaps = await restic.snapshots(target, [`stack:${stackName}`]);
 	const run = internalSnapshot.groupRuns(snaps).find((r) => r.time === runTime);
 	if (!run) throw new errs.ItemNotFoundError(`${stackName} @ ${runTime}`);
+	// A run another server wrote into a shared repository brings that server's
+	// compose file: it can become a new stack here, never replace one in place.
+	if (ownOnly && !(await internalInstance.isOwnHost(run.host))) {
+		throw new errs.ValidationError(
+			`That backup was made by another server (${run.host}); restore it as a new stack instead`,
+		);
+	}
 	const manifestPart = run.parts.find((p) => p.part === "manifest");
 	if (!manifestPart) throw new errs.ValidationError("That backup has no manifest; it's incomplete");
 	const chunks = [];
 	await restic.dump(target, manifestPart.id, "/manifest.json", (c) => chunks.push(c));
-	const manifest = JSON.parse(Buffer.concat(chunks).toString());
+	let manifest;
+	try {
+		manifest = JSON.parse(Buffer.concat(chunks).toString());
+	} catch {
+		throw new errs.ValidationError("That backup's manifest can't be read");
+	}
+	if (!manifest || typeof manifest !== "object" || typeof manifest.stack !== "object" || !manifest.stack) {
+		throw new errs.ValidationError("That backup's manifest isn't one CompHost wrote");
+	}
+	manifest.mounts = Array.isArray(manifest.mounts) ? manifest.mounts.filter((m) => m && typeof m === "object") : [];
+	manifest.services = Array.isArray(manifest.services)
+		? manifest.services.filter((x) => x && typeof x === "object" && typeof x.name === "string")
+		: [];
 	const byPart = new Map(run.parts.map((p) => [p.part, p]));
 	return { run, manifest, byPart };
 };
 
 /** compose volume key for a manifest mount (older runs didn't store it). */
-const volumeKeyOf = (manifest, mount) =>
-	mount.volume || mount.source.replace(new RegExp(`^${manifest.stack.project}_`), "");
+const volumeKeyOf = (manifest, mount) => {
+	if (typeof mount.volume === "string" && mount.volume) return mount.volume;
+	const prefix = `${manifest.stack?.project || ""}_`;
+	return mount.source.startsWith(prefix) ? mount.source.slice(prefix.length) : mount.source;
+};
+
+/** The folder the stack part holds: its snapshot path, checked. */
+const stackPartOf = (byPart) => {
+	const part = byPart.get("stack");
+	if (!part) throw new errs.ValidationError("That backup has no copy of the stack's folder");
+	return { part, oldDir: checkSnapshotPath(part.paths?.[0]) };
+};
 
 /**
  * Restore the stack folder from its part into `dir`. restic restores the
- * absolute path it backed up, so it goes through a scratch folder first.
+ * absolute path it backed up, so it goes through a scratch folder first. The
+ * folder is found by the snapshot's own path (not the manifest's say-so), and
+ * links pointing out of it aren't copied.
+ * @returns {Promise<string>} the folder's path on the server that made the run
  */
 const restoreStackDir = async (target, manifest, byPart, dir, { replace } = {}) => {
-	const part = byPart.get("stack");
-	if (!part) throw new errs.ValidationError("That backup has no copy of the stack's folder");
+	const { part, oldDir } = stackPartOf(byPart);
 	const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "comphost-restore-"));
 	try {
 		await restic.restore(target, part.id, scratch);
-		const restored = path.join(scratch, manifest.stack.dir);
-		if (!fs.existsSync(restored)) throw new errs.ValidationError("The stack folder is missing from the backup");
+		const restored = path.join(scratch, oldDir);
+		if (!insideDir(scratch, restored) || !fs.existsSync(restored)) {
+			throw new errs.ValidationError("The stack folder is missing from the backup");
+		}
 		fs.mkdirSync(dir, { recursive: true });
 		if (replace) {
 			// Files added since the run go too — except folders mounted into the
 			// stack, which travel as their own parts (or were left out on purpose).
-			const keep = (manifest.mounts || [])
-				.filter((m) => m.kind === "bind" && insideDir(manifest.stack.dir, m.source))
-				.map((m) => path.relative(manifest.stack.dir, m.source).split(path.sep)[0]);
+			const keep = manifest.mounts
+				.filter((m) => m.kind === "bind" && typeof m.source === "string" && insideDir(oldDir, m.source))
+				.map((m) => path.relative(oldDir, m.source).split(path.sep)[0])
+				.filter(Boolean);
 			for (const entry of fs.readdirSync(dir)) {
 				if (!keep.includes(entry)) fs.rmSync(path.join(dir, entry), { recursive: true, force: true });
 			}
 		}
-		fs.cpSync(restored, dir, { recursive: true, force: true });
+		fs.cpSync(restored, dir, {
+			recursive: true,
+			force: true,
+			filter: (src) => {
+				const st = fs.lstatSync(src);
+				if (!st.isSymbolicLink()) return true;
+				return insideDir(restored, path.resolve(path.dirname(src), fs.readlinkSync(src)));
+			},
+		});
+		return oldDir;
 	} finally {
 		fs.rmSync(scratch, { recursive: true, force: true });
 	}
@@ -245,29 +289,86 @@ const restoreStackDir = async (target, manifest, byPart, dir, { replace } = {}) 
  * @param {Set}      [o.only]     restore just these parts
  * @param {Function} o.note
  */
-const restoreData = async ({ target, manifest, byPart, dir, cfg, only, note }) => {
+const restoreData = async ({ target, manifest, byPart, dir, cfg, only, note, mode = "inPlace", oldDir }) => {
 	const want = (part) => !only || only.has(part);
-	const oldDir = manifest.stack.dir;
+	// Destinations come from the compose file in place now — never from the
+	// backup's manifest, which whoever writes to the repository controls.
+	const binds = new Set();
+	for (const svc of Object.values(cfg.services || {})) {
+		for (const v of svc.volumes || []) {
+			if (v.type === "bind" && v.source) binds.add(path.normalize(v.source));
+		}
+	}
+	const reserved = new Set(
+		[
+			"/",
+			"/bin",
+			"/boot",
+			"/data",
+			"/dev",
+			"/etc",
+			"/home",
+			"/lib",
+			"/lib64",
+			"/opt",
+			"/proc",
+			"/root",
+			"/run",
+			"/sbin",
+			"/srv",
+			"/sys",
+			"/tmp",
+			"/usr",
+			"/var",
+			orchestrator.getStacksDir(),
+		].map((p) => path.normalize(p)),
+	);
 
-	for (const m of manifest.mounts || []) {
+	for (const m of manifest.mounts) {
 		const part = byPart.get(m.key);
 		if (!part || !want(m.key)) continue;
+		if (!["volume", "bind"].includes(m.kind) || typeof m.source !== "string" || m.key !== `${m.kind}:${m.source}`) {
+			note(`Skipped ${String(m.key).slice(0, 80)}: not an entry CompHost wrote`);
+			continue;
+		}
 		let destination;
 		if (m.kind === "volume") {
-			const key = volumeKeyOf(manifest, m);
-			destination = cfg.volumes?.[key]?.name;
-			if (!destination) {
+			const vol = cfg.volumes?.[volumeKeyOf(manifest, m)];
+			if (!vol?.name || vol.external) {
 				note(`Volume ${m.source} isn't in the compose file any more; skipped`);
 				continue;
 			}
-		} else if (insideDir(oldDir, m.source)) {
-			destination = path.join(dir, path.relative(oldDir, m.source));
-			fs.mkdirSync(destination, { recursive: true });
+			if (mode === "asNew" && !vol.name.startsWith(`${cfg.name}_`)) {
+				note(`Volume ${vol.name} has a fixed name the original stack shares; skipped`);
+				continue;
+			}
+			destination = vol.name;
 		} else {
-			destination = m.source;
+			let source;
+			try {
+				source = checkSnapshotPath(m.source);
+			} catch {
+				note("Skipped a folder with an invalid path");
+				continue;
+			}
+			destination = oldDir && insideDir(oldDir, source) ? path.join(dir, path.relative(oldDir, source)) : source;
+			if (!binds.has(path.normalize(destination))) {
+				note(`Folder ${destination} isn't mounted by the compose file; skipped`);
+				continue;
+			}
+			if (reserved.has(path.normalize(destination))) {
+				note(`Folder ${destination} is a system folder; skipped`);
+				continue;
+			}
+			if (insideDir(dir, destination)) {
+				fs.mkdirSync(destination, { recursive: true });
+			} else if (mode === "asNew" && (await hostDirHasData(destination))) {
+				note(`Folder ${destination} is shared with the original stack and has data; left as it is`);
+				continue;
+			}
 		}
 		note(`Restoring ${m.kind === "volume" ? "volume" : "folder"} ${destination}`);
-		await pipeInto(target, part.id, part.paths[0], untarCommand(destination));
+		await pipeInto(target, part.id, checkSnapshotPath(part.paths?.[0]), untarCommand(destination));
 	}
 
 	for (const s of manifest.services || []) {
@@ -292,7 +393,7 @@ const restoreData = async ({ target, manifest, byPart, dir, cfg, only, note }) =
 		if (!cid) throw new errs.ValidationError(`${s.name} didn't start`);
 		await waitReady(cid, s.engine, note);
 		note(`Loading ${s.name}'s database`);
-		await pipeInto(target, part.id, part.paths?.[0] || `/db-${s.name}.sql`, [
+		await pipeInto(target, part.id, checkSnapshotPath(part.paths?.[0]), [
 			"docker",
 			"exec",
 			"-i",
@@ -326,6 +427,11 @@ const clashesFor = async (cfg, dir, originalProject) => {
 	}
 	for (const [key, v] of Object.entries(cfg.volumes || {})) {
 		if (v.external) problems.push(`volume ${key} is external (${v.name})`);
+		// A fixed `name:` is the same volume for both stacks: restoring would
+		// overwrite the original's data.
+		else if (v.name && !v.name.startsWith(`${cfg.name}_`)) {
+			problems.push(`volume ${key} has a fixed name (${v.name}) the original stack also uses`);
+		}
 	}
 	const published = Object.entries(cfg.services || {}).flatMap(([name, svc]) =>
 		(svc.ports || [])
@@ -336,6 +442,7 @@ const clashesFor = async (cfg, dir, originalProject) => {
 		const ps = await orchestrator.run(["ps", "--format", "{{.Ports}}"]);
 		const inUse = ps.stdout;
 		for (const p of published) {
+			if (!/^[0-9]+$/.test(p.port) || !["tcp", "udp"].includes(p.proto)) continue;
 			if (new RegExp(`:${p.port}->[0-9]+/${p.proto}`).test(inUse)) {
 				problems.push(`service ${p.name} publishes port ${p.port}, which is in use`);
 			}
@@ -442,7 +549,7 @@ const internalRestore = {
 			onProgress?.(m);
 		};
 		const only = parts?.length ? new Set(parts) : null;
-		const { manifest, byPart } = await loadRun(target, stack.name, runTime);
+		const { manifest, byPart } = await loadRun(target, stack.name, runTime, { ownOnly: true });
 
 		note("Taking a safety backup of the stack as it is now");
 		await internalSnapshot.runBackup(stack, target, { onProgress: (m) => note(`  ${m}`) });
@@ -453,13 +560,17 @@ const internalRestore = {
 		try {
 			note("Stopping the stack");
 			await mustCompose(dir, "Stopping the stack", "down");
+			let oldDir = null;
 			if (!only || only.has("stack")) {
 				note("Restoring the stack's files");
-				await restoreStackDir(target, manifest, byPart, dir, { replace: true });
+				oldDir = await restoreStackDir(target, manifest, byPart, dir, { replace: true });
+			} else if (byPart.has("stack")) {
+				oldDir = stackPartOf(byPart).oldDir;
 			}
 			const cfg = await orchestrator.composeConfig(dir);
+			if (!cfg) throw new errs.ValidationError("The compose file can't be read");
 			await mustCompose(dir, "Creating the stack's containers", "create");
-			await restoreData({ target, manifest, byPart, dir, cfg, only, note });
+			await restoreData({ target, manifest, byPart, dir, cfg, only, note, mode: "inPlace", oldDir });
 			note("Starting the stack");
 			await mustCompose(dir, "Starting the stack", "up", "-d");
 			await internalStack.reattachExposures(stack).catch(() => null);
@@ -513,34 +624,41 @@ const internalRestore = {
 		const { manifest, byPart } = await loadRun(target, sourceStack, runTime);
 
 		note(`Restoring the stack's files into ${dir}`);
-		await restoreStackDir(target, manifest, byPart, dir);
 		let stack;
 		try {
+			const oldDir = await restoreStackDir(target, manifest, byPart, dir);
 			const cfg = await orchestrator.composeConfig(dir);
 			if (!cfg) throw new errs.ValidationError("The restored compose file can't be read");
 			const clashes = await clashesFor(cfg, dir, manifest.stack.project);
 			if (clashes.length) throw new errs.ValidationError(`Can't run next to the original: ${clashes.join("; ")}`);
+			// The compose file actually restored — not the name the manifest gives.
+			const composeFile = orchestrator.findComposeFile(dir);
+			if (!composeFile) throw new errs.ValidationError("The backup has no compose file");
+			const composeName = path.basename(composeFile);
+			const ignored = Array.isArray(manifest.stack.ignore_services)
+				? manifest.stack.ignore_services.filter((x) => typeof x === "string")
+				: [];
 
 			stack = await stackModel.query().insertAndFetch({
 				name,
-				compose_file_name: manifest.stack.compose_file_name,
+				compose_file_name: composeName,
 				compose_hash: internalStack.composeFileHash({
 					name,
 					compose_dir: "",
-					compose_file_name: manifest.stack.compose_file_name,
+					compose_file_name: composeName,
 				}),
 				status: 0,
 				owner_user_id: ownerUserId || access.token.getUserId(1),
 				meta: {
 					...(meta || {}),
 					restored_from: { stack: sourceStack, run: runTime, target: target.name },
-					ignore_services: manifest.stack.ignore_services || [],
+					ignore_services: ignored,
 				},
 			});
 			const record = await recordRun(stack.id, target.id, runTime, "restore");
 			try {
 				await mustCompose(dir, "Creating the stack's containers", "create");
-				await restoreData({ target, manifest, byPart, dir, cfg, note });
+				await restoreData({ target, manifest, byPart, dir, cfg, note, mode: "asNew", oldDir });
 				note("Starting the stack");
 				await mustCompose(dir, "Starting the stack", "up", "-d");
 				await finishRun(record, "ok", log);
@@ -598,7 +716,7 @@ const internalRestore = {
 		const record = await recordRun(stack.id, target.id, runTime, "test-restore");
 		const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "comphost-test-restore-"));
 		try {
-			const { manifest, byPart } = await loadRun(target, stack.name, runTime);
+			const { manifest, byPart } = await loadRun(target, stack.name, runTime, { ownOnly: true });
 			const dir = path.join(scratch, "stack");
 			await restoreStackDir(target, manifest, byPart, dir);
 			const cfg = await orchestrator.composeConfig(dir);

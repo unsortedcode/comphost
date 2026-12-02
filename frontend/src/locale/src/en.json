@@ -896,6 +896,9 @@
 	"move.warmup": {
 		"defaultMessage": "Copy once while it keeps running, so it's only stopped for the changes since (recommended)"
 	},
+	"nginx-config.admin-only": {
+		"defaultMessage": "Only an admin can change custom nginx configuration: it can reach the whole server."
+	},
 	"nginx-config.label": {
 		"defaultMessage": "Custom Nginx configuration"
 	},
@@ -1500,7 +1503,7 @@
 		"defaultMessage": "Create a pairing code"
 	},
 	"settings.peers.make-code-help": {
-		"defaultMessage": "Paste the code on the other instance. It will reach this one at {url} — open this page at the address the other instance should use."
+		"defaultMessage": "Paste the code on the other server. It will reach this one at {url} — open this page at the https:// address the other server should use (not localhost or plain http)."
 	},
 	"settings.peers.none": {
 		"defaultMessage": "Not paired with any other instance yet."
@@ -1530,7 +1533,7 @@
 		"defaultMessage": "Unpair from {name}? Both sides forget the pairing; nothing that was copied is removed."
 	},
 	"settings.peers.untrusted": {
-		"defaultMessage": "Its certificate isn't publicly trusted (self-signed) or it's on plain http: trust the one it presents now and pin it"
+		"defaultMessage": "Its certificate isn't publicly trusted (self-signed): trust the one it presents now and pin it. Both servers must be on https."
 	},
 	"settings.peers.use-code": {
 		"defaultMessage": "Pair using a code from another instance"
@@ -1557,7 +1560,7 @@
 		"defaultMessage": "This admin panel is secured with HTTPS."
 	},
 	"settings.secure-admin.firewall-hint": {
-		"defaultMessage": "Once HTTPS works, you can firewall port 81 to localhost — access the panel via your domain on 443."
+		"defaultMessage": "Once HTTPS works, keep port 81 to this server: set COMPHOST_ADMIN_PORT=127.0.0.1:81 in .env and run docker compose up -d (a ufw rule doesn't apply to ports Docker publishes). Then use your domain on 443."
 	},
 	"settings.secure-admin.help": {
 		"defaultMessage": "Request a Let's Encrypt certificate for a domain and serve this admin panel over HTTPS. The domain must already point at this server and port 80 must be reachable."

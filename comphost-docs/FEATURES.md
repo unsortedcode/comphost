@@ -164,6 +164,23 @@ unchanged and aren't repeated here — this is what the fork adds or fixes.
 
 ---
 
+## Hardening notes
+
+- **Custom nginx configuration** ("Advanced" on hosts and locations) can only be
+  set or changed by an admin — it can reach the whole server. Other users can
+  still edit a host an admin configured, leaving that part as it is. Host
+  fields that end up in nginx config (domains, forward hosts, paths) are checked
+  for nginx syntax whoever saves them.
+- **New users** start view-only, without console or publishing rights; an admin
+  grants more.
+- **Sessions:** the API doesn't allow credentialed cross-origin requests, a
+  browser session never receives its token, and no token lives longer than a
+  week.
+- **Restores** only write to volumes and folders the compose file in place
+  mounts, find the stack folder by its own snapshot path, and never replace a
+  stack in place with a run another server made. A restore as a new stack is
+  refused while a volume has a fixed `name:` the original also uses.
+
 ## Backups
 
 - **Per-stack snapshots on restic** — each stack you opt in is backed up as a
@@ -215,11 +232,13 @@ unchanged and aren't repeated here — this is what the fork adds or fixes.
 ## Paired instances
 
 - **Pairing** (Settings → Paired instances) — one instance makes a pairing code
-  (valid ten minutes, once), the other pastes it. Each side then holds a key for
-  calling the other, stored hashed where it's checked. The other side's
-  certificate must be publicly trusted, unless you confirm it isn't — then the
-  one it presents while pairing is pinned and every later call must present it.
-  Unpairing on either side removes the pairing on both.
+  (valid ten minutes, once), the other pastes it. Both servers must be reached
+  on their `https://` admin address (not plain http, not localhost). Each side
+  then holds a key for calling the other, stored hashed where it's checked.
+  Certificates must be publicly trusted, unless you confirm they aren't — then
+  each side pins the certificate the other presents while pairing, and every
+  later call must present it. Unpairing on either side removes the pairing on
+  both. Pairings made over plain http before 0.20 stop working until re-paired.
 - **Copy settings** — in either direction: Cloudflare, registry logins, backup
   targets (with their repository passwords, so backups made by one instance can
   be restored on the other), the mail relay (settings, servers, routes), access

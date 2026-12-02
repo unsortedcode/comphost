@@ -60,13 +60,25 @@ const stackPathOf = (row) =>
 	// everything else lives at <stacksDir>/<name>.
 	row.compose_dir ? row.compose_dir : orchestrator.getStackPath(row.name);
 
+/** A compose file name is a plain .yml/.yaml file name inside the stack folder. */
+export const COMPOSE_FILE_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}\.ya?ml$/;
+
+/** The stack's compose file path; refuses anything but a plain file name. */
+const composeFileOf = (row) => {
+	const name = String(row.compose_file_name || "");
+	if (!COMPOSE_FILE_NAME.test(name)) {
+		throw new errs.ValidationError("The compose file name must be a plain .yml or .yaml file name");
+	}
+	return path.join(stackPathOf(row), name);
+};
+
 /**
  * Read the compose file content from disk for a stack row.
  * @param   {Object} row
  * @returns {string}
  */
 const readComposeContent = (row) => {
-	const file = path.join(stackPathOf(row), row.compose_file_name);
+	const file = composeFileOf(row);
 	if (fs.existsSync(file)) {
 		return fs.readFileSync(file, "utf8");
 	}
@@ -172,7 +184,7 @@ const composeHashOf = (content) => createHash("sha256").update(content).digest("
 const writeComposeContent = (row, content) => {
 	const dir = stackPathOf(row);
 	fs.mkdirSync(dir, { recursive: true });
-	fs.writeFileSync(path.join(dir, row.compose_file_name), content, "utf8");
+	fs.writeFileSync(composeFileOf(row), content, "utf8");
 };
 
 /**
@@ -256,8 +268,13 @@ const liveStatusMap = async () => {
  * @returns {{code: number, text: string}|null}
  */
 const liveStatusOf = (row, statuses) => {
-	const file = path.normalize(path.join(stackPathOf(row), row.compose_file_name));
-	return statuses[file] ?? statuses[row.name] ?? null;
+	let file = null;
+	try {
+		file = path.normalize(composeFileOf(row));
+	} catch {
+		file = null;
+	}
+	return (file && statuses[file]) ?? statuses[row.name] ?? null;
 };
 
 /**
@@ -996,7 +1013,7 @@ const internalStack = {
 	 * @returns {string|null}
 	 */
 	composeFileHash: (row) => {
-		const file = path.join(stackPathOf(row), row.compose_file_name);
+		const file = composeFileOf(row);
 		return fs.existsSync(file) ? composeHashOf(fs.readFileSync(file, "utf8")) : null;
 	},
 

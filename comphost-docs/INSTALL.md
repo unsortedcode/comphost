@@ -133,7 +133,9 @@ Once a domain points at the server and port 80 is reachable:
    This requests an LE cert (HTTP-01) and creates a proxy host forwarding the
    domain to `127.0.0.1:81` with SSL forced.
 2. Verify `https://your-domain` serves the admin UI.
-3. Firewall port **81** to localhost (e.g. `ufw deny 81`) — administer via 443.
+3. Keep port **81** to the server itself: `COMPHOST_ADMIN_PORT=127.0.0.1:81` in
+   `.env` (the default), then `docker compose up -d`. A firewall rule such as
+   `ufw deny 81` does **not** do this — Docker publishes ports past ufw.
 
 The same works for wildcard/DNS-01 certs: create the certificate via
 **Certificates** (86 DNS providers supported, incl. Cloudflare) and pick it in the

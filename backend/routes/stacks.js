@@ -113,7 +113,7 @@ router
 					properties: {
 						name: { type: "string", minLength: 1, pattern: "^[a-z0-9_-]+$" },
 						compose_content: { type: "string", minLength: 1 },
-						compose_file_name: { type: "string", minLength: 1 },
+						compose_file_name: { type: "string", pattern: "^[A-Za-z0-9][A-Za-z0-9._-]{0,99}\\.ya?ml$" },
 						// Written before the compose file is checked, so a stack can
 						// arrive complete with its settings.
 						env_content: { type: "string" },
@@ -377,7 +377,7 @@ router
 					additionalProperties: false,
 					properties: {
 						compose_content: { type: "string" },
-						compose_file_name: { type: "string", minLength: 1 },
+						compose_file_name: { type: "string", pattern: "^[A-Za-z0-9][A-Za-z0-9._-]{0,99}\\.ya?ml$" },
 					},
 				},
 				req.body,

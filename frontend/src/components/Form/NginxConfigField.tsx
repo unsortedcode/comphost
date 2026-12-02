@@ -1,6 +1,8 @@
 import CodeEditor from "@uiw/react-textarea-code-editor";
 import { Field } from "formik";
+import { useUser } from "src/hooks";
 import { intl, T } from "src/locale";
+import { isAdmin } from "src/modules/Permissions";
 
 interface Props {
 	id?: string;
@@ -12,6 +14,9 @@ export function NginxConfigField({
 	label = "nginx-config.label",
 	id = "advancedConfig",
 }: Props) {
+	// Custom nginx config reaches the whole server: only admins may change it.
+	const { data: me } = useUser("me");
+	const admin = isAdmin(me?.roles);
 	return (
 		<Field name={name}>
 			{({ field }: any) => (
@@ -33,7 +38,13 @@ export function NginxConfigField({
 							backgroundColor: "var(--tblr-bg-surface-dark)",
 						}}
 						{...field}
+						disabled={!admin}
 					/>
+					{!admin && (
+						<small className="form-hint">
+							<T id="nginx-config.admin-only" />
+						</small>
+					)}
 				</div>
 			)}
 		</Field>

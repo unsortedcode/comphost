@@ -51,16 +51,21 @@ const internalUser = {
 		// Create permissions row as well
 		const isAdmin = data.roles.indexOf("admin") !== -1;
 
+		// New non-admins start view-only: an admin grants "manage" where it's meant.
+		const level = isAdmin ? "manage" : "view";
 		await userPermissionModel.query().insert({
 			user_id: user.id,
 			visibility: isAdmin ? "all" : "user",
-			proxy_hosts: "manage",
-			redirection_hosts: "manage",
-			dead_hosts: "manage",
-			streams: "manage",
-			access_lists: "manage",
-			certificates: "manage",
-			stacks: "manage",
+			proxy_hosts: level,
+			redirection_hosts: level,
+			dead_hosts: level,
+			streams: level,
+			access_lists: level,
+			certificates: level,
+			stacks: level,
+			// Console and publishing are granted explicitly, like "manage".
+			stack_console: isAdmin,
+			stack_expose: isAdmin,
 		});
 
 		user = await internalUser.get(access, { id: user.id, expand: ["permissions"] });

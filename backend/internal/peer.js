@@ -43,6 +43,11 @@ const localStamp = (d) => {
 	return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
 };
 
+/**
+ * A paired server's address: https only (the pairing key travels with every
+ * call), and never a loopback name — that would be "this machine" to whichever
+ * server uses it.
+ */
 const normaliseUrl = (url) => {
 	let u;
 	try {
@@ -50,7 +55,23 @@ const normaliseUrl = (url) => {
 	} catch {
 		throw new errs.ValidationError("That isn't a valid address");
 	}
-	if (u.protocol !== "https:" && u.protocol !== "http:") throw new errs.ValidationError("Use an https:// address");
+	if (u.protocol !== "https:") {
+		throw new errs.ValidationError(
+			`Pairing needs both servers on https:// (${u.host || "that address"} isn't): secure the admin panel first`,
+		);
+	}
+	const host = u.hostname.replace(/^\[|\]$/g, "").toLowerCase();
+	if (
+		host === "localhost" ||
+		host.endsWith(".localhost") ||
+		/^127\./.test(host) ||
+		host === "::1" ||
+		host === "0.0.0.0"
+	) {
+		throw new errs.ValidationError(
+			"Open this page at the address the other server should use (its https:// admin domain), not localhost",
+		);
+	}
 	return `${u.protocol}//${u.host}`;
 };
 
@@ -83,7 +104,7 @@ const pinnedConnection = (pin, seen) => (opts, done) => {
 	};
 	const socket = tls.connect({
 		host: opts.host,
-		port: opts.port,
+		port: Number(opts.port) || 443,
 		servername: net.isIP(opts.host) ? undefined : opts.host,
 		rejectUnauthorized: false,
 	});
@@ -130,7 +151,9 @@ const rawRequest = (url, method, path, o = {}) =>
 					...(o.auth ? { Authorization: o.auth } : {}),
 				},
 				timeout: o.timeoutMs || TIMEOUT_MS,
-				...(isHttps ? { rejectUnauthorized: !lax } : {}),
+				// defaultPort: without it, a custom connection to an https URL with no
+				// port would be made to port 80.
+				...(isHttps ? { rejectUnauthorized: !lax, defaultPort: 443 } : {}),
 				// A certificate that isn't publicly trusted: do the TLS handshake
 				// ourselves and check the fingerprint before a byte of the request
 				// (whose Authorization header is a secret) is written.
@@ -238,11 +261,6 @@ const internalPeer = {
 		if (await peerModel.query().where("url", remoteUrl).andWhere("status", "paired").first()) {
 			throw new errs.ValidationError(`Already paired with ${remoteUrl}`);
 		}
-		if (remoteUrl.startsWith("http:") && !untrustedCert) {
-			throw new errs.ValidationError(
-				"That instance isn't on https; confirm the insecure connection to pair anyway",
-			);
-		}
 		const selfName = (name && String(name).trim()) || (await internalPeer.selfName()) || new URL(selfUrl).hostname;
 
 		const keyForThem = newKey();
@@ -263,6 +281,9 @@ const internalPeer = {
 					url: selfUrl,
 					peer_id: row.id,
 					key: keyForThem,
+					// May the other side pin this server's certificate if it isn't
+					// publicly trusted? Only when this admin accepted that for theirs.
+					untrusted_cert: !!untrustedCert,
 				},
 				trustAny: !!untrustedCert,
 			});
@@ -290,7 +311,7 @@ const internalPeer = {
 	},
 
 	/** The other side of pair(): check the invite, store the caller, answer with our key. */
-	acceptPair: async ({ invite, secret, name, url, peer_id, key }) => {
+	acceptPair: async ({ invite, secret, name, url, peer_id, key, untrusted_cert }) => {
 		const row = await peerInviteModel.query().findById(Number(invite) || 0);
 		const valid =
 			row &&
@@ -298,8 +319,29 @@ const internalPeer = {
 			new Date(row.expires_on.replace(" ", "T")) > new Date() &&
 			sameHash(sha256(secret), row.secret_hash);
 		if (!valid) throw new errs.AuthError("The pairing code is wrong, used or expired");
-		await peerInviteModel.query().patchAndFetchById(row.id, { used: 1 });
+		// Used exactly once, even when two requests race with the same code.
+		const claimed = await peerInviteModel.query().patch({ used: 1 }).where("id", row.id).andWhere("used", 0);
+		if (!claimed) throw new errs.AuthError("The pairing code is wrong, used or expired");
 		const remoteUrl = normaliseUrl(url);
+		// Calls go both ways, so check this side can reach the caller over https
+		// now — and pin its certificate if it isn't publicly trusted and the
+		// caller's admin accepted that.
+		let fingerprint = "";
+		try {
+			await rawRequest(remoteUrl, "GET", "/api/", { timeoutMs: 15 * 1000 });
+		} catch (err) {
+			if (!untrusted_cert) {
+				throw new errs.ValidationError(
+					`This server can't reach ${remoteUrl} over trusted https (${err.message}); if its certificate isn't publicly trusted, tick that when pairing`,
+				);
+			}
+			const probe = await rawRequest(remoteUrl, "GET", "/api/", { trustAny: true, timeoutMs: 15 * 1000 }).catch(
+				(e) => {
+					throw new errs.ValidationError(`This server can't reach ${remoteUrl}: ${e.message}`);
+				},
+			);
+			fingerprint = probe.fingerprint;
+		}
 		const keyForThem = newKey();
 		const peer = await peerModel.query().insertAndFetch({
 			name: String(name || new URL(remoteUrl).hostname).slice(0, 100),
@@ -307,6 +349,7 @@ const internalPeer = {
 			remote_id: Number(peer_id) || 0,
 			our_key_hash: sha256(keyForThem),
 			their_key: String(key || ""),
+			cert_fingerprint: fingerprint,
 			status: "paired",
 			last_seen: now(),
 			created_by: row.created_by,
@@ -347,6 +390,9 @@ const internalPeer = {
 		const key = pair.slice(i + 1);
 		const peer = id ? await peerModel.query().findById(id) : null;
 		if (!peer || peer.status !== "paired" || !sameHash(sha256(key), peer.our_key_hash)) return null;
+		// Pairings from before https was required: the key may have crossed the
+		// network in the clear. Refused until they're re-paired.
+		if (peer.url.startsWith("http:") || String(peer.meta?.self_url || "").startsWith("http:")) return null;
 		// last_seen is a coarse "is it alive" — don't write on every request.
 		const seen = peer.last_seen ? new Date(peer.last_seen.replace(" ", "T")).getTime() : 0;
 		if (Date.now() - seen > 60 * 1000) await peerModel.query().patch({ last_seen: now() }).where("id", peer.id);
@@ -354,14 +400,20 @@ const internalPeer = {
 	},
 
 	/** Call a paired instance. Throws on transport errors; returns status + JSON. */
-	call: async (peer, method, path, body, opts = {}) =>
+	call: async (peer, method, path, body, opts = {}) => {
+		if (!String(peer.url).startsWith("https:")) {
+			throw new errs.ValidationError(`${peer.name} was paired over plain http: unpair and pair again over https`);
+		}
+		return internalPeer.rawCall(peer, method, path, body, opts);
+	},
+
+	rawCall: (peer, method, path, body, opts = {}) =>
 		rawRequest(peer.url, method, path, {
 			body,
 			auth: `Peer ${peer.remote_id}:${peer.their_key}`,
 			pin: peer.cert_fingerprint || undefined,
-			trustAny: peer.url.startsWith("http:"),
 			...opts,
-		}),
+		}).then((res) => res),
 
 	/** Call and require a 200, with the peer's error message otherwise. */
 	callOk: async (peer, method, path, body, what, opts) => {

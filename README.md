@@ -90,7 +90,11 @@ Or without a checkout — copy `docker-compose.yml` and `.env.example` onto the
 host, edit the `.env`, and `docker compose up -d`. The image is pulled; nothing
 is built.
 
-Then open `http://<host>:81` and create the first admin account.
+The admin UI listens on port 81 of the server itself (`127.0.0.1:81`), not on
+the internet. Reach it through an SSH tunnel — `ssh -L 81:127.0.0.1:81
+you@server`, then open `http://localhost:81` — and sign in with the email and
+password from `.env`; change the password right away. Once a domain points at
+the server, **Settings → Secure admin panel** serves it on HTTPS.
 
 There is also a guided installer for Ubuntu that installs Docker, prompts for the
 admin account, domain and stacks directory, and waits for readiness — see

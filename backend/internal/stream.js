@@ -1,6 +1,7 @@
 import _ from "lodash";
 import errs from "../lib/error.js";
 import { castJsonIfNeed } from "../lib/helpers.js";
+import { checkHostInput } from "../lib/nginx-input.js";
 import utils from "../lib/utils.js";
 import streamModel from "../models/stream.js";
 import internalAuditLog from "./audit-log.js";
@@ -19,7 +20,8 @@ const internalStream = {
 	 * @param   {Object}  data
 	 * @returns {Promise}
 	 */
-	create: (access, data) => {
+	create: async (access, data) => {
+		await checkHostInput(access, "stream", data);
 		const create_certificate = data.certificate_id === "new";
 
 		if (create_certificate) {
@@ -94,7 +96,8 @@ const internalStream = {
 	 * @param  {Number}  data.id
 	 * @return {Promise}
 	 */
-	update: (access, data) => {
+	update: async (access, data) => {
+		await checkHostInput(access, "stream", data);
 		let thisData = data;
 		const create_certificate = thisData.certificate_id === "new";
 

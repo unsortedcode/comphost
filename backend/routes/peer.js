@@ -39,6 +39,7 @@ router.post(
 					url: { type: "string", minLength: 1 },
 					peer_id: { type: "integer", minimum: 1 },
 					key: { type: "string", minLength: 32 },
+					untrusted_cert: { type: "boolean" },
 				},
 			},
 			req.body,

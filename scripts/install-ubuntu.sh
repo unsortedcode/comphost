@@ -119,18 +119,39 @@ if [ "$WRITE_ENV" -eq 1 ]; then
 	echo ""
 	info "Initial setup — these seed the first admin account (only used on first boot):"
 
+	# A real email address for the first admin, not a placeholder.
+	valid_email() {
+		printf '%s' "$1" | grep -Eq '^[^@[:space:]]+@[^@[:space:]]+[.][A-Za-z]{2,}$' || return 1
+		case "$1" in *@example.com | *@example.org | *@example.net) return 1 ;; esac
+		return 0
+	}
+	# Long enough, and not one of the passwords people try first.
+	strong_password() {
+		[ "${#1}" -ge 10 ] || return 1
+		case "$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]')" in
+			changeme* | password* | admin* | comphost* | 1234567890* | qwerty*) return 1 ;;
+		esac
+		return 0
+	}
+
 	ADMIN_EMAIL="${COMPHOST_ADMIN_EMAIL:-}"
-	while :; do
-		[ -n "$ADMIN_EMAIL" ] && case "$ADMIN_EMAIL" in *@*.*) break ;; esac
+	while ! valid_email "$ADMIN_EMAIL"; do
+		[ -r /dev/tty ] || die "Set COMPHOST_ADMIN_EMAIL to your email address for an unattended install."
+		[ -n "$ADMIN_EMAIL" ] && warn "  Enter your own email address (not a placeholder like admin@example.com)."
 		ADMIN_EMAIL=$(ask "  Admin email: " "")
-		case "$ADMIN_EMAIL" in *@*.*) break ;; *) warn "  Please enter a valid email address." ;; esac
 	done
 
 	ADMIN_PASS="${COMPHOST_ADMIN_PASSWORD:-}"
+	if [ -n "$ADMIN_PASS" ] && ! strong_password "$ADMIN_PASS"; then
+		[ -r /dev/tty ] || die "COMPHOST_ADMIN_PASSWORD must be at least 10 characters and not a default like 'changeme'."
+		warn "  The preset password is too weak; enter another."
+		ADMIN_PASS=""
+	fi
 	while [ -z "$ADMIN_PASS" ]; do
-		p1=$(ask_secret "  Admin password (min 8 chars): ")
-		if [ "${#p1}" -lt 8 ]; then warn "  Too short."; continue; fi
-		case "$p1" in *'$'*|*'"'*) warn "  Avoid \$ and \" in the initial password (compose env quirks) — you can change it after login."; continue ;; esac
+		[ -r /dev/tty ] || die "Set COMPHOST_ADMIN_PASSWORD (at least 10 characters) for an unattended install."
+		p1=$(ask_secret "  Admin password (at least 10 characters): ")
+		if ! strong_password "$p1"; then warn "  At least 10 characters, and not a default like 'changeme'."; continue; fi
+		case "$p1" in *'$'*|*'"'*|*' #'*) warn "  Avoid \$, \" and ' #' in the initial password (.env quirks) — you can change it after login."; continue ;; esac
 		p2=$(ask_secret "  Confirm password: ")
 		[ "$p1" = "$p2" ] && ADMIN_PASS="$p1" || warn "  Passwords do not match, try again."
 	done

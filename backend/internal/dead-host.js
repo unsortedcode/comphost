@@ -1,6 +1,7 @@
 import _ from "lodash";
 import errs from "../lib/error.js";
 import { castJsonIfNeed } from "../lib/helpers.js";
+import { checkHostInput } from "../lib/nginx-input.js";
 import utils from "../lib/utils.js";
 import deadHostModel from "../models/dead_host.js";
 import internalAuditLog from "./audit-log.js";
@@ -20,6 +21,7 @@ const internalDeadHost = {
 	 * @returns {Promise}
 	 */
 	create: async (access, data) => {
+		await checkHostInput(access, "dead", data);
 		const createCertificate = data.certificate_id === "new";
 
 		if (createCertificate) {
@@ -104,6 +106,7 @@ const internalDeadHost = {
 	 * @return {Promise}
 	 */
 	update: async (access, data) => {
+		await checkHostInput(access, "dead", data);
 		const createCertificate = data.certificate_id === "new";
 		if (createCertificate) {
 			delete data.certificate_id;

@@ -167,6 +167,32 @@ const commonBackupArgs = ({ tags = [], time, host }) => [
 	...tags.flatMap((t) => ["--tag", tagSafe(t)]),
 ];
 
+const SNAPSHOT_ID = /^[0-9a-f]{8,64}$/;
+
+/** Snapshot ids come from restic listings; anything else is refused. */
+const checkSnapshotId = (id) => {
+	if (!SNAPSHOT_ID.test(String(id || ""))) throw new errs.ValidationError("Invalid snapshot id");
+	return String(id);
+};
+
+/**
+ * A path read from a snapshot's metadata (which whoever writes to the repository
+ * controls): absolute, normalised, no "..", no control characters.
+ */
+export const checkSnapshotPath = (value) => {
+	const p = String(value || "");
+	if (
+		!p.startsWith("/") ||
+		p.length > 1024 ||
+		[...p].some((c) => c.charCodeAt(0) < 32) ||
+		path.posix.normalize(p) !== p ||
+		p.split("/").includes("..")
+	) {
+		throw new errs.ValidationError(`The backup names an invalid path: ${JSON.stringify(p).slice(0, 80)}`);
+	}
+	return p;
+};
+
 /** The summary message of a `backup --json` run. */
 const summaryOf = (stdout) => jsonLines(stdout).find((m) => m.message_type === "summary") || null;
 
@@ -276,7 +302,7 @@ const restic = {
 	 * Apply retention to every part of one stack. Parts of the same run share a
 	 * timestamp, so grouping by tags keeps the same runs for each part.
 	 */
-	forget: async (target, tags, keep) => {
+	forget: async (target, tags, keep, hosts = []) => {
 		const k = [];
 		for (const [flag, n] of [
 			["--keep-last", keep.keep_last],
@@ -290,8 +316,11 @@ const restic = {
 		const res = await run(target, [
 			"forget",
 			"--json",
+			// Per host: another server's runs in a shared repository have their own
+			// retention, and only this server's hosts are touched at all.
 			"--group-by",
-			"tags",
+			"host,tags",
+			...hosts.flatMap((h) => ["--host", h]),
 			"--tag",
 			tags.map(tagSafe).join(","),
 			...k,
@@ -329,13 +358,17 @@ const restic = {
 	 * @param   {Function} onStdout   receives chunks
 	 */
 	dump: async (target, snapshotId, filePath, onStdout) => {
-		const res = await run(target, ["dump", snapshotId, filePath], { onStdout });
+		const res = await run(target, ["dump", "--", checkSnapshotId(snapshotId), checkSnapshotPath(filePath)], {
+			onStdout,
+		});
 		if (res.exitCode !== 0) throw errorOf(res, `Reading ${filePath} from the backup failed`);
 	},
 
 	/** Stream a file out of a snapshot into a writable (ended when done). */
 	dumpTo: async (target, snapshotId, filePath, writable) => {
-		const res = await run(target, ["dump", snapshotId, filePath], { stdoutTo: writable });
+		const res = await run(target, ["dump", "--", checkSnapshotId(snapshotId), checkSnapshotPath(filePath)], {
+			stdoutTo: writable,
+		});
 		if (res.exitCode !== 0) throw errorOf(res, `Reading ${filePath} from the backup failed`);
 	},
 
@@ -343,10 +376,11 @@ const restic = {
 	restore: async (target, snapshotId, targetDir, include) => {
 		const res = await run(target, [
 			"restore",
-			snapshotId,
 			"--target",
 			targetDir,
 			...(include ? ["--include", include] : []),
+			"--",
+			checkSnapshotId(snapshotId),
 		]);
 		if (res.exitCode !== 0) throw errorOf(res, "Restoring from the backup failed");
 	},

@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import errs from "../lib/error.js";
+import { checkRedirectTarget } from "../lib/nginx-input.js";
 import settingModel from "../models/setting.js";
 import internalNginx from "./nginx.js";
 import internalSyncGuard from "./sync-guard.js";
@@ -13,6 +14,7 @@ const internalSetting = {
 	 */
 	update: async (access, data) => {
 		if (data.id === "default-site") await internalSyncGuard.assertNotManaged("default-site", 0, "default-site");
+		if (data.id === "default-site" && data.value === "redirect") checkRedirectTarget(data.meta?.redirect);
 		return access
 			.can("settings:update", data.id)
 			.then((/*access_data*/) => {

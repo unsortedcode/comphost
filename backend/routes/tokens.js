@@ -34,6 +34,12 @@ router
 			});
 			// Keep the browser session cookie in step with the refreshed token.
 			setSessionCookie(req, res, data);
+			// A cookie session never needs to see its token: returning it would
+			// hand a long-lived credential to any script that can make this request.
+			if (res.locals.authVia === "cookie") {
+				res.status(200).send({ expires: data.expires });
+				return;
+			}
 			res.status(200).send(data);
 		} catch (err) {
 			debug(logger, `${req.method.toUpperCase()} ${req.path}: ${err}`);
@@ -98,6 +104,16 @@ router.route("/").delete((req, res) => {
  * session cookie, then a tiny page records the session for the app (it keeps
  * the expiry in localStorage) and goes on to `to`.
  */
+/** Only a plain path on this site, e.g. "/stacks/12": no host, scheme or control characters. */
+const SAFE_PATH = /^\/(?:[A-Za-z0-9_.~-]+(?:\/[A-Za-z0-9_.~-]+)*\/?)?$/;
+
+/** For HTML attributes. */
+const escapeHtml = (value) =>
+	String(value).replace(
+		/[&<>"']/g,
+		(c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
+	);
+
 router.get("/ticket", async (req, res) => {
 	const fail = () => res.redirect(302, "/login");
 	try {
@@ -105,19 +121,27 @@ router.get("/ticket", async (req, res) => {
 		if (!user) return fail();
 		const data = await internalToken.getTokenFromUser(user);
 		setSessionCookie(req, res, data);
-		// Only a path on this site: "/x", never "//host" or "/\host".
-		const to = /^\/(?![/\\])/.test(String(req.query.to || "")) ? String(req.query.to) : "/";
-		const session = JSON.stringify(JSON.stringify({ expires: data.expires, depth: 1 }));
+		const to = SAFE_PATH.test(String(req.query.to || "")) ? String(req.query.to) : "/";
+		// No inline script (the admin CSP only allows scripts from this site): the
+		// values ride in attributes, read by /api/tokens/ticket.js.
 		res.setHeader("Cache-Control", "no-store");
 		res.status(200)
 			.type("html")
 			.send(
-				`<!doctype html><meta charset="utf-8"><title>Signing in…</title><script>localStorage.setItem("session", ${session});location.replace(${JSON.stringify(to)});</script>`,
+				`<!doctype html><html data-expires="${escapeHtml(data.expires)}" data-to="${escapeHtml(to)}"><meta charset="utf-8"><title>Signing in…</title><script src="/api/tokens/ticket.js"></script></html>`,
 			);
 	} catch (err) {
 		debug(logger, `GET /tokens/ticket: ${err}`);
 		fail();
 	}
+});
+
+/** The script for the ticket page: record the session for the app, then go on. */
+router.get("/ticket.js", (_, res) => {
+	res.setHeader("Cache-Control", "no-store");
+	res.type("application/javascript").send(
+		`(function(){var d=document.documentElement;try{localStorage.setItem("session",JSON.stringify({expires:d.getAttribute("data-expires"),depth:1}));}catch(e){}var to=d.getAttribute("data-to")||"/";if(to.charAt(0)!=="/"||to.charAt(1)==="/"){to="/";}location.replace(to);})();`,
+	);
 });
 
 export default router;

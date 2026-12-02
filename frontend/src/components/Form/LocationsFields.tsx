@@ -4,7 +4,9 @@ import cn from "classnames";
 import { useFormikContext } from "formik";
 import { useState } from "react";
 import type { ProxyLocation } from "src/api/backend";
+import { useUser } from "src/hooks";
 import { intl, T } from "src/locale";
+import { isAdmin } from "src/modules/Permissions";
 import styles from "./LocationsFields.module.css";
 
 interface Props {
@@ -12,6 +14,8 @@ interface Props {
 	name?: string;
 }
 export function LocationsFields({ initialValues, name = "locations" }: Props) {
+	const { data: me } = useUser("me");
+	const admin = isAdmin(me?.roles);
 	const [values, setValues] = useState<ProxyLocation[]>(initialValues || []);
 	const { setFieldValue } = useFormikContext();
 	const [advVisible, setAdvVisible] = useState<number[]>([]);
@@ -152,6 +156,7 @@ export function LocationsFields({ initialValues, name = "locations" }: Props) {
 									indentWidth={2}
 									value={item.advancedConfig}
 									onChange={(e) => handleChange(idx, "advancedConfig", e.target.value)}
+									disabled={!admin}
 									style={{
 										fontFamily:
 											"ui-monospace,SFMono-Regular,SF Mono,Consolas,Liberation Mono,Menlo,monospace",

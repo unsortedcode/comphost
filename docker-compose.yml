@@ -28,7 +28,8 @@ services:
     ports:
       - "80:80"
       - "443:443"
-      - "${COMPHOST_ADMIN_PORT:-81}:81"
+      # The admin UI: this server only, unless COMPHOST_ADMIN_PORT says otherwise.
+      - "${COMPHOST_ADMIN_PORT:-127.0.0.1:81}:81"
     environment:
       TZ: "${TZ:-UTC}"
       # First-run admin (only used if the database has no users yet):

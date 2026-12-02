@@ -17,7 +17,6 @@
 //   stop  stopped for the copy and started again
 //   skip  left out
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import { clearBusy, isBusy, markBusy } from "../lib/compose/busy.js";
 import orchestrator from "../lib/compose/orchestrator.js";
@@ -34,6 +33,7 @@ import streamModel from "../models/stream.js";
 import userModel from "../models/user.js";
 import pjson from "../package.json" with { type: "json" };
 import internalAuditLog from "./audit-log.js";
+import internalInstance from "./instance.js";
 import internalStack from "./stack.js";
 import internalStackAccess from "./stack-access.js";
 
@@ -318,6 +318,8 @@ const runBackup = async (stack, target, o = {}) => {
 	}
 	markBusy(stack.id);
 	const time = resticTime();
+	// Tagged with this server's stable identity, not the container's hostname.
+	const host = (await internalInstance.get()).host;
 	const run = await backupRunModel.query().insertAndFetch({
 		policy_id: o.policy?.id || 0,
 		stack_id: stack.id,
@@ -374,6 +376,7 @@ const runBackup = async (stack, target, o = {}) => {
 				{
 					tags: [...tags, `part:db:${s.name}`],
 					time,
+					host,
 				},
 			);
 			bytes += sum?.data_added || 0;
@@ -405,6 +408,7 @@ const runBackup = async (stack, target, o = {}) => {
 			const sum = await restic.backupCommand(target, tarCommand(m.source), filename, {
 				tags: [...tags, `part:${m.kind}:${m.source}`],
 				time,
+				host,
 			});
 			bytes += sum?.data_added || 0;
 			parts.push({
@@ -420,7 +424,12 @@ const runBackup = async (stack, target, o = {}) => {
 		// The stack directory; bind folders inside it travel as their own parts.
 		note("Copying the stack's files");
 		const excludes = plan.mounts.filter((m) => m.inside_stack).map((m) => m.source);
-		const stackSum = await restic.backupPath(target, plan.dir, { tags: [...tags, "part:stack"], time, excludes });
+		const stackSum = await restic.backupPath(target, plan.dir, {
+			tags: [...tags, "part:stack"],
+			time,
+			host,
+			excludes,
+		});
 		bytes += stackSum?.data_added || 0;
 		parts.push({ part: "stack", kind: "stack", path: plan.dir, snapshot: stackSum?.snapshot_id });
 
@@ -428,7 +437,7 @@ const runBackup = async (stack, target, o = {}) => {
 			format: 1,
 			comphost: pjson.version,
 			created: new Date().toISOString(),
-			host: os.hostname(),
+			host,
 			run_time: time,
 			stack: {
 				name: stack.name,
@@ -446,6 +455,7 @@ const runBackup = async (stack, target, o = {}) => {
 		await restic.backupText(target, JSON.stringify(manifest, null, 2), "manifest.json", {
 			tags: [...tags, "part:manifest"],
 			time,
+			host,
 		});
 		note("Saved");
 	} catch (err) {
@@ -476,7 +486,8 @@ const runBackup = async (stack, target, o = {}) => {
 
 	// Retention is best-effort: a failed forget doesn't fail a good backup.
 	try {
-		await restic.forget(target, tags, o.policy || DEFAULT_KEEP);
+		const me = await internalInstance.get();
+		await restic.forget(target, tags, o.policy || DEFAULT_KEEP, [me.host, ...me.legacyHosts]);
 	} catch (err) {
 		note(`Retention: ${err.message}`);
 	}
@@ -501,7 +512,7 @@ const groupRuns = (snapshots) => {
 		// restic reports the time with the server's offset; keep the wall-clock
 		// part, which is how every other CompHost timestamp is shown.
 		const key = s.time.slice(0, 19).replace("T", " ");
-		const r = runs.get(key) || { time: key, parts: [] };
+		const r = runs.get(key) || { time: key, host: s.hostname || null, parts: [] };
 		r.parts.push({
 			part,
 			id: s.id,

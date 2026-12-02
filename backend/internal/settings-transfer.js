@@ -66,15 +66,24 @@ const PERMISSION_FIELDS = [
  */
 const CATEGORIES = {
 	cloudflare: {
-		help: "Cloudflare API token and DNS defaults",
+		help: "Cloudflare API token and DNS defaults (each server keeps its own public IP)",
 		export: async () => {
 			const cfg = await internalComphostSetting.getRaw("cloudflare");
-			return cfg?.apiToken ? [{ key: "cloudflare", name: "Cloudflare", data: cfg }] : [];
+			return cfg?.apiToken ? [{ key: "cloudflare", name: "Cloudflare", data: cloudflarePortable(cfg) }] : [];
 		},
-		local: async () => internalComphostSetting.getRaw("cloudflare"),
-		compare: (item, local) => same(item.data, local),
+		local: async () => {
+			const cfg = await internalComphostSetting.getRaw("cloudflare");
+			return cfg ? cloudflarePortable(cfg) : null;
+		},
+		compare: (item, local) => same(cloudflarePortable(item.data), local),
 		apply: async (item) => {
-			await internalComphostSetting.setRaw("cloudflare", item.data);
+			// The public IP is where *this* server's records point: never taken
+			// from the other side, or every new record would point there.
+			const current = (await internalComphostSetting.getRaw("cloudflare")) || {};
+			await internalComphostSetting.setRaw("cloudflare", {
+				...cloudflarePortable(item.data),
+				publicIp: current.publicIp || "",
+			});
 		},
 	},
 
@@ -387,6 +396,11 @@ const CATEGORIES = {
 		},
 	},
 };
+
+/** The Cloudflare settings that make sense on another server: not the public IP. */
+function cloudflarePortable(cfg) {
+	return { apiToken: cfg?.apiToken || "", email: cfg?.email || "", proxied: !!cfg?.proxied };
+}
 
 /** Relay settings as the relay reads them (stored rows may predate a field). */
 function relaySettings(raw) {

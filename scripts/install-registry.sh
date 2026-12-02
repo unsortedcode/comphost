@@ -72,6 +72,22 @@ no_quote() {
 	case "$1" in *"'"*) warn "  Single quotes (') can't be used here."; return 1 ;; esac
 }
 
+# A real email address for the first admin: not a placeholder.
+valid_email() {
+	printf '%s' "$1" | grep -Eq '^[^@[:space:]]+@[^@[:space:]]+[.][A-Za-z]{2,}$' || return 1
+	case "$1" in *@example.com | *@example.org | *@example.net) return 1 ;; esac
+	return 0
+}
+
+# Long enough, and not one of the passwords people try first.
+strong_password() {
+	[ "${#1}" -ge 10 ] || return 1
+	case "$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]')" in
+		changeme* | password* | admin* | comphost* | 1234567890* | qwerty*) return 1 ;;
+	esac
+	return 0
+}
+
 # --- 1. Can this machine get Docker? --------------------------------------------
 
 [ -r /etc/os-release ] || die "Can't tell which Linux this is (no /etc/os-release)."
@@ -137,36 +153,34 @@ ask_settings() {
 	fi
 	while :; do
 		ADMIN_EMAIL=$(ask "Admin email" "$(current COMPHOST_ADMIN_EMAIL)")
-		case "$ADMIN_EMAIL" in *@*.*) no_quote "$ADMIN_EMAIL" && break ;; *) warn "  Enter an email address." ;; esac
-		[ "$INTERACTIVE" -eq 1 ] || die "Set COMPHOST_ADMIN_EMAIL for an unattended install."
+		if valid_email "$ADMIN_EMAIL"; then
+			no_quote "$ADMIN_EMAIL" && break
+		else
+			warn "  Enter your own email address (not a placeholder like admin@example.com)."
+		fi
+		[ "$INTERACTIVE" -eq 1 ] || die "Set COMPHOST_ADMIN_EMAIL to your email address for an unattended install."
 	done
 
 	local existing_pw p1 p2
 	existing_pw="$(current COMPHOST_ADMIN_PASSWORD)"
 	if [ "$INTERACTIVE" -eq 0 ]; then
 		ADMIN_PASS="$existing_pw"
+		strong_password "$ADMIN_PASS" ||
+			die "Set COMPHOST_ADMIN_PASSWORD (at least 10 characters, not a default like 'changeme') for an unattended install."
 	else
 		while :; do
-			if [ -n "$existing_pw" ]; then
+			if [ -n "$existing_pw" ] && strong_password "$existing_pw"; then
 				p1=$(ask_secret "Admin password (Enter keeps the current one)")
 				[ -z "$p1" ] && { ADMIN_PASS="$existing_pw"; break; }
 			else
-				p1=$(ask_secret "Admin password (min 8 characters, Enter to generate one)")
-				[ -z "$p1" ] && { ADMIN_PASS=""; break; }
+				p1=$(ask_secret "Admin password (at least 10 characters)")
 			fi
-			[ "${#p1}" -ge 8 ] || { warn "  At least 8 characters."; continue; }
+			strong_password "$p1" || { warn "  At least 10 characters, and not a default like 'changeme'."; continue; }
 			no_quote "$p1" || continue
 			p2=$(ask_secret "Repeat the password")
 			[ "$p1" = "$p2" ] && { ADMIN_PASS="$p1"; break; }
 			warn "  The passwords don't match."
 		done
-	fi
-	if [ -z "$ADMIN_PASS" ]; then
-		# head reads a fixed amount and cut consumes everything, so nothing in this
-		# pipeline is killed by SIGPIPE (which pipefail would turn into an exit).
-		ADMIN_PASS="$(head -c 48 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | cut -c1-20)"
-		GENERATED_PASSWORD="$ADMIN_PASS"
-		note "A password will be generated and shown once at the end."
 	fi
 
 	echo >&2
@@ -424,9 +438,11 @@ if [ "$SECURE_ADMIN" -eq 1 ]; then
 
 	if [ "$dns_ok" -eq 1 ]; then
 		# Runs inside the container with its own Node, so the server needs no extra
-		# tools; the login travels in the environment, not on a command line.
-		result="$(docker exec -i \
-			-e CH_EMAIL="$ADMIN_EMAIL" -e CH_PASSWORD="$ADMIN_PASS" -e CH_DOMAIN="$DOMAIN" \
+		# tools. The login travels in the environment: `-e NAME` without a value
+		# makes docker read it from its own environment, so it never appears on a
+		# command line (where any local user could see it in `ps`).
+		result="$(CH_EMAIL="$ADMIN_EMAIL" CH_PASSWORD="$ADMIN_PASS" CH_DOMAIN="$DOMAIN" docker exec -i \
+			-e CH_EMAIL -e CH_PASSWORD -e CH_DOMAIN \
 			comphost node --input-type=module - 2>&1 <<'NODE' || true
 const api = "http://127.0.0.1:81/api";
 const call = async (method, url, body, token) => {
