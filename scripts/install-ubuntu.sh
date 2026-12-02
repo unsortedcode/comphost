@@ -148,6 +148,12 @@ if [ "$WRITE_ENV" -eq 1 ]; then
 
 	TZ_VAL="$(cat /etc/timezone 2>/dev/null || timedatectl show -p Timezone --value 2>/dev/null || echo UTC)"
 
+	echo ""
+	info "The admin UI (port 81) can be reachable only from this server (use an SSH"
+	info "tunnel, or https://<admin domain> once it's secured), or from anywhere."
+	only_local=$(ask "Keep port 81 to this server only? [Y/n] " "Y")
+	case "$only_local" in n|N) ADMIN_PORT=81 ;; *) ADMIN_PORT=127.0.0.1:81 ;; esac
+
 	umask 077
 	cat > "$ENV_FILE" <<EOF
 # CompHost configuration (used by docker-compose.yml). Keep this file private.
@@ -155,6 +161,7 @@ COMPHOST_ADMIN_EMAIL=$ADMIN_EMAIL
 COMPHOST_ADMIN_PASSWORD=$ADMIN_PASS
 COMPHOST_STACKS_DIR=$STACKS_DIR
 COMPHOST_DOMAIN=$DOMAIN
+COMPHOST_ADMIN_PORT=$ADMIN_PORT
 TZ=$TZ_VAL
 ${COMPHOST_IMAGE:+COMPHOST_IMAGE=$COMPHOST_IMAGE}
 EOF
@@ -164,6 +171,8 @@ else
 	STACKS_DIR="$(grep -E '^COMPHOST_STACKS_DIR=' "$ENV_FILE" | cut -d= -f2- || true)"
 	STACKS_DIR="${STACKS_DIR:-/opt/stacks}"
 	DOMAIN="$(grep -E '^COMPHOST_DOMAIN=' "$ENV_FILE" | cut -d= -f2- || true)"
+	ADMIN_PORT="$(grep -E '^COMPHOST_ADMIN_PORT=' "$ENV_FILE" | cut -d= -f2- || true)"
+	ADMIN_PORT="${ADMIN_PORT:-81}"
 fi
 
 mkdir -p "$STACKS_DIR"
@@ -212,11 +221,14 @@ done
 
 if command -v ufw >/dev/null 2>&1 && ufw status 2>/dev/null | grep -q "Status: active"; then
 	echo ""
-	warn "ufw is active. CompHost needs 80 + 443 open; 81 is the admin UI (close it after securing the panel on 443)."
-	dofw=$(ask "Allow 80, 443 and 81 through ufw now? [Y/n] " "Y")
+	# Port 81 only needs a rule when it's open beyond this server.
+	ports="80 443"
+	case "$ADMIN_PORT" in 127.0.0.1:*) : ;; *) ports="$ports 81" ;; esac
+	warn "ufw is active. CompHost needs 80 + 443 open$(case "$ADMIN_PORT" in 127.0.0.1:*) : ;; *) echo "; 81 is the admin UI (close it after securing the panel on 443)" ;; esac)."
+	dofw=$(ask "Allow ${ports// /, } through ufw now? [Y/n] " "Y")
 	case "$dofw" in
-		n|N) info "Skipped. Later: ufw allow 80/tcp && ufw allow 443/tcp && ufw allow 81/tcp" ;;
-		*) ufw allow 80/tcp && ufw allow 443/tcp && ufw allow 81/tcp; ok "ufw rules added." ;;
+		n|N) info "Skipped. Later: $(for p in $ports; do printf 'ufw allow %s/tcp; ' "$p"; done)" ;;
+		*) for p in $ports; do ufw allow "$p/tcp"; done; ok "ufw rules added." ;;
 	esac
 fi
 
@@ -227,7 +239,7 @@ echo ""
 ok "CompHost is running."
 cat <<EOF
 
-  Admin UI:     http://${IP:-<server-ip>}:81
+  Admin UI:     $(case "$ADMIN_PORT" in 127.0.0.1:*) echo "http://127.0.0.1:81 from this server (e.g. ssh -L 81:127.0.0.1:81 you@${IP:-server})" ;; *) echo "http://${IP:-<server-ip>}:81" ;; esac)
   Login:        (the admin email + password you just set)
   HTTP/ACME:    port 80        HTTPS: port 443
   Stacks dir:   $STACKS_DIR
@@ -238,12 +250,12 @@ Next steps:
 EOF
 if [ -n "${DOMAIN:-}" ]; then
 	cat <<EOF
-  2. DNS: point $DOMAIN at ${IP:-this server}, then Settings → Secure Admin Panel → request a Let's Encrypt cert.
-  3. Once https://$DOMAIN works, firewall port 81:  ufw delete allow 81/tcp
+  2. DNS: point $DOMAIN at ${IP:-this server}, then Settings → Secure admin panel → request a Let's Encrypt cert.
+$(case "$ADMIN_PORT" in 127.0.0.1:*) : ;; *) echo "  3. Once https://$DOMAIN works, keep port 81 to this server: set COMPHOST_ADMIN_PORT=127.0.0.1:81 in $ENV_FILE and run docker compose up -d (and ufw delete allow 81/tcp)" ;; esac)
 EOF
 else
 	cat <<EOF
-  2. Point a domain at this server, then Settings → Secure Admin Panel to get HTTPS on 443.
+  2. Point a domain at this server, then Settings → Secure admin panel to get HTTPS on 443.
 EOF
 fi
 cat <<EOF

@@ -6,7 +6,7 @@
 		"defaultMessage": "Save these backup codes in a secure place. Each code can only be used once."
 	},
 	"2fa.disable": {
-		"defaultMessage": "Disable Two-Factor Authentication"
+		"defaultMessage": "Disable two-factor authentication"
 	},
 	"2fa.disable-confirm": {
 		"defaultMessage": "Disable 2FA"
@@ -21,7 +21,7 @@
 		"defaultMessage": "I have saved my backup codes"
 	},
 	"2fa.enable": {
-		"defaultMessage": "Enable Two-Factor Authentication"
+		"defaultMessage": "Enable two-factor authentication"
 	},
 	"2fa.enabled": {
 		"defaultMessage": "Enabled"
@@ -36,13 +36,13 @@
 		"defaultMessage": "Regenerate"
 	},
 	"2fa.regenerate-backup": {
-		"defaultMessage": "Regenerate Backup Codes"
+		"defaultMessage": "Regenerate backup codes"
 	},
 	"2fa.regenerate-instructions": {
 		"defaultMessage": "Enter a verification code to generate new backup codes. Your old codes will be invalidated."
 	},
 	"2fa.secret-key": {
-		"defaultMessage": "Secret Key"
+		"defaultMessage": "Secret key"
 	},
 	"2fa.setup-instructions": {
 		"defaultMessage": "Scan this QR code with your authenticator app, or enter the secret manually."
@@ -51,13 +51,13 @@
 		"defaultMessage": "Status"
 	},
 	"2fa.title": {
-		"defaultMessage": "Two-Factor Authentication"
+		"defaultMessage": "Two-factor authentication"
 	},
 	"2fa.verify-enable": {
-		"defaultMessage": "Verify and Enable"
+		"defaultMessage": "Verify and enable"
 	},
 	"access-list": {
-		"defaultMessage": "Access List"
+		"defaultMessage": "Access list"
 	},
 	"access-list.access-count": {
 		"defaultMessage": "{count} {count, plural, one {Rule} other {Rules}}"
@@ -72,10 +72,10 @@
 		"defaultMessage": "Note that the allow and deny directives will be applied in the order they are defined."
 	},
 	"access-list.pass-auth": {
-		"defaultMessage": "Pass Auth to Upstream"
+		"defaultMessage": "Pass auth to upstream"
 	},
 	"access-list.public": {
-		"defaultMessage": "Publicly Accessible"
+		"defaultMessage": "Publicly accessible"
 	},
 	"access-list.public.subtitle": {
 		"defaultMessage": "No basic auth required"
@@ -84,19 +84,19 @@
 		"defaultMessage": "192.168.1.100 or 192.168.1.0/24 or 2001:0db8::/32"
 	},
 	"access-list.satisfy-any": {
-		"defaultMessage": "Satisfy Any"
+		"defaultMessage": "Satisfy any"
 	},
 	"access-list.subtitle": {
 		"defaultMessage": "{users} {users, plural, one {User} other {Users}}, {rules} {rules, plural, one {Rule} other {Rules}} - Created: {date}"
 	},
 	"access-lists": {
-		"defaultMessage": "Access Lists"
+		"defaultMessage": "Access lists"
 	},
 	"action.add": {
 		"defaultMessage": "Add"
 	},
 	"action.add-location": {
-		"defaultMessage": "Add Location"
+		"defaultMessage": "Add location"
 	},
 	"action.allow": {
 		"defaultMessage": "Allow"
@@ -129,7 +129,7 @@
 		"defaultMessage": "Renew"
 	},
 	"action.view-details": {
-		"defaultMessage": "View Details"
+		"defaultMessage": "View details"
 	},
 	"auditlog.filter.action": {
 		"defaultMessage": "Event"
@@ -159,13 +159,13 @@
 		"defaultMessage": "Stack"
 	},
 	"auditlogs": {
-		"defaultMessage": "Audit Logs"
+		"defaultMessage": "Audit logs"
 	},
 	"auto": {
 		"defaultMessage": "Auto"
 	},
 	"backup-target": {
-		"defaultMessage": "Backup Target"
+		"defaultMessage": "Backup target"
 	},
 	"backups": {
 		"defaultMessage": "Backups"
@@ -279,13 +279,13 @@
 		"defaultMessage": "Certificate"
 	},
 	"certificate.custom-certificate-key": {
-		"defaultMessage": "Certificate Key"
+		"defaultMessage": "Certificate key"
 	},
 	"certificate.custom-intermediate": {
-		"defaultMessage": "Intermediate Certificate"
+		"defaultMessage": "Intermediate certificate"
 	},
 	"certificate.in-use": {
-		"defaultMessage": "In Use"
+		"defaultMessage": "In use"
 	},
 	"certificate.none.subtitle": {
 		"defaultMessage": "No certificate assigned"
@@ -297,16 +297,16 @@
 		"defaultMessage": "None"
 	},
 	"certificate.not-in-use": {
-		"defaultMessage": "Not Used"
+		"defaultMessage": "Not used"
 	},
 	"certificate.renew": {
-		"defaultMessage": "Renew Certificate"
+		"defaultMessage": "Renew certificate"
 	},
 	"certificates": {
 		"defaultMessage": "Certificates"
 	},
 	"certificates.custom": {
-		"defaultMessage": "Custom Certificate"
+		"defaultMessage": "Custom certificate"
 	},
 	"certificates.custom.warning": {
 		"defaultMessage": "Key files protected with a passphrase are not supported."
@@ -315,7 +315,7 @@
 		"defaultMessage": "Use the Cloudflare token from Settings → Cloudflare"
 	},
 	"certificates.dns.credentials": {
-		"defaultMessage": "Credentials File Content"
+		"defaultMessage": "Credentials file content"
 	},
 	"certificates.dns.credentials-note": {
 		"defaultMessage": "This plugin requires a configuration file containing an API token or other credentials for your provider"
@@ -324,16 +324,16 @@
 		"defaultMessage": "This data will be stored as plaintext in the database and in a file!"
 	},
 	"certificates.dns.propagation-seconds": {
-		"defaultMessage": "Propagation Seconds"
+		"defaultMessage": "Propagation seconds"
 	},
 	"certificates.dns.propagation-seconds-note": {
 		"defaultMessage": "Leave empty to use the plugins default value. Number of seconds to wait for DNS propagation."
 	},
 	"certificates.dns.provider": {
-		"defaultMessage": "DNS Provider"
+		"defaultMessage": "DNS provider"
 	},
 	"certificates.dns.provider.placeholder": {
-		"defaultMessage": "Select a Provider..."
+		"defaultMessage": "Select a provider..."
 	},
 	"certificates.dns.warning": {
 		"defaultMessage": "This section requires some knowledge about Certbot and its DNS plugins. Please consult the respective plugins documentation."
@@ -357,13 +357,13 @@
 		"defaultMessage": "There is a server found at this domain but it returned an unexpected data. Is it the NPM server? Please make sure your domain points to the IP where your NPM instance is running."
 	},
 	"certificates.http.test-results": {
-		"defaultMessage": "Test Results"
+		"defaultMessage": "Test results"
 	},
 	"certificates.http.warning": {
 		"defaultMessage": "These domains must be already configured to point to this installation."
 	},
 	"certificates.key-type": {
-		"defaultMessage": "Key Type"
+		"defaultMessage": "Key type"
 	},
 	"certificates.key-type-description": {
 		"defaultMessage": "RSA is widely compatible, ECDSA is faster and more secure but may not be supported by older systems"
@@ -378,7 +378,7 @@
 		"defaultMessage": "with Let's Encrypt"
 	},
 	"certificates.request.title": {
-		"defaultMessage": "Request a new Certificate"
+		"defaultMessage": "Request a new certificate"
 	},
 	"cloudflare.create-dns": {
 		"defaultMessage": "Create DNS record in Cloudflare"
@@ -405,7 +405,7 @@
 		"defaultMessage": "Authorizations"
 	},
 	"column.custom-locations": {
-		"defaultMessage": "Custom Locations"
+		"defaultMessage": "Custom locations"
 	},
 	"column.destination": {
 		"defaultMessage": "Destination"
@@ -426,10 +426,10 @@
 		"defaultMessage": "Expires"
 	},
 	"column.http-code": {
-		"defaultMessage": "HTTP Code"
+		"defaultMessage": "HTTP code"
 	},
 	"column.incoming-port": {
-		"defaultMessage": "Incoming Port"
+		"defaultMessage": "Incoming port"
 	},
 	"column.name": {
 		"defaultMessage": "Name"
@@ -504,7 +504,7 @@
 		"defaultMessage": "Domain"
 	},
 	"domain-names": {
-		"defaultMessage": "Domain Names"
+		"defaultMessage": "Domain names"
 	},
 	"domain-names.max": {
 		"defaultMessage": "{count} domain names maximum"
@@ -531,13 +531,13 @@
 		"defaultMessage": "Force SSL"
 	},
 	"domains.hsts-enabled": {
-		"defaultMessage": "HSTS Enabled"
+		"defaultMessage": "HSTS enabled"
 	},
 	"domains.hsts-subdomains": {
-		"defaultMessage": "HSTS Sub-domains"
+		"defaultMessage": "HSTS subdomains"
 	},
 	"domains.http2-support": {
-		"defaultMessage": "HTTP/2 Support"
+		"defaultMessage": "HTTP/2 support"
 	},
 	"domains.link": {
 		"defaultMessage": "Link to stack {stack}"
@@ -567,7 +567,7 @@
 		"defaultMessage": "{count, plural, one {+ # other domain on this host} other {+ # other domains on this host}}"
 	},
 	"domains.trust-forwarded-proto": {
-		"defaultMessage": "Trust Upstream Forwarded Proto Headers"
+		"defaultMessage": "Trust upstream forwarded proto headers"
 	},
 	"domains.unlink": {
 		"defaultMessage": "Unlink from stack"
@@ -576,7 +576,7 @@
 		"defaultMessage": "Unlinked {domains} from stack {stack}"
 	},
 	"domains.use-dns": {
-		"defaultMessage": "Use DNS Challenge"
+		"defaultMessage": "Use DNS challenge"
 	},
 	"drift": {
 		"defaultMessage": "Drift"
@@ -618,10 +618,10 @@
 		"defaultMessage": "Enabled"
 	},
 	"error.access.at-least-one": {
-		"defaultMessage": "Either one Authorization or one Access Rule is required"
+		"defaultMessage": "Either one authorization or one access rule is required"
 	},
 	"error.access.duplicate-usernames": {
-		"defaultMessage": "Authorization Usernames must be unique"
+		"defaultMessage": "Authorization usernames must be unique"
 	},
 	"error.invalid-auth": {
 		"defaultMessage": "Invalid email or password"
@@ -762,7 +762,7 @@
 		"defaultMessage": "Yes"
 	},
 	"footer.github-fork": {
-		"defaultMessage": "Fork me on Github"
+		"defaultMessage": "Fork me on GitHub"
 	},
 	"host-kind.dead": {
 		"defaultMessage": "404"
@@ -777,22 +777,22 @@
 		"defaultMessage": "Stream"
 	},
 	"host.flags.block-exploits": {
-		"defaultMessage": "Block Common Exploits"
+		"defaultMessage": "Block common exploits"
 	},
 	"host.flags.cache-assets": {
-		"defaultMessage": "Cache Assets"
+		"defaultMessage": "Cache assets"
 	},
 	"host.flags.preserve-path": {
-		"defaultMessage": "Preserve Path"
+		"defaultMessage": "Preserve path"
 	},
 	"host.flags.protocols": {
 		"defaultMessage": "Protocols"
 	},
 	"host.flags.websockets-upgrade": {
-		"defaultMessage": "Websockets Support"
+		"defaultMessage": "WebSockets support"
 	},
 	"host.forward-port": {
-		"defaultMessage": "Forward Port"
+		"defaultMessage": "Forward port"
 	},
 	"host.forward-scheme": {
 		"defaultMessage": "Scheme"
@@ -801,7 +801,7 @@
 		"defaultMessage": "Hosts"
 	},
 	"http-only": {
-		"defaultMessage": "HTTP Only"
+		"defaultMessage": "HTTP only"
 	},
 	"lets-encrypt": {
 		"defaultMessage": "Let's Encrypt"
@@ -816,7 +816,7 @@
 		"defaultMessage": "Loading…"
 	},
 	"login.2fa-code": {
-		"defaultMessage": "Verification Code"
+		"defaultMessage": "Verification code"
 	},
 	"login.2fa-code-placeholder": {
 		"defaultMessage": "Enter code"
@@ -825,7 +825,7 @@
 		"defaultMessage": "Enter the code from your authenticator app"
 	},
 	"login.2fa-title": {
-		"defaultMessage": "Two-Factor Authentication"
+		"defaultMessage": "Two-factor authentication"
 	},
 	"login.2fa-verify": {
 		"defaultMessage": "Verify"
@@ -897,7 +897,7 @@
 		"defaultMessage": "Copy once while it keeps running, so it's only stopped for the changes since (recommended)"
 	},
 	"nginx-config.label": {
-		"defaultMessage": "Custom Nginx Configuration"
+		"defaultMessage": "Custom Nginx configuration"
 	},
 	"nginx-config.placeholder": {
 		"defaultMessage": "# Enter your custom Nginx configuration here at your own risk!"
@@ -1110,10 +1110,10 @@
 		"defaultMessage": "Generate random password"
 	},
 	"password.hide": {
-		"defaultMessage": "Hide Password"
+		"defaultMessage": "Hide password"
 	},
 	"password.show": {
-		"defaultMessage": "Show Password"
+		"defaultMessage": "Show password"
 	},
 	"peers.category.access-lists": {
 		"defaultMessage": "Access lists"
@@ -1209,25 +1209,25 @@
 		"defaultMessage": "no limit"
 	},
 	"permissions.view": {
-		"defaultMessage": "View Only"
+		"defaultMessage": "View only"
 	},
 	"permissions.visibility.all": {
-		"defaultMessage": "All Items"
+		"defaultMessage": "All items"
 	},
 	"permissions.visibility.title": {
-		"defaultMessage": "Item Visibility"
+		"defaultMessage": "Item visibility"
 	},
 	"permissions.visibility.user": {
-		"defaultMessage": "Created Items Only"
+		"defaultMessage": "Created items only"
 	},
 	"proxy-host": {
-		"defaultMessage": "Proxy Host"
+		"defaultMessage": "Proxy host"
 	},
 	"proxy-host.forward-host": {
-		"defaultMessage": "Forward Hostname / IP"
+		"defaultMessage": "Forward hostname / IP"
 	},
 	"proxy-hosts": {
-		"defaultMessage": "Proxy Hosts"
+		"defaultMessage": "Proxy hosts"
 	},
 	"proxy-hosts.count": {
 		"defaultMessage": "{count} {count, plural, one {Proxy Host} other {Proxy Hosts}}"
@@ -1236,22 +1236,22 @@
 		"defaultMessage": "Public"
 	},
 	"redirection-host": {
-		"defaultMessage": "Redirection Host"
+		"defaultMessage": "Redirection host"
 	},
 	"redirection-host.forward-domain": {
-		"defaultMessage": "Forward Domain"
+		"defaultMessage": "Forward domain"
 	},
 	"redirection-host.forward-http-code": {
-		"defaultMessage": "HTTP Code"
+		"defaultMessage": "HTTP code"
 	},
 	"redirection-hosts": {
-		"defaultMessage": "Redirection Hosts"
+		"defaultMessage": "Redirection hosts"
 	},
 	"redirection-hosts.count": {
 		"defaultMessage": "{count} {count, plural, one {Redirection Host} other {Redirection Hosts}}"
 	},
 	"redirection-hosts.http-code.300": {
-		"defaultMessage": "300 Multiple Choices"
+		"defaultMessage": "300 Multiple choices"
 	},
 	"redirection-hosts.http-code.301": {
 		"defaultMessage": "301 Moved permanently"
@@ -1269,7 +1269,7 @@
 		"defaultMessage": "308 Permanent redirect"
 	},
 	"registry-credential": {
-		"defaultMessage": "Registry Login"
+		"defaultMessage": "Registry login"
 	},
 	"restore.action": {
 		"defaultMessage": "Restore…"
@@ -1353,7 +1353,7 @@
 		"defaultMessage": "Administrator"
 	},
 	"role.standard-user": {
-		"defaultMessage": "Standard User"
+		"defaultMessage": "Standard user"
 	},
 	"save": {
 		"defaultMessage": "Save"
@@ -1368,7 +1368,7 @@
 		"defaultMessage": "Backup"
 	},
 	"settings.backup.add-target": {
-		"defaultMessage": "Add Target"
+		"defaultMessage": "Add target"
 	},
 	"settings.backup.check": {
 		"defaultMessage": "Check"
@@ -1389,7 +1389,7 @@
 		"defaultMessage": "e.g. 0 3 * * * for nightly at 3am. Leave blank for manual-only."
 	},
 	"settings.backup.download-config": {
-		"defaultMessage": "Download Config Backup"
+		"defaultMessage": "Download config backup"
 	},
 	"settings.backup.public-key": {
 		"defaultMessage": "Public key — add this to the target host's ~/.ssh/authorized_keys"
@@ -1401,7 +1401,7 @@
 		"defaultMessage": "Repository"
 	},
 	"settings.backup.targets": {
-		"defaultMessage": "Volume Backup Targets"
+		"defaultMessage": "Backup targets"
 	},
 	"settings.backup.targets-help": {
 		"defaultMessage": "Where stack backups go: an S3 bucket, or a folder on another server over SSH. Backups are encrypted; download each target's recovery kit and keep it somewhere safe — without it nobody can read them. What each stack backs up, and when, is set on the stack's page."
@@ -1416,7 +1416,7 @@
 		"defaultMessage": "Configured"
 	},
 	"settings.cloudflare.email": {
-		"defaultMessage": "Account Email (Global API Key only)"
+		"defaultMessage": "Account email (Global API Key only)"
 	},
 	"settings.cloudflare.email-hint": {
 		"defaultMessage": "Leave blank if you pasted a scoped API Token. Only fill this in when using a legacy Global API Key — those need the account email and cannot be used as a token."
@@ -1434,25 +1434,25 @@
 		"defaultMessage": "Cloudflare settings saved."
 	},
 	"settings.cloudflare.token": {
-		"defaultMessage": "API Token"
+		"defaultMessage": "API token"
 	},
 	"settings.cloudflare.token-hint": {
 		"defaultMessage": "Stored securely and never shown again. Leave blank to keep the existing token."
 	},
 	"settings.default-site": {
-		"defaultMessage": "Default Site"
+		"defaultMessage": "Default site"
 	},
 	"settings.default-site.404": {
 		"defaultMessage": "404 Page"
 	},
 	"settings.default-site.444": {
-		"defaultMessage": "No Response (444)"
+		"defaultMessage": "No response (444)"
 	},
 	"settings.default-site.congratulations": {
-		"defaultMessage": "Congratulations Page"
+		"defaultMessage": "Congratulations page"
 	},
 	"settings.default-site.description": {
-		"defaultMessage": "What to show when Nginx is hit with an unknown Host"
+		"defaultMessage": "What to show when Nginx is hit with an unknown host"
 	},
 	"settings.default-site.html": {
 		"defaultMessage": "Custom HTML"
@@ -1462,6 +1462,18 @@
 	},
 	"settings.default-site.redirect": {
 		"defaultMessage": "Redirect"
+	},
+	"settings.general": {
+		"defaultMessage": "General"
+	},
+	"settings.general.name": {
+		"defaultMessage": "Server name"
+	},
+	"settings.general.name-help": {
+		"defaultMessage": "Shown instead of “CompHost” in the header, the browser tab and on the login page, and to paired servers. Leave empty for “CompHost”."
+	},
+	"settings.general.saved": {
+		"defaultMessage": "Saved."
 	},
 	"settings.peers": {
 		"defaultMessage": "Paired instances"
@@ -1527,16 +1539,16 @@
 		"defaultMessage": "Registries"
 	},
 	"settings.registries.add": {
-		"defaultMessage": "Add Registry Login"
+		"defaultMessage": "Add registry login"
 	},
 	"settings.registries.help": {
 		"defaultMessage": "Add private container-registry logins so stacks can pull private images. Creating one runs docker login on the server to validate it; the token is stored securely and never shown again."
 	},
 	"settings.secure-admin": {
-		"defaultMessage": "Secure Admin Panel"
+		"defaultMessage": "Secure admin panel"
 	},
 	"settings.secure-admin.domain": {
-		"defaultMessage": "Admin Domain"
+		"defaultMessage": "Admin domain"
 	},
 	"settings.secure-admin.domain-required": {
 		"defaultMessage": "A domain is required"
@@ -1551,16 +1563,16 @@
 		"defaultMessage": "Request a Let's Encrypt certificate for a domain and serve this admin panel over HTTPS. The domain must already point at this server and port 80 must be reachable."
 	},
 	"settings.secure-admin.port": {
-		"defaultMessage": "Admin Port"
+		"defaultMessage": "Admin port"
 	},
 	"settings.secure-admin.reachable": {
 		"defaultMessage": "Reachable"
 	},
 	"settings.secure-admin.submit": {
-		"defaultMessage": "Request Certificate & Secure"
+		"defaultMessage": "Request certificate & secure"
 	},
 	"settings.secure-admin.test": {
-		"defaultMessage": "Test Reachability"
+		"defaultMessage": "Test reachability"
 	},
 	"settings.smtp": {
 		"defaultMessage": "Mail relay"
@@ -1689,7 +1701,7 @@
 		"defaultMessage": "Sign in"
 	},
 	"ssl-certificate": {
-		"defaultMessage": "SSL Certificate"
+		"defaultMessage": "SSL certificate"
 	},
 	"ssl-state.expired": {
 		"defaultMessage": "Expired"
@@ -1845,7 +1857,7 @@
 		"defaultMessage": "Back to the stack"
 	},
 	"stack.compose": {
-		"defaultMessage": "Compose File"
+		"defaultMessage": "Compose file"
 	},
 	"stack.console": {
 		"defaultMessage": "Console"
@@ -1914,7 +1926,7 @@
 		"defaultMessage": "Validate through DNS (Cloudflare token) instead of HTTP — works without port 80"
 	},
 	"stack.expose.domains": {
-		"defaultMessage": "Domain Names"
+		"defaultMessage": "Domain names"
 	},
 	"stack.expose.domains.hint": {
 		"defaultMessage": "Comma-separate multiple domains"
@@ -1923,13 +1935,13 @@
 		"defaultMessage": "Publish a running service on a domain. CompHost attaches it to the proxy network and creates a proxy host — no terminal needed."
 	},
 	"stack.expose.port": {
-		"defaultMessage": "Container Port"
+		"defaultMessage": "Container port"
 	},
 	"stack.expose.progress": {
 		"defaultMessage": "Progress"
 	},
 	"stack.expose.scheme": {
-		"defaultMessage": "Forward Scheme"
+		"defaultMessage": "Forward scheme"
 	},
 	"stack.expose.service": {
 		"defaultMessage": "Service"
@@ -2139,13 +2151,13 @@
 		"defaultMessage": "Stream"
 	},
 	"stream.forward-host": {
-		"defaultMessage": "Forward Host"
+		"defaultMessage": "Forward host"
 	},
 	"stream.forward-host.placeholder": {
 		"defaultMessage": "example.com or 10.0.0.1 or 2001:db8:3333:4444:5555:6666:7777:8888"
 	},
 	"stream.incoming-port": {
-		"defaultMessage": "Incoming Port"
+		"defaultMessage": "Incoming port"
 	},
 	"streams": {
 		"defaultMessage": "Streams"
@@ -2211,25 +2223,25 @@
 		"defaultMessage": "Test"
 	},
 	"update-available": {
-		"defaultMessage": "Update Available: {latestVersion}"
+		"defaultMessage": "Update available: {latestVersion}"
 	},
 	"user": {
 		"defaultMessage": "User"
 	},
 	"user.change-password": {
-		"defaultMessage": "Change Password"
+		"defaultMessage": "Change password"
 	},
 	"user.confirm-password": {
-		"defaultMessage": "Confirm Password"
+		"defaultMessage": "Confirm password"
 	},
 	"user.current-password": {
-		"defaultMessage": "Current Password"
+		"defaultMessage": "Current password"
 	},
 	"user.edit-profile": {
-		"defaultMessage": "Edit Profile"
+		"defaultMessage": "Edit profile"
 	},
 	"user.full-name": {
-		"defaultMessage": "Full Name"
+		"defaultMessage": "Full name"
 	},
 	"user.login-as": {
 		"defaultMessage": "Sign in as {name}"
@@ -2238,25 +2250,25 @@
 		"defaultMessage": "Logout"
 	},
 	"user.new-password": {
-		"defaultMessage": "New Password"
+		"defaultMessage": "New password"
 	},
 	"user.nickname": {
 		"defaultMessage": "Nickname"
 	},
 	"user.set-password": {
-		"defaultMessage": "Set Password"
+		"defaultMessage": "Set password"
 	},
 	"user.set-permissions": {
-		"defaultMessage": "Set Permissions for {name}"
+		"defaultMessage": "Set permissions for {name}"
 	},
 	"user.switch-dark": {
-		"defaultMessage": "Switch to Dark mode"
+		"defaultMessage": "Switch to dark mode"
 	},
 	"user.switch-light": {
-		"defaultMessage": "Switch to Light mode"
+		"defaultMessage": "Switch to light mode"
 	},
 	"user.two-factor": {
-		"defaultMessage": "Two-Factor Auth"
+		"defaultMessage": "Two-factor auth"
 	},
 	"username": {
 		"defaultMessage": "Username"

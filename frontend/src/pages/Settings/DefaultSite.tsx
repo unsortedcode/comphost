@@ -66,7 +66,7 @@ export default function DefaultSite() {
 		<Formik
 			initialValues={
 				{
-					value: data?.value || "congratulations",
+					value: data?.value || "404",
 					redirect: data?.meta?.redirect || "",
 					html: data?.meta?.html || "",
 				} as any

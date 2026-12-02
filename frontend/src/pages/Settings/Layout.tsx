@@ -4,12 +4,14 @@ import { T } from "src/locale";
 import BackupSettings from "./BackupSettings";
 import CloudflareSettings from "./CloudflareSettings";
 import DefaultSite from "./DefaultSite";
+import GeneralSettings from "./GeneralSettings";
 import PeersSettings from "./PeersSettings";
 import RegistriesSettings from "./RegistriesSettings";
 import SecureAdmin from "./SecureAdmin";
 import SmtpSettings from "./SmtpSettings";
 
 const TABS = [
+	{ key: "general", label: "settings.general", Component: GeneralSettings },
 	{ key: "default-site", label: "settings.default-site", Component: DefaultSite },
 	{ key: "secure-admin", label: "settings.secure-admin", Component: SecureAdmin },
 	{ key: "cloudflare", label: "settings.cloudflare", Component: CloudflareSettings },
@@ -23,7 +25,7 @@ export default function Layout() {
 	// Taken from https://preview.tabler.io/settings.html
 	// Refer to that when updating this content
 	const [active, setActive] = useState(TABS[0].key);
-	const ActiveComponent = TABS.find((t) => t.key === active)?.Component ?? DefaultSite;
+	const ActiveComponent = TABS.find((t) => t.key === active)?.Component ?? GeneralSettings;
 
 	return (
 		<div className="card mt-4">

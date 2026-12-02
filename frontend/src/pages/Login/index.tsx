@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import Alert from "react-bootstrap/Alert";
 import { Button, LocalePicker, Page, ThemeSwitcher } from "src/components";
 import { useAuthState } from "src/context";
-import { useHealth } from "src/hooks";
+import { useHealth, useSiteName } from "src/hooks";
 import { intl, T } from "src/locale";
 import { validateEmail, validateString } from "src/modules/Validations";
 import styles from "./index.module.css";
@@ -169,6 +169,7 @@ function LoginForm() {
 export default function Login() {
 	const { twoFactorChallenge } = useAuthState();
 	const health = useHealth();
+	const siteName = useSiteName();
 
 	const getVersion = () => {
 		if (!health.data) {
@@ -183,8 +184,8 @@ export default function Login() {
 			<div className="container container-tight py-4">
 				<div className="d-flex justify-content-between align-items-center mb-4 ps-4 pe-3">
 					<div className="d-flex align-items-center gap-2" title="Nginx Proxy Manager + Compose Stacks">
-						<img className={styles.logo} src="/images/logo-no-text.svg" alt="CompHost" />
-						<span className="h1 mb-0">CompHost</span>
+						<img className={styles.logo} src="/images/logo-no-text.svg" alt={siteName} />
+						<span className="h1 mb-0">{siteName}</span>
 					</div>
 					<div className="d-flex align-items-center gap-1">
 						<LocalePicker />

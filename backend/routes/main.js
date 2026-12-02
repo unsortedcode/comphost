@@ -1,4 +1,5 @@
 import express from "express";
+import internalComphostSetting from "../internal/comphost-setting.js";
 import { isCI } from "../lib/config.js";
 import errs from "../lib/error.js";
 import logRequest from "../lib/express/log-request.js";
@@ -43,9 +44,14 @@ router.get("/", async (_, res /*, next*/) => {
 	const version = pjson.version.split("-").shift().split(".");
 	const setup = await isSetup();
 
+	// The name an admin gave this server (Settings → General), shown in place of
+	// "CompHost" — on the login page too, so it's part of this public answer.
+	const name = (await internalComphostSetting.getRaw("instance").catch(() => null))?.name || "";
+
 	res.status(200).send({
 		status: "OK",
 		setup,
+		name,
 		version: {
 			major: Number.parseInt(version.shift(), 10),
 			minor: Number.parseInt(version.shift(), 10),

@@ -15,4 +15,10 @@ const useHealth = (options = {}) => {
 	});
 };
 
-export { fetchHealth, useHealth };
+/** What to call this server: its name from Settings → General, else "CompHost". */
+const useSiteName = () => {
+	const { data } = useHealth();
+	return data?.name?.trim() || "CompHost";
+};
+
+export { fetchHealth, useHealth, useSiteName };

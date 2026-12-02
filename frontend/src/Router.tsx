@@ -1,4 +1,4 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import {
 	ErrorNotFound,
@@ -11,7 +11,7 @@ import {
 	Unhealthy,
 } from "src/components";
 import { useAuthState } from "src/context";
-import { useHealth } from "src/hooks";
+import { useHealth, useSiteName } from "src/hooks";
 
 const Setup = lazy(() => import("src/pages/Setup"));
 const Login = lazy(() => import("src/pages/Login"));
@@ -31,6 +31,11 @@ const Fleet = lazy(() => import("src/pages/Fleet"));
 
 function Router() {
 	const health = useHealth();
+	const siteName = useSiteName();
+	// The browser tab says which server this is.
+	useEffect(() => {
+		document.title = siteName;
+	}, [siteName]);
 	const { authenticated } = useAuthState();
 
 	if (health.isLoading) {

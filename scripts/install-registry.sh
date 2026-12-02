@@ -183,10 +183,12 @@ ask_settings() {
 	fi
 
 	echo >&2
-	note "Admin UI port. '81' is reachable from anywhere; '127.0.0.1:81' only from"
-	note "this server (use an SSH tunnel, or the HTTPS admin domain once it's set up)."
+	note "Admin UI port. The default, '127.0.0.1:81', is reachable only from this"
+	note "server: use the HTTPS admin domain, or an SSH tunnel"
+	note "(ssh -L 81:127.0.0.1:81 you@server). '81' opens it to anyone who can reach"
+	note "this server, until you secure it."
 	while :; do
-		ADMIN_PORT=$(ask "Admin UI port" "$(current COMPHOST_ADMIN_PORT 81)")
+		ADMIN_PORT=$(ask "Admin UI port" "$(current COMPHOST_ADMIN_PORT 127.0.0.1:81)")
 		case "$ADMIN_PORT" in
 			[0-9]* | 127.0.0.1:[0-9]* | [0-9]*.[0-9]*.[0-9]*.[0-9]*:[0-9]*) break ;;
 			*) warn "  A port (81) or address:port (127.0.0.1:81)." ;;
@@ -398,7 +400,7 @@ fi
 
 # --- 7. HTTPS for the admin domain ----------------------------------------------
 
-# The same two steps as Settings → Secure Admin Panel: a Let's Encrypt
+# The same two steps as Settings → Secure admin panel: a Let's Encrypt
 # certificate for the domain, and a proxy host sending it to the admin UI.
 ADMIN_HTTPS=""
 if [ "$SECURE_ADMIN" -eq 1 ]; then
@@ -505,7 +507,7 @@ NODE
 				;;
 		esac
 	fi
-	[ -n "$ADMIN_HTTPS" ] || note "You can finish this later in Settings → Secure Admin Panel."
+	[ -n "$ADMIN_HTTPS" ] || note "You can finish this later in Settings → Secure admin panel."
 
 	# Close the plain admin port only once the HTTPS route is confirmed working.
 	if [ -n "$ADMIN_HTTPS" ] && [ "$CLOSE_ADMIN_PORT" -eq 1 ]; then
@@ -551,7 +553,7 @@ EOF
 if [ -n "$ADMIN_HTTPS" ]; then
 	echo "The admin UI is on $ADMIN_HTTPS."
 elif [ -n "${DOMAIN:-}" ]; then
-	echo "Next: point $DOMAIN at ${IP:-this server}, then Settings → Secure Admin Panel for HTTPS."
+	echo "Next: point $DOMAIN at ${IP:-this server}, then Settings → Secure admin panel for HTTPS."
 else
-	echo "Next: point a domain at this server, then Settings → Secure Admin Panel for HTTPS."
+	echo "Next: point a domain at this server, then Settings → Secure admin panel for HTTPS."
 fi

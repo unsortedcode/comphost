@@ -92,15 +92,21 @@ const setupDefaultSettings = async () => {
 		.first();
 
 	if (!row?.id) {
-		await settingModel
+		// Unknown domains get a plain 404 on a new install, rather than a page
+		// saying what software answers. Changeable in Settings → Default site.
+		const created = await settingModel
 			.query()
-			.insert({
+			.insertAndFetch({
 				id: "default-site",
 				name: "Default Site",
 				description: "What to show when Nginx is hit with an unknown Host",
-				value: "congratulations",
+				value: "404",
 				meta: {},
 			});
+		// Write its nginx config now; nginx reads it when it starts.
+		await internalNginx.generateConfig("default", created).catch((err) => {
+			logger.warn(`Couldn't write the default site's config: ${err.message}`);
+		});
 		logger.info("Default settings added");
 	}
 };

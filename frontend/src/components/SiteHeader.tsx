@@ -1,7 +1,7 @@
 import { IconLock, IconLogout, IconShieldLock, IconUser } from "@tabler/icons-react";
 import { LocalePicker, NavLink, ThemeSwitcher } from "src/components";
 import { useAuthState } from "src/context";
-import { useUser } from "src/hooks";
+import { useSiteName, useUser } from "src/hooks";
 import { T } from "src/locale";
 import { showChangePasswordModal, showTwoFactorModal, showUserModal } from "src/modals";
 import styles from "./SiteHeader.module.css";
@@ -10,6 +10,7 @@ export function SiteHeader() {
 	const { data: currentUser } = useUser("me");
 	const isAdmin = currentUser?.roles.includes("admin");
 	const { logout } = useAuthState();
+	const siteName = useSiteName();
 
 	return (
 		<header className="navbar navbar-expand-md d-print-none">
@@ -36,10 +37,10 @@ export function SiteHeader() {
 								width={40}
 								height={40}
 								className="navbar-brand-image"
-								alt="CompHost"
+								alt={siteName}
 							/>
 						</div>
-						<span>CompHost</span>
+						<span>{siteName}</span>
 					</NavLink>
 				</div>
 				<div className="navbar-nav flex-row order-md-last">

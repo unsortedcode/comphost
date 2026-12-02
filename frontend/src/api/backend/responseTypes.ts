@@ -4,6 +4,8 @@ export interface HealthResponse {
 	status: string;
 	version: AppVersion;
 	setup: boolean;
+	/** the server's name (Settings → General); empty when not set */
+	name?: string;
 }
 
 export interface TokenResponse {

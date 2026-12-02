@@ -28,7 +28,7 @@ waits until it answers. Re-run it any time to change settings: it offers the
 current values as defaults and keeps a copy of the old `.env` as `.env.bak`.
 
 If the admin domain already points at the server, say yes to "Set up HTTPS"
-and the installer does what Settings → Secure Admin Panel would: it checks the
+and the installer does what Settings → Secure admin panel would: it checks the
 domain resolves to this server, requests the Let's Encrypt certificate, creates
 the proxy host and confirms `https://<domain>` answers. Only then, if you chose
 to, it limits port 81 to the server itself. When DNS isn't ready yet it says
@@ -129,7 +129,7 @@ possible future item, tracked in the roadmap.
 
 Once a domain points at the server and port 80 is reachable:
 
-1. **Settings → Secure Admin Panel** → enter the domain → **Request Certificate & Secure**.
+1. **Settings → Secure admin panel** → enter the domain → **Request certificate & secure**.
    This requests an LE cert (HTTP-01) and creates a proxy host forwarding the
    domain to `127.0.0.1:81` with SSL forced.
 2. Verify `https://your-domain` serves the admin UI.

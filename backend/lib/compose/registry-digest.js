@@ -76,14 +76,20 @@ const credentialsFor = (registry) => {
 	return null;
 };
 
-/** Parse `Bearer realm="…",service="…",scope="…"` into its parts. */
-const parseChallenge = (header) => {
-	const scheme = String(header || "")
-		.split(" ")[0]
-		.toLowerCase();
-	const params = {};
-	for (const m of String(header || "").matchAll(/(\w+)="([^"]*)"/g)) params[m[1]] = m[2];
-	return { scheme, params };
+/**
+ * Parse WWW-Authenticate into its challenges: `Bearer realm="…",service="…"`
+ * → [{ scheme: "bearer", params: { realm, service } }]. A registry may send
+ * several (e.g. Bearer and Basic); fetch joins them into one header, so each
+ * scheme's parameters are kept apart rather than merged.
+ */
+const parseChallenges = (header) => {
+	const out = [];
+	for (const m of String(header || "").matchAll(/([A-Za-z]+)\s+((?:[\w-]+="[^"]*"\s*,?\s*)+)/g)) {
+		const params = {};
+		for (const p of m[2].matchAll(/([\w-]+)="([^"]*)"/g)) params[p[1].toLowerCase()] = p[2];
+		out.push({ scheme: m[1].toLowerCase(), params });
+	}
+	return out;
 };
 
 const request = (url, method, headers) =>
@@ -104,23 +110,37 @@ export const remoteDigest = async (image) => {
 	let res = await request(url, "HEAD", base);
 	let auth = null;
 	if (res.status === 401) {
-		const { scheme, params } = parseChallenge(res.headers.get("www-authenticate"));
-		if (scheme === "bearer" && params.realm) {
-			const tokenUrl = new URL(params.realm);
-			if (params.service) tokenUrl.searchParams.set("service", params.service);
-			tokenUrl.searchParams.set("scope", params.scope || `repository:${ref.repo}:pull`);
-			const tokenRes = await request(tokenUrl, "GET", {
-				...(creds ? { Authorization: `Basic ${Buffer.from(creds).toString("base64")}` } : {}),
-			});
-			if (!tokenRes.ok) throw new Error(`${ref.registry} refused a token (HTTP ${tokenRes.status})`);
-			const body = await tokenRes.json();
-			auth = `Bearer ${body.token || body.access_token}`;
-		} else if (scheme === "basic" && creds) {
-			auth = `Basic ${Buffer.from(creds).toString("base64")}`;
-		} else {
-			throw new Error(`${ref.registry} needs a login (Settings → Registries)`);
+		const challenges = parseChallenges(res.headers.get("www-authenticate"));
+		const bearer = challenges.find((c) => c.scheme === "bearer" && c.params.realm);
+		const basic = challenges.find((c) => c.scheme === "basic");
+		const basicAuth = creds ? `Basic ${Buffer.from(creds).toString("base64")}` : null;
+		let tokenError = null;
+		if (bearer) {
+			// A realm may be relative to the registry.
+			const tokenUrl = new URL(bearer.params.realm, url);
+			if (bearer.params.service) tokenUrl.searchParams.set("service", bearer.params.service);
+			tokenUrl.searchParams.set("scope", bearer.params.scope || `repository:${ref.repo}:pull`);
+			const tokenRes = await request(tokenUrl, "GET", basicAuth ? { Authorization: basicAuth } : {});
+			if (tokenRes.ok) {
+				const body = await tokenRes.json();
+				auth = `Bearer ${body.token || body.access_token}`;
+			} else {
+				tokenError = new Error(`${ref.registry} refused a token (HTTP ${tokenRes.status})`);
+			}
+		}
+		// Registries that also accept Basic get the stored login directly.
+		if (!auth && basic && basicAuth) auth = basicAuth;
+		if (!auth) {
+			throw tokenError || new Error(`${ref.registry} needs a login (Settings → Registries)`);
 		}
 		res = await request(url, "HEAD", { ...base, Authorization: auth });
+		if (res.status === 401 || res.status === 403) {
+			throw new Error(
+				creds
+					? `${ref.registry} refused the stored login for ${ref.name} (Settings → Registries: check the token can read packages)`
+					: `${ref.registry} needs a login (Settings → Registries)`,
+			);
+		}
 	}
 	if (res.status === 404) throw new Error(`${ref.name}:${ref.tag} not found in the registry`);
 	if (!res.ok) throw new Error(`${ref.registry} answered HTTP ${res.status}`);

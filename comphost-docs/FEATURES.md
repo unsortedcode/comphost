@@ -312,7 +312,7 @@ unchanged and aren't repeated here — this is what the fork adds or fixes.
 - **Guided Ubuntu installer** — installs Docker, prompts for the admin account,
   domain and stacks directory, writes `.env`, builds or pulls, waits for
   readiness, and optionally configures ufw.
-- **Secure Admin Panel** — request a certificate for the admin UI itself and
+- **Secure admin panel** — request a certificate for the admin UI itself and
   serve it over HTTPS.
 - **docker-socket-proxy overlay** — optional hardening so the raw Docker socket
   isn't mounted.
