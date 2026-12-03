@@ -1,9 +1,13 @@
+import { openPaths, sealPaths } from "../lib/secrets.js";
 import comphostSettingModel from "../models/comphost_setting.js";
+
+/** Settings holding secrets, and where: sealed in the database (lib/secrets.js). */
+const SEALED = { cloudflare: ["apiToken"] };
 
 /**
  * Generic CompHost settings store (admin-only via the routes). Values are JSON.
- * Secret handling is the caller's concern (e.g. the Cloudflare module masks its
- * token on read); this layer just persists key -> value.
+ * Secrets listed in SEALED are sealed at rest here; masking them for display
+ * is the caller's concern (e.g. the Cloudflare module).
  */
 const internalComphostSetting = {
 	/**
@@ -14,7 +18,8 @@ const internalComphostSetting = {
 	 */
 	getRaw: async (key) => {
 		const row = await comphostSettingModel.query().where("key", key).first();
-		return row ? row.value : null;
+		if (!row) return null;
+		return SEALED[key] ? openPaths(row.value, SEALED[key]) : row.value;
 	},
 
 	/**
@@ -23,14 +28,15 @@ const internalComphostSetting = {
 	 * @param   {any}    value
 	 * @returns {Promise<any>}
 	 */
-	setRaw: async (key, value) => {
+	setRaw: async (key, plain) => {
+		const value = SEALED[key] ? sealPaths(plain, SEALED[key]) : plain;
 		const existing = await comphostSettingModel.query().where("key", key).first();
 		if (existing) {
 			await comphostSettingModel.query().where("key", key).patch({ value });
 		} else {
 			await comphostSettingModel.query().insert({ key, value });
 		}
-		return value;
+		return plain;
 	},
 };
 

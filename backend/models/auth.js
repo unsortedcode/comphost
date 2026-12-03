@@ -5,10 +5,15 @@ import bcrypt from "bcrypt";
 import { Model } from "objection";
 import db from "../db.js";
 import { convertBoolFieldsToInt, convertIntFieldsToBool } from "../lib/helpers.js";
+import { openRow, sealRow } from "../lib/secrets.js";
 import now from "./now_helper.js";
 import User from "./user.js";
 
 Model.knex(db());
+
+/** Sealed in the database (lib/secrets.js); models hand them out readable. */
+const SECRET_COLUMNS = [];
+const SECRET_PATHS = { meta: ["totp_secret", "totp_pending_secret"] };
 
 const boolFields = ["is_deleted"];
 
@@ -42,11 +47,11 @@ class Auth extends Model {
 
 	$parseDatabaseJson(json) {
 		const thisJson = super.$parseDatabaseJson(json);
-		return convertIntFieldsToBool(thisJson, boolFields);
+		return openRow(convertIntFieldsToBool(thisJson, boolFields), SECRET_COLUMNS, SECRET_PATHS);
 	}
 
 	$formatDatabaseJson(json) {
-		const thisJson = convertBoolFieldsToInt(json, boolFields);
+		const thisJson = sealRow(convertBoolFieldsToInt(json, boolFields), SECRET_COLUMNS, SECRET_PATHS);
 		return super.$formatDatabaseJson(thisJson);
 	}
 

@@ -242,6 +242,18 @@ update or restore they start, is checked first:
   `/data/nginx/custom/http_top.conf`.
 - **Uploads** (custom certificates) are read only for signed-in users, up to
   1 MB a file; the admin site accepts bodies up to 64 MB.
+- **Secrets at rest:** passwords, tokens and keys CompHost stores (backup
+  targets, paired servers' keys and repository passwords, mail servers,
+  registry logins, the Cloudflare token, 2FA secrets, access-list passwords,
+  custom certificate keys, DNS provider credentials) are encrypted in the
+  database with AES-256-GCM. The key is `COMPHOST_SECRET_KEY` from `.env`; the
+  installers write one (re-runs keep it). Without it, CompHost makes
+  `/data/secret.key` on first start; Settings → General shows that key (after
+  your password) to move into `.env`, then removes the file once
+  `COMPHOST_SECRET_KEY` holds the same key. Values stored before 0.25 are
+  encrypted on the first start. If the key no longer fits what's stored,
+  CompHost says so on start and in Settings instead of overwriting anything.
+  The config backup download doesn't include the key: keep a copy of it.
 - **Files with secrets:** `/data` and the stacks folder are closed to other
   accounts on the host, the database and signing keys are readable by
   CompHost only, and new `.env` files are created private. The image no longer

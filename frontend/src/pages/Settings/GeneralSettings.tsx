@@ -5,6 +5,7 @@ import { Alert } from "react-bootstrap";
 import { getPeers, setInstanceName } from "src/api/backend";
 import { Button } from "src/components";
 import { T } from "src/locale";
+import SecretKey from "./SecretKey";
 
 /**
  * What this server is called: shown in the header, the browser tab and on the
@@ -73,6 +74,7 @@ export default function GeneralSettings() {
 			<small className="form-hint">
 				<T id="settings.general.name-help" />
 			</small>
+			<SecretKey />
 		</div>
 	);
 }

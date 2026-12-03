@@ -4,6 +4,7 @@
 import { Model } from "objection";
 import db from "../db.js";
 import { convertBoolFieldsToInt, convertIntFieldsToBool } from "../lib/helpers.js";
+import { openRow, sealRow } from "../lib/secrets.js";
 import deadHostModel from "./dead_host.js";
 import now from "./now_helper.js";
 import proxyHostModel from "./proxy_host.js";
@@ -12,6 +13,10 @@ import streamModel from "./stream.js";
 import userModel from "./user.js";
 
 Model.knex(db());
+
+/** Sealed in the database (lib/secrets.js); models hand them out readable. */
+const SECRET_COLUMNS = [];
+const SECRET_PATHS = { meta: ["certificate_key", "dns_provider_credentials"] };
 
 const boolFields = ["is_deleted"];
 
@@ -57,11 +62,11 @@ class Certificate extends Model {
 
 	$parseDatabaseJson(json) {
 		const thisJson = super.$parseDatabaseJson(json);
-		return convertIntFieldsToBool(thisJson, boolFields);
+		return openRow(convertIntFieldsToBool(thisJson, boolFields), SECRET_COLUMNS, SECRET_PATHS);
 	}
 
 	$formatDatabaseJson(json) {
-		const thisJson = convertBoolFieldsToInt(json, boolFields);
+		const thisJson = sealRow(convertBoolFieldsToInt(json, boolFields), SECRET_COLUMNS, SECRET_PATHS);
 		return super.$formatDatabaseJson(thisJson);
 	}
 

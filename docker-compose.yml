@@ -37,6 +37,8 @@ services:
       INITIAL_ADMIN_PASSWORD: "${COMPHOST_ADMIN_PASSWORD:-changeme}"
       # Where UI-managed compose stacks live (identical host:container path):
       COMPHOST_STACKS_DIR: "${COMPHOST_STACKS_DIR:-/opt/stacks}"
+      # Encrypts stored passwords and tokens; without it a key file in /data is used.
+      COMPHOST_SECRET_KEY: "${COMPHOST_SECRET_KEY:-}"
       # How long to wait for a new DNS record to become answerable before
       # requesting a certificate for it.
       COMPHOST_DNS_WAIT_MS: "${COMPHOST_DNS_WAIT_MS:-120000}"

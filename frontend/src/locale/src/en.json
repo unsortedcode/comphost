@@ -1703,6 +1703,39 @@
 	"settings.registries.help": {
 		"defaultMessage": "Add private container-registry logins so stacks can pull private images. Creating one runs docker login on the server to validate it; the token is stored securely and never shown again."
 	},
+	"settings.secret-key": {
+		"defaultMessage": "Encryption key"
+	},
+	"settings.secret-key.file-differs": {
+		"defaultMessage": "{file} holds a different key than COMPHOST_SECRET_KEY. It is kept in case something stored still needs it."
+	},
+	"settings.secret-key.file-left": {
+		"defaultMessage": "COMPHOST_SECRET_KEY holds the same key as {file}, which is no longer needed."
+	},
+	"settings.secret-key.help": {
+		"defaultMessage": "Passwords, tokens and keys CompHost stores (backup targets, mail servers, registries, Cloudflare, paired servers, 2FA, certificate keys) are encrypted with this key. Without it they can't be read, so keep a copy somewhere safe."
+	},
+	"settings.secret-key.in-env": {
+		"defaultMessage": "The key is set in COMPHOST_SECRET_KEY: a copy of /data alone doesn't open the stored secrets."
+	},
+	"settings.secret-key.in-file": {
+		"defaultMessage": "The key is in {file}, next to the database it protects: a copy of /data opens everything. Move it to COMPHOST_SECRET_KEY in the .env file next to docker-compose.yml."
+	},
+	"settings.secret-key.mismatch": {
+		"defaultMessage": "The key in use doesn't open the secrets stored here, so passwords and tokens can't be read. Set COMPHOST_SECRET_KEY back to the key they were stored with (or restore /data/secret.key) and restart."
+	},
+	"settings.secret-key.put-in-env": {
+		"defaultMessage": "Add this line to .env, and pass COMPHOST_SECRET_KEY to the container (the docker-compose.yml from 0.25 does), then run docker compose up -d:"
+	},
+	"settings.secret-key.remove-file": {
+		"defaultMessage": "Remove the key file"
+	},
+	"settings.secret-key.show": {
+		"defaultMessage": "Show the key"
+	},
+	"settings.secret-key.then": {
+		"defaultMessage": "Back here afterwards, remove the key file. Keep a copy of the key outside this server too."
+	},
 	"settings.secure-admin": {
 		"defaultMessage": "Secure admin panel"
 	},

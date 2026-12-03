@@ -1,10 +1,15 @@
 import { Model } from "objection";
 import db from "../db.js";
 import { convertBoolFieldsToInt, convertIntFieldsToBool } from "../lib/helpers.js";
+import { openRow, sealRow } from "../lib/secrets.js";
 import now from "./now_helper.js";
 import User from "./user.js";
 
 Model.knex(db());
+
+/** Sealed in the database (lib/secrets.js); models hand them out readable. */
+const SECRET_COLUMNS = [];
+const SECRET_PATHS = { config: ["secret_access_key", "private_key", "password", "restic_password"] };
 
 const boolFields = ["is_deleted", "enabled"];
 
@@ -21,11 +26,17 @@ class BackupTarget extends Model {
 	}
 
 	$parseDatabaseJson(json) {
-		return convertIntFieldsToBool(super.$parseDatabaseJson(json), boolFields);
+		return openRow(
+			convertIntFieldsToBool(super.$parseDatabaseJson(json), boolFields),
+			SECRET_COLUMNS,
+			SECRET_PATHS,
+		);
 	}
 
 	$formatDatabaseJson(json) {
-		return super.$formatDatabaseJson(convertBoolFieldsToInt(json, boolFields));
+		return super.$formatDatabaseJson(
+			sealRow(convertBoolFieldsToInt(json, boolFields), SECRET_COLUMNS, SECRET_PATHS),
+		);
 	}
 
 	static get name() {

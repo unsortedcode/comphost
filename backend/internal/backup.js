@@ -69,6 +69,17 @@ const internalBackup = {
 					archive.file(f, { name: `data/${path.basename(f)}` });
 				}
 			}
+			// The key isn't in here, on purpose: whoever has this file alone
+			// shouldn't be able to read the passwords in the database.
+			archive.append(
+				[
+					"The passwords and tokens in data/database.sqlite are encrypted with COMPHOST_SECRET_KEY",
+					"(or, without it, /data/secret.key). That key isn't in this archive: keep it with it,",
+					"or the stored secrets can't be read after restoring.",
+					"",
+				].join("\n"),
+				{ name: "README-secrets.txt" },
+			);
 			if (fs.existsSync("/data/nginx")) {
 				archive.directory("/data/nginx", "data/nginx");
 			}

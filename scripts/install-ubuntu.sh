@@ -110,6 +110,21 @@ ok "Source ready in $COMPHOST_DIR"
 
 ENV_FILE="$COMPHOST_DIR/.env"
 WRITE_ENV=1
+
+# The key CompHost encrypts stored secrets with: kept if .env has it, taken
+# over from data/secret.key when an earlier start made one there, else new.
+secret_key_for() { # $1: data dir
+	local k=""
+	[ -f "$ENV_FILE" ] && k="$(grep -E '^COMPHOST_SECRET_KEY=' "$ENV_FILE" | tail -n1 | cut -d= -f2- || true)"
+	if [ -z "$k" ] && [ -s "$1/secret.key" ]; then
+		k="$(tr -d '\r\n' <"$1/secret.key")"
+	fi
+	if [ -z "$k" ]; then
+		k="$(head -c 48 /dev/urandom | base64 | tr -dc 'A-Za-z0-9')"
+		k="${k:0:43}"
+	fi
+	printf '%s' "$k"
+}
 if [ -f "$ENV_FILE" ]; then
 	keep=$(ask "An existing .env was found — keep it? [Y/n] " "Y")
 	case "$keep" in n|N|no|NO) WRITE_ENV=1 ;; *) WRITE_ENV=0 ;; esac
@@ -175,6 +190,7 @@ if [ "$WRITE_ENV" -eq 1 ]; then
 	only_local=$(ask "Keep port 81 to this server only? [Y/n] " "Y")
 	case "$only_local" in n|N) ADMIN_PORT=81 ;; *) ADMIN_PORT=127.0.0.1:81 ;; esac
 
+	SECRET_KEY="$(secret_key_for "$COMPHOST_DIR/data")"
 	umask 077
 	cat > "$ENV_FILE" <<EOF
 # CompHost configuration (used by docker-compose.yml). Keep this file private.
@@ -184,11 +200,19 @@ COMPHOST_STACKS_DIR=$STACKS_DIR
 COMPHOST_DOMAIN=$DOMAIN
 COMPHOST_ADMIN_PORT=$ADMIN_PORT
 TZ=$TZ_VAL
+# Encrypts the passwords and tokens CompHost stores; keep a copy elsewhere.
+COMPHOST_SECRET_KEY=$SECRET_KEY
 ${COMPHOST_IMAGE:+COMPHOST_IMAGE=$COMPHOST_IMAGE}
 EOF
 	chmod 600 "$ENV_FILE"
 	ok "Wrote $ENV_FILE (mode 600)"
 else
+	# Installs from before 0.25 get their key into .env now.
+	if ! grep -qE '^COMPHOST_SECRET_KEY=.+' "$ENV_FILE"; then
+		printf '# Encrypts the passwords and tokens CompHost stores; keep a copy elsewhere.\nCOMPHOST_SECRET_KEY=%s\n' \
+			"$(secret_key_for "$COMPHOST_DIR/data")" >>"$ENV_FILE"
+		ok "Added COMPHOST_SECRET_KEY to $ENV_FILE"
+	fi
 	STACKS_DIR="$(grep -E '^COMPHOST_STACKS_DIR=' "$ENV_FILE" | cut -d= -f2- || true)"
 	STACKS_DIR="${STACKS_DIR:-/opt/stacks}"
 	DOMAIN="$(grep -E '^COMPHOST_DOMAIN=' "$ENV_FILE" | cut -d= -f2- || true)"

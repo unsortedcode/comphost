@@ -6,6 +6,7 @@ import internalCertificate from "./internal/certificate.js";
 import internalDrift from "./internal/drift.js";
 import internalIpRanges from "./internal/ip_ranges.js";
 import internalRegistry from "./internal/registry.js";
+import internalSecrets from "./internal/secrets.js";
 import internalSettingsSync from "./internal/settings-sync.js";
 import internalSmtpRelay from "./internal/smtp-relay.js";
 import internalStandby from "./internal/standby.js";
@@ -19,6 +20,10 @@ const IP_RANGES_FETCH_ENABLED = process.env.IP_RANGES_FETCH_ENABLED !== "false";
 
 async function appStart() {
 	return migrateUp()
+		.then(() => {
+			// The key for stored secrets, before anything reads one.
+			return internalSecrets.init();
+		})
 		.then(setup)
 		.then(() => {
 			// Only the first start needs the first admin's password; child

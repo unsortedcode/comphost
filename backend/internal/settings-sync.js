@@ -13,6 +13,7 @@
 // never removed.
 import Access from "../lib/access.js";
 import errs from "../lib/error.js";
+import { sealPaths } from "../lib/secrets.js";
 import { global as logger } from "../logger.js";
 import authModel from "../models/auth.js";
 import peerModel from "../models/peer.js";
@@ -101,7 +102,9 @@ const exportForSync = async (categories) => {
 const writeAuth = async (userId, auth) => {
 	const knex = authModel.knex();
 	const row = await knex("auth").where({ user_id: userId, type: "password" }).first();
-	const values = { secret: auth.secret, meta: JSON.stringify(auth.meta || {}), modified_on: stamp(), is_deleted: 0 };
+	// Raw, so the 2FA secret is sealed here as the auth model would.
+	const meta = sealPaths(auth.meta || {}, ["totp_secret", "totp_pending_secret"]);
+	const values = { secret: auth.secret, meta: JSON.stringify(meta), modified_on: stamp(), is_deleted: 0 };
 	if (row) await knex("auth").where("id", row.id).update(values);
 	else await knex("auth").insert({ ...values, user_id: userId, type: "password", created_on: stamp() });
 };

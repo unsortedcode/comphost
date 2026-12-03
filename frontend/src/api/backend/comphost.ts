@@ -388,3 +388,29 @@ export async function getStackPolicy(stackId: number): Promise<{ applies: boolea
 export async function setStackPolicyExempt(stackId: number, exempt: boolean): Promise<{ exempt: boolean }> {
 	return await api.put({ url: `/stacks/${stackId}/policy`, data: { exempt } });
 }
+
+export interface SecretKeyStatus {
+	/** where the key for stored secrets comes from */
+	source: "env" | "file";
+	/** the key in use doesn't open what's stored */
+	mismatch: boolean;
+	file: string;
+	fileExists: boolean;
+	/** secrets that couldn't be opened since the start */
+	unreadable: number;
+	/** COMPHOST_SECRET_KEY holds the same key as the file, so the file can go */
+	envMatchesFile: boolean;
+}
+
+export async function getSecretKeyStatus(): Promise<SecretKeyStatus> {
+	return await api.get({ url: "/comphost/secret-key" });
+}
+
+/** The key file's content as a line for .env (asks for the admin's password again). */
+export async function revealSecretKey(password: string): Promise<{ key: string; line: string }> {
+	return await api.post({ url: "/comphost/secret-key/reveal", data: { password } });
+}
+
+export async function removeSecretKeyFile(): Promise<SecretKeyStatus> {
+	return await api.del({ url: "/comphost/secret-key/file" });
+}

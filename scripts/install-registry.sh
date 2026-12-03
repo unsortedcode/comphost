@@ -126,6 +126,22 @@ current() { # current <KEY> <default>
 	printf '%s' "${val:-$def}"
 }
 
+# The key CompHost encrypts stored secrets with. Kept if set; taken over from
+# the data folder's secret.key when an earlier start made one there (moving it
+# out of /data is the point); made new otherwise.
+secret_key_for() { # $1: data dir
+	local k
+	k="$(current COMPHOST_SECRET_KEY)"
+	if [ -z "$k" ] && [ -s "$1/secret.key" ]; then
+		k="$(tr -d '\r\n' <"$1/secret.key")"
+	fi
+	if [ -z "$k" ]; then
+		k="$(head -c 48 /dev/urandom | base64 | tr -dc 'A-Za-z0-9')"
+		k="${k:0:43}"
+	fi
+	printf '%s' "$k"
+}
+
 abs_path() { # relative paths are taken relative to the install dir
 	case "$1" in /*) printf '%s' "$1" ;; *) printf '%s' "$COMPHOST_DIR/${1#./}" ;; esac
 }
@@ -328,6 +344,7 @@ install -d -m 700 "$DATA_DIR" "$LE_DIR"
 install -d -m 750 "$STACKS_DIR"
 [ -f "$ENV_FILE" ] && cp -p "$ENV_FILE" "$ENV_FILE.bak"
 
+SECRET_KEY="$(secret_key_for "$DATA_DIR")"
 umask 077
 cat >"$ENV_FILE" <<EOF
 # CompHost settings, written by install-registry.sh — re-run it to change them,
@@ -343,6 +360,9 @@ COMPHOST_DATA_DIR='$DATA_DIR'
 COMPHOST_LETSENCRYPT_DIR='$LE_DIR'
 TZ='$TZ_VAL'
 COMPHOST_DNS_WAIT_MS='$((DNS_WAIT_S * 1000))'
+# Encrypts the passwords and tokens CompHost stores. Keep a copy elsewhere:
+# without it they can't be read.
+COMPHOST_SECRET_KEY='$SECRET_KEY'
 EOF
 chmod 600 "$ENV_FILE"
 umask 022
@@ -365,6 +385,7 @@ services:
       INITIAL_ADMIN_EMAIL: "${COMPHOST_ADMIN_EMAIL:-}"
       INITIAL_ADMIN_PASSWORD: "${COMPHOST_ADMIN_PASSWORD:-}"
       COMPHOST_STACKS_DIR: "${COMPHOST_STACKS_DIR:-/opt/stacks}"
+      COMPHOST_SECRET_KEY: "${COMPHOST_SECRET_KEY:-}"
       COMPHOST_DNS_WAIT_MS: "${COMPHOST_DNS_WAIT_MS:-120000}"
       DISABLE_IPV6: "true"
     volumes:

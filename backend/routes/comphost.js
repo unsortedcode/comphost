@@ -3,6 +3,7 @@ import express from "express";
 import internalBackup from "../internal/backup.js";
 import internalCloudflare from "../internal/cloudflare.js";
 import internalRegistry from "../internal/registry.js";
+import internalSecrets from "../internal/secrets.js";
 import internalSmtpRelay from "../internal/smtp-relay.js";
 import jwtdecode from "../lib/express/jwt-decode.js";
 import validator from "../lib/validator/index.js";
@@ -119,6 +120,56 @@ router
 			res.status(200).send(await internalRegistry.delete(res.locals.access, Number.parseInt(req.params.id, 10)));
 		} catch (err) {
 			debug(logger, `${req.method} ${req.path}: ${err}`);
+			next(err);
+		}
+	});
+
+/**
+ * The key stored secrets are sealed with — GET /api/comphost/secret-key (where
+ * it comes from), POST …/reveal { password } (the key file, to move into .env),
+ * DELETE …/file (once .env holds the same key).
+ */
+router
+	.route("/secret-key")
+	.options((_, res) => res.sendStatus(204))
+	.all(jwtdecode())
+	.get(async (_req, res, next) => {
+		try {
+			res.status(200).send(await internalSecrets.status(res.locals.access));
+		} catch (err) {
+			next(err);
+		}
+	});
+
+router
+	.route("/secret-key/reveal")
+	.options((_, res) => res.sendStatus(204))
+	.all(jwtdecode())
+	.post(async (req, res, next) => {
+		try {
+			const data = await validator(
+				{
+					additionalProperties: false,
+					required: ["password"],
+					properties: { password: { type: "string", minLength: 1, maxLength: 200 } },
+				},
+				req.body,
+			);
+			res.setHeader("Cache-Control", "no-store");
+			res.status(200).send(await internalSecrets.revealKeyFile(res.locals.access, data.password));
+		} catch (err) {
+			next(err);
+		}
+	});
+
+router
+	.route("/secret-key/file")
+	.options((_, res) => res.sendStatus(204))
+	.all(jwtdecode())
+	.delete(async (_req, res, next) => {
+		try {
+			res.status(200).send(await internalSecrets.removeKeyFile(res.locals.access));
+		} catch (err) {
 			next(err);
 		}
 	});
