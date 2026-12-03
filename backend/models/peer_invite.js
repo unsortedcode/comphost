@@ -20,6 +20,10 @@ class PeerInvite extends Model {
 	static get tableName() {
 		return "peer_invite";
 	}
+
+	static get jsonAttributes() {
+		return ["scopes"];
+	}
 }
 
 export default PeerInvite;

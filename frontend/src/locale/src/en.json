@@ -1142,6 +1142,9 @@
 	"peers.category.users": {
 		"defaultMessage": "Users"
 	},
+	"peers.change": {
+		"defaultMessage": "change"
+	},
 	"peers.choice.create": {
 		"defaultMessage": "Create"
 	},
@@ -1180,6 +1183,117 @@
 	},
 	"peers.copy.users-created": {
 		"defaultMessage": "These users were created with a random password. Pass them on or set new ones now — they aren't shown again."
+	},
+	"peers.group": {
+		"defaultMessage": "Group"
+	},
+	"peers.group.connect": {
+		"defaultMessage": "Connect members"
+	},
+	"peers.group.help": {
+		"defaultMessage": "With this server as master, the members get paired with each other directly: each can see and run the others even while this server is down. A server becomes a member once its own admin allowed this server the group permission."
+	},
+	"peers.group.member-scopes": {
+		"defaultMessage": "What members may do on each other"
+	},
+	"peers.group.no-consent": {
+		"defaultMessage": "({name} hasn't allowed this server to manage its group membership)"
+	},
+	"peers.group.result.failed": {
+		"defaultMessage": "failed"
+	},
+	"peers.group.result.paired": {
+		"defaultMessage": "paired"
+	},
+	"peers.group.result.paired-already": {
+		"defaultMessage": "paired on their own already, left as is"
+	},
+	"peers.group.result.updated": {
+		"defaultMessage": "permissions updated"
+	},
+	"peers.group.save-scopes": {
+		"defaultMessage": "Save"
+	},
+	"peers.group.scopes-saved": {
+		"defaultMessage": "Saved. Connect members to apply it."
+	},
+	"peers.introduced": {
+		"defaultMessage": "Paired by its group master"
+	},
+	"peers.may-here": {
+		"defaultMessage": "{name} may here:"
+	},
+	"peers.may-there": {
+		"defaultMessage": "This server may on {name}:"
+	},
+	"peers.may-there.unknown": {
+		"defaultMessage": "not known yet (Test)"
+	},
+	"peers.pair-scopes": {
+		"defaultMessage": "What the other server may do here"
+	},
+	"peers.scope.fleet.manage": {
+		"defaultMessage": "Run, stop, update and redeploy its stacks, and read their logs"
+	},
+	"peers.scope.fleet.view": {
+		"defaultMessage": "See this server's health and stacks (Fleet)"
+	},
+	"peers.scope.group": {
+		"defaultMessage": "Introduce this server to the other members of its group, and set what they may do here"
+	},
+	"peers.scope.login": {
+		"defaultMessage": "Sign in here as an admin (Open on the Fleet page)"
+	},
+	"peers.scope.none": {
+		"defaultMessage": "nothing"
+	},
+	"peers.scope.settings.read": {
+		"defaultMessage": "Copy this server's settings (Cloudflare, mail relay, users and more)"
+	},
+	"peers.scope.settings.write": {
+		"defaultMessage": "Copy its settings to this server"
+	},
+	"peers.scope.short.fleet.manage": {
+		"defaultMessage": "manage stacks"
+	},
+	"peers.scope.short.fleet.view": {
+		"defaultMessage": "fleet"
+	},
+	"peers.scope.short.group": {
+		"defaultMessage": "group"
+	},
+	"peers.scope.short.login": {
+		"defaultMessage": "sign in"
+	},
+	"peers.scope.short.settings.read": {
+		"defaultMessage": "read settings"
+	},
+	"peers.scope.short.settings.write": {
+		"defaultMessage": "write settings"
+	},
+	"peers.scope.short.stacks.receive": {
+		"defaultMessage": "receive stacks"
+	},
+	"peers.scope.short.standby": {
+		"defaultMessage": "standby"
+	},
+	"peers.scope.short.sync": {
+		"defaultMessage": "sync"
+	},
+	"peers.scope.stacks.receive": {
+		"defaultMessage": "Move and copy stacks here, and keep their backups here"
+	},
+	"peers.scope.standby": {
+		"defaultMessage": "Keep warm standby copies of its stacks here"
+	},
+	"peers.scope.sync": {
+		"defaultMessage": "Keep this server's settings in sync, as its master"
+	},
+	"peers.scopes-saved": {
+		"defaultMessage": "Saved. {name} was told."
+	},
+	"peers.scopes-saved-untold": {
+		"defaultMessage": "Saved. {name} couldn't be reached to be told; it learns on its next call."
 	},
 	"peers.status.differs": {
 		"defaultMessage": "different"
@@ -1533,7 +1647,7 @@
 		"defaultMessage": "Copy settings"
 	},
 	"settings.peers.help": {
-		"defaultMessage": "Pair this CompHost with another one to copy settings between them and to move or copy stacks with their data. Paired instances can read each other's settings, secrets included — pair only with servers you run."
+		"defaultMessage": "Pair this CompHost with another one to see and run both from one place, copy settings and move or copy stacks with their data. Each side decides what the other may do on it; a new pairing shares only the Fleet view until you allow more. Reading settings includes their secrets — allow that only to servers you run."
 	},
 	"settings.peers.instance": {
 		"defaultMessage": "Instance"

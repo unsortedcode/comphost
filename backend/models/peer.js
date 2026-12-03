@@ -21,7 +21,7 @@ class Peer extends Model {
 		return "peer";
 	}
 	static get jsonAttributes() {
-		return ["meta", "sync_categories"];
+		return ["meta", "sync_categories", "scopes"];
 	}
 }
 

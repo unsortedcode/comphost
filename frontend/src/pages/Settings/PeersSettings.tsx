@@ -5,8 +5,10 @@ import { Alert } from "react-bootstrap";
 import {
 	createPairingCode,
 	getPeers,
+	type PeerScope,
 	pairWith,
 	setInstanceName,
+	setPeerScopes,
 	stopFollowing,
 	testPeer,
 	unpair,
@@ -15,6 +17,8 @@ import { Button } from "src/components";
 import { useLocaleState } from "src/context";
 import { formatDateTime, intl, T } from "src/locale";
 import { showCopySettingsModal, showDeleteConfirmModal, showPeerSyncModal } from "src/modals";
+import PeerGroup from "./PeerGroup";
+import { ScopeBadges, ScopePicker } from "./PeerScopes";
 
 /**
  * Pairing with other CompHost instances: one makes a code, the other pastes
@@ -29,6 +33,11 @@ export default function PeersSettings() {
 	const [code, setCode] = useState<{ code: string; minutes: number } | null>(null);
 	const [paste, setPaste] = useState("");
 	const [untrusted, setUntrusted] = useState(false);
+	// What the other server may do here: for a code this server makes, and for one it uses.
+	const [inviteScopes, setInviteScopes] = useState<PeerScope[]>(["fleet.view"]);
+	const [pairScopes, setPairScopes] = useState<PeerScope[]>(["fleet.view"]);
+	const [editing, setEditing] = useState(0);
+	const [editScopes, setEditScopes] = useState<PeerScope[]>([]);
 	const [busy, setBusy] = useState("");
 	const [error, setError] = useState<ReactNode | null>(null);
 	const [notice, setNotice] = useState<ReactNode | null>(null);
@@ -154,6 +163,81 @@ export default function PeersSettings() {
 											)}
 										</div>
 									)}
+									<div className="small mt-1">
+										<span className="text-secondary me-1">
+											<T id="peers.may-here" data={{ name: p.name }} />
+										</span>
+										<ScopeBadges scopes={p.scopes} />
+										<a
+											href="#"
+											className="ms-1"
+											onClick={(e) => {
+												e.preventDefault();
+												setEditing(editing === p.id ? 0 : p.id);
+												setEditScopes(p.scopes);
+											}}
+										>
+											<T id="peers.change" />
+										</a>
+									</div>
+									<div className="small mt-1">
+										<span className="text-secondary me-1">
+											<T id="peers.may-there" data={{ name: p.name }} />
+										</span>
+										{p.granted ? (
+											<ScopeBadges scopes={p.granted} />
+										) : (
+											<span className="text-secondary">
+												<T id="peers.may-there.unknown" />
+											</span>
+										)}
+									</div>
+									{p.meta?.introducedBy ? (
+										<div className="small text-secondary mt-1">
+											<T id="peers.introduced" />
+										</div>
+									) : null}
+									{editing === p.id && (
+										<div className="border rounded p-2 mt-2">
+											<div className="small fw-bold mb-1">
+												<T id="peers.may-here" data={{ name: p.name }} />
+											</div>
+											<ScopePicker
+												value={editScopes}
+												onChange={setEditScopes}
+												disabled={!!busy}
+											/>
+											<div className="d-flex gap-2 mt-1">
+												<Button
+													size="sm"
+													actionType="primary"
+													disabled={!!busy}
+													isLoading={busy === `scopes-${p.id}`}
+													onClick={() =>
+														run(`scopes-${p.id}`, async () => {
+															const r = await setPeerScopes(p.id, editScopes);
+															setEditing(0);
+															return (
+																<T
+																	id={
+																		r.told
+																			? "peers.scopes-saved"
+																			: "peers.scopes-saved-untold"
+																	}
+																	data={{ name: p.name }}
+																/>
+															);
+														})
+													}
+												>
+													<T id="save" />
+												</Button>
+												<Button size="sm" disabled={!!busy} onClick={() => setEditing(0)}>
+													<T id="cancel" />
+												</Button>
+											</div>
+										</div>
+									)}
 								</td>
 								<td className="small text-nowrap">
 									{p.lastSeen ? formatDateTime(p.lastSeen, locale) : "—"}
@@ -248,6 +332,8 @@ export default function PeersSettings() {
 				</p>
 			) : null}
 
+			{peers.data?.peers.length ? <PeerGroup peers={peers.data.peers} run={run} busy={busy} /> : null}
+
 			<div className="row g-4">
 				<div className="col-md-6">
 					<h4>
@@ -256,6 +342,14 @@ export default function PeersSettings() {
 					<p className="text-secondary small">
 						<T id="settings.peers.make-code-help" data={{ url: origin }} />
 					</p>
+					{!code && (
+						<div className="mb-2">
+							<div className="small fw-bold mb-1">
+								<T id="peers.pair-scopes" />
+							</div>
+							<ScopePicker value={inviteScopes} onChange={setInviteScopes} disabled={!!busy} />
+						</div>
+					)}
 					{code ? (
 						<>
 							<textarea
@@ -280,7 +374,7 @@ export default function PeersSettings() {
 							isLoading={busy === "code"}
 							onClick={() =>
 								run("code", async () => {
-									setCode(await createPairingCode(origin));
+									setCode(await createPairingCode(origin, inviteScopes));
 									return undefined;
 								})
 							}
@@ -300,6 +394,12 @@ export default function PeersSettings() {
 						placeholder="eyJ2Ijox…"
 						onChange={(e) => setPaste(e.target.value.trim())}
 					/>
+					<div className="mb-2">
+						<div className="small fw-bold mb-1">
+							<T id="peers.pair-scopes" />
+						</div>
+						<ScopePicker value={pairScopes} onChange={setPairScopes} disabled={!!busy} />
+					</div>
 					<label className="form-check mb-2">
 						<input
 							type="checkbox"
@@ -317,7 +417,7 @@ export default function PeersSettings() {
 						isLoading={busy === "pair"}
 						onClick={() =>
 							run("pair", async () => {
-								const p = await pairWith(paste, origin, untrusted);
+								const p = await pairWith(paste, origin, untrusted, pairScopes);
 								setPaste("");
 								return <T id="settings.peers.paired" data={{ name: p.name }} />;
 							})

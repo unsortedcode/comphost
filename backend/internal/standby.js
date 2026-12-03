@@ -23,7 +23,7 @@ import userModel from "../models/user.js";
 import { repoDirOf } from "../routes/peer-repo.js";
 import internalAuditLog from "./audit-log.js";
 import internalFleet from "./fleet.js";
-import internalPeer from "./peer.js";
+import internalPeer, { hasScope } from "./peer.js";
 import internalRestore from "./restore.js";
 import internalSettingsSync from "./settings-sync.js";
 import internalSnapshot from "./snapshot.js";
@@ -456,7 +456,12 @@ const internalStandby = {
 	// --- called by the standby, on the primary ------------------------------------
 
 	/** Is the stack running here? */
-	status: async (name) => {
+	status: async (name, peer) => {
+		// Only for a server this one keeps a standby on, or that may see its stacks.
+		if (peer && !hasScope(peer, "fleet.view")) {
+			const keeps = await standbyModel.query().where("peer_id", peer.id).first();
+			if (!keeps) throw new errs.ValidationError("This server keeps no standby there");
+		}
 		const stack = await stackModel.query().where("is_deleted", 0).andWhere("name", name).first();
 		if (!stack) return { exists: false, running: false };
 		const containers = (await internalStack.liveContainers()).filter((c) => c.stack_id === stack.id);

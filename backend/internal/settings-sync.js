@@ -250,6 +250,8 @@ const internalSettingsSync = {
 			return { ok: true };
 		}
 		if (role !== "follower") throw new errs.ValidationError(`Unknown role ${role}`);
+		// Becoming a follower is this server's admin's choice.
+		await internalPeer.requireScope(peer, "sync");
 		if (peer.role === "master") {
 			throw new errs.ValidationError(`This server is already the master of ${peer.name}`);
 		}

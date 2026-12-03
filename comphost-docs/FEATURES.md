@@ -326,6 +326,21 @@ update or restore they start, is checked first:
   each side pins the certificate the other presents while pairing, and every
   later call must present it. Unpairing on either side removes the pairing on
   both. Pairings made over plain http before 0.20 stop working until re-paired.
+- **What each may do** — every pairing has permissions on each side, chosen by
+  that side's admin for the other server: see it in the Fleet view; run, stop
+  and update its stacks and read their logs; sign in to it; move and copy stacks
+  to it (and keep their backups there); keep standby copies there; read its
+  settings (secrets included); write settings to it; keep its settings in sync
+  as its master; manage its group membership. Both pairing forms ask what the
+  other may do; a new pairing allows only the Fleet view, and pairings from
+  before 0.24 keep everything they could do. Each server's page also shows what
+  it may do on the other, and a refusal names the permission that's missing.
+- **Groups** — a server can act as master for others that allowed it the group
+  permission: "Connect members" pairs every member with every other one
+  directly (the master vouches for their pinned certificates) with the
+  permissions it sets for members, and updates those permissions later on the
+  pairings it made. Members keep seeing and running each other while the master
+  is down. Taking back the group permission ends the master's say; pairings stay.
 - **Copy settings** — in either direction: Cloudflare, registry logins, backup
   targets (with their repository passwords, so backups made by one instance can
   be restored on the other), the mail relay (settings, servers, routes), access

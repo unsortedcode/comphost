@@ -27,6 +27,42 @@ import internalAuditLog from "./audit-log.js";
 import internalComphostSetting from "./comphost-setting.js";
 
 const INVITE_MINUTES = 10;
+
+/**
+ * What a paired server may do here. Each side's admin chooses for the other;
+ * every /api/peer call needs its scope.
+ */
+export const PEER_SCOPES = [
+	"fleet.view",
+	"fleet.manage",
+	"login",
+	"stacks.receive",
+	"standby",
+	"settings.read",
+	"settings.write",
+	"sync",
+	"group",
+];
+/** A new pairing, unless its admin chooses more: seeing this server in the fleet view. */
+export const DEFAULT_SCOPES = ["fleet.view"];
+
+export const cleanScopes = (list) =>
+	Array.isArray(list) ? PEER_SCOPES.filter((s) => list.includes(s)) : [...DEFAULT_SCOPES];
+
+const SCOPE_WORDS = {
+	"fleet.view": "see its health and stacks",
+	"fleet.manage": "run, stop and update its stacks and read their logs",
+	login: "sign in to it",
+	"stacks.receive": "move and copy stacks to it",
+	standby: "keep standby copies there",
+	"settings.read": "copy its settings",
+	"settings.write": "copy settings to it",
+	sync: "keep its settings in sync",
+	group: "introduce it to its group and set what members may do there",
+};
+
+/** Does the paired server `peer` have any of these scopes here? */
+export const hasScope = (peer, ...scopes) => scopes.some((s) => (peer?.scopes || []).includes(s));
 /**
  * Another server's name as we show and mail it: one line of printable text, at
  * most 100 characters. It ends up in mail subjects and audit entries.
@@ -64,7 +100,7 @@ const localStamp = (d) => {
  * call), and never a loopback name — that would be "this machine" to whichever
  * server uses it.
  */
-const normaliseUrl = (url) => {
+export const normaliseUrl = (url) => {
 	let u;
 	try {
 		u = new URL(String(url || "").trim());
@@ -102,6 +138,10 @@ const safePeer = (row) =>
 		pinned: !!row.cert_fingerprint,
 		role: row.role || "independent",
 		sync_categories: row.sync_categories || [],
+		// What it may do here, and (as it last said) what this server may do there.
+		scopes: row.scopes || [],
+		granted: row.meta?.granted || null,
+		group_member: !!row.group_member,
 		// Never the transfer repository's password.
 		meta: Object.fromEntries(Object.entries(row.meta || {}).filter(([k]) => k !== "repo_password")),
 	};
@@ -272,8 +312,17 @@ const internalPeer = {
 	 * A one-time pairing code for another instance to paste. `url` is the
 	 * address this instance is reached at (the admin page's own origin).
 	 */
-	createInvite: async (access, { url }) => {
+	createInvite: async (access, { url, scopes }) => {
 		await access.can("settings:update");
+		return internalPeer.newInvite({ url, scopes, createdBy: access.token.getUserId(1) });
+	},
+
+	/**
+	 * The code itself. `scopes` is what the server that uses it may do here;
+	 * `expectFingerprint` the certificate it must present (a group master
+	 * vouching for it); `note` who asked for the code.
+	 */
+	newInvite: async ({ url, scopes, createdBy, expectFingerprint = "", note = "" }) => {
 		const base = normaliseUrl(url);
 		const secret = newKey();
 		const expires = new Date(Date.now() + INVITE_MINUTES * 60 * 1000);
@@ -281,7 +330,10 @@ const internalPeer = {
 			secret_hash: sha256(secret),
 			expires_on: localStamp(expires),
 			used: 0,
-			created_by: access.token.getUserId(1),
+			created_by: createdBy || 1,
+			scopes: cleanScopes(scopes),
+			expect_fingerprint: expectFingerprint || "",
+			note: note || "",
 		});
 		const code = Buffer.from(JSON.stringify({ v: 1, url: base, invite: row.id, secret })).toString("base64url");
 		return { code, expires_on: row.expires_on, minutes: INVITE_MINUTES };
@@ -292,8 +344,31 @@ const internalPeer = {
 	 * reaches this one; `untrustedCert` pins its certificate instead of
 	 * requiring a publicly trusted one.
 	 */
-	pair: async (access, { code, url, name, untrustedCert }) => {
+	pair: async (access, { code, url, name, untrustedCert, scopes }) => {
 		await access.can("settings:update");
+		const paired = await internalPeer.pairWithCode({
+			code,
+			url,
+			name,
+			untrustedCert,
+			scopes,
+			createdBy: access.token.getUserId(1),
+		});
+		await internalAuditLog.add(access, {
+			action: "paired",
+			object_type: "peer",
+			object_id: paired.id,
+			meta: { name: paired.name, url: paired.url, pinned: paired.pinned, scopes: paired.scopes },
+		});
+		return paired;
+	},
+
+	/**
+	 * pair() without the admin check: also how a group member joins another
+	 * when its master introduces them (`pin`: the certificate the master knows
+	 * the other one by; `meta`: kept on the pairing).
+	 */
+	pairWithCode: async ({ code, url, name, untrustedCert, scopes, createdBy, pin = "", meta = {} }) => {
 		let invite;
 		try {
 			invite = JSON.parse(Buffer.from(String(code || "").trim(), "base64url").toString());
@@ -317,9 +392,11 @@ const internalPeer = {
 			url: remoteUrl,
 			our_key_hash: sha256(keyForThem),
 			status: "pending",
-			created_by: access.token.getUserId(1),
+			created_by: createdBy || 1,
+			scopes: cleanScopes(scopes),
 			meta: { self_url: selfUrl },
 		});
+		const pinned = !!(pin || untrustedCert);
 		try {
 			const res = await rawRequest(remoteUrl, "POST", "/api/peer/pair", {
 				body: {
@@ -331,25 +408,24 @@ const internalPeer = {
 					key: keyForThem,
 					// May the other side pin this server's certificate if it isn't
 					// publicly trusted? Only when this admin accepted that for theirs.
-					untrusted_cert: !!untrustedCert,
+					untrusted_cert: pinned,
 				},
-				trustAny: !!untrustedCert,
+				...(pin ? { pin } : { trustAny: !!untrustedCert }),
 			});
 			if (res.status !== 200 || !res.json?.peer_id || !res.json?.key) throw errorFrom(res, "Pairing was refused");
 			const paired = await peerModel.query().patchAndFetchById(row.id, {
 				name: cleanPeerName(res.json.name || row.name),
 				remote_id: res.json.peer_id,
 				their_key: res.json.key,
-				cert_fingerprint: untrustedCert ? res.fingerprint : "",
+				cert_fingerprint: pinned ? res.fingerprint : "",
 				status: "paired",
 				last_seen: now(),
-				meta: { self_url: selfUrl, version: res.json.version || null },
-			});
-			await internalAuditLog.add(access, {
-				action: "paired",
-				object_type: "peer",
-				object_id: paired.id,
-				meta: { name: paired.name, url: paired.url, pinned: !!paired.cert_fingerprint },
+				meta: {
+					...meta,
+					self_url: selfUrl,
+					version: res.json.version || null,
+					granted: res.json.scopes || null,
+				},
 			});
 			return safePeer(paired);
 		} catch (err) {
@@ -376,8 +452,23 @@ const internalPeer = {
 		// caller's admin accepted that.
 		let fingerprint = "";
 		try {
-			await rawRequest(remoteUrl, "GET", "/api/", { timeoutMs: 15 * 1000 });
+			if (row.expect_fingerprint) {
+				// A group master vouched for this server: it must present the
+				// certificate the master knows it by.
+				const probe = await rawRequest(remoteUrl, "GET", "/api/", {
+					pin: row.expect_fingerprint,
+					timeoutMs: 15 * 1000,
+				});
+				fingerprint = probe.fingerprint;
+			} else {
+				await rawRequest(remoteUrl, "GET", "/api/", { timeoutMs: 15 * 1000 });
+			}
 		} catch (err) {
+			if (row.expect_fingerprint) {
+				throw new errs.ValidationError(
+					`${remoteUrl} doesn't present the certificate its group knows it by (${err.message})`,
+				);
+			}
 			if (!untrusted_cert) {
 				throw new errs.ValidationError(
 					`This server can't reach ${remoteUrl} over trusted https (${err.message}); if its certificate isn't publicly trusted, tick that when pairing`,
@@ -390,7 +481,12 @@ const internalPeer = {
 			);
 			fingerprint = probe.fingerprint;
 		}
+		if (await peerModel.query().where("url", remoteUrl).andWhere("status", "paired").first()) {
+			throw new errs.ValidationError(`Already paired with ${remoteUrl}`);
+		}
 		const keyForThem = newKey();
+		const scopes = cleanScopes(row.scopes);
+		const introducedBy = /^group:\d+$/.test(row.note || "") ? Number(row.note.slice(6)) : 0;
 		const peer = await peerModel.query().insertAndFetch({
 			name: cleanPeerName(name || new URL(remoteUrl).hostname),
 			url: remoteUrl,
@@ -401,7 +497,8 @@ const internalPeer = {
 			status: "paired",
 			last_seen: now(),
 			created_by: row.created_by,
-			meta: {},
+			scopes,
+			meta: introducedBy ? { introduced_by: introducedBy } : {},
 		});
 		logger.info(`Paired with ${peer.name} (${peer.url})`);
 		await internalAuditLog.add(internalPeer.systemAccess(row.created_by), {
@@ -417,6 +514,8 @@ const internalPeer = {
 			// name set, the caller falls back to our hostname, which it knows.
 			name: await internalPeer.selfName(),
 			version: pjson.version,
+			// What the caller may do here.
+			scopes,
 		};
 	},
 
@@ -489,7 +588,7 @@ const internalPeer = {
 				last_seen: now(),
 				// The other side may have been given a name since pairing.
 				...(hello.name ? { name: cleanPeerName(hello.name) } : {}),
-				meta: { ...(peer.meta || {}), version: hello.version },
+				meta: { ...(peer.meta || {}), version: hello.version, granted: hello.scopes || null },
 			})
 			.where("id", peer.id);
 		return { ok: true, name: hello.name, version: hello.version, ms: Date.now() - started };
@@ -524,8 +623,58 @@ const internalPeer = {
 			);
 		}),
 
-	/** What a peer gets from GET /api/peer/hello. */
-	hello: async () => ({ name: await internalPeer.selfName(), version: pjson.version }),
+	/** What a peer gets from GET /api/peer/hello: also what it may do here. */
+	hello: async (peer) => ({
+		name: await internalPeer.selfName(),
+		version: pjson.version,
+		scopes: peer?.scopes || [],
+	}),
+
+	/** Refuses unless the calling server was given one of these scopes here. */
+	requireScope: async (peer, ...scopes) => {
+		if (hasScope(peer, ...scopes)) return;
+		throw new errs.ValidationError(
+			`${(await internalPeer.selfName()) || "That server"} hasn't allowed ${peer?.name || "this server"} to ${SCOPE_WORDS[scopes[0]] || scopes[0]} (${scopes.join(" or ")})`,
+		);
+	},
+
+	/**
+	 * This server's admin decides what `peerId` may do here. The other side is
+	 * told (best effort); taking away "sync" stops following it.
+	 */
+	setScopes: async (access, peerId, scopes) => {
+		await access.can("settings:update");
+		const peer = await internalPeer.getRaw(access, peerId);
+		const next = cleanScopes(scopes);
+		await peerModel.query().patch({ scopes: next }).where("id", peer.id);
+		await internalAuditLog.add(access, {
+			action: "updated",
+			object_type: "peer",
+			object_id: peer.id,
+			meta: { name: peer.name, scopes: next, before: peer.scopes || [] },
+		});
+		if (peer.role === "follower" && !next.includes("sync")) {
+			const { default: internalSettingsSync } = await import("./settings-sync.js");
+			await internalSettingsSync.stopFollowing(access, peer.id).catch(() => null);
+		}
+		let told = true;
+		await internalPeer
+			.call(peer, "POST", "/api/peer/grants", { scopes: next }, { timeoutMs: 10 * 1000 })
+			.catch(() => {
+				told = false;
+			});
+		return { scopes: next, told };
+	},
+
+	/** The other side changed what this server may do there. */
+	receiveGrants: async (peer, scopes) => {
+		const fresh = await peerModel.query().findById(peer.id);
+		await peerModel
+			.query()
+			.patch({ meta: { ...(fresh?.meta || {}), granted: cleanScopes(scopes) } })
+			.where("id", peer.id);
+		return { ok: true };
+	},
 
 	/** Unpair: forget the peer here and tell it to forget us (best effort). */
 	remove: async (access, id) => {

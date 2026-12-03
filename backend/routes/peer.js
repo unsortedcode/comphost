@@ -5,6 +5,7 @@ import bodyParser from "body-parser";
 import express from "express";
 import internalFleet from "../internal/fleet.js";
 import internalPeer from "../internal/peer.js";
+import internalPeerGroup from "../internal/peer-group.js";
 import internalSettingsSync from "../internal/settings-sync.js";
 import internalSettingsTransfer from "../internal/settings-transfer.js";
 import internalStackMove from "../internal/stack-move.js";
@@ -73,13 +74,122 @@ router.use(async (req, res, next) => {
 // only parsed for a paired instance. No compressed bodies, so the size is real.
 router.use(bodyParser.json({ limit: "25mb", inflate: false }));
 
+// What the caller may do here is this server's admin's choice (Paired
+// instances → what it may do here). Housekeeping (hello, unpaired, grants,
+// released, forget) is always allowed; /sync/role and the standby status calls
+// check for themselves.
+const SCOPE_OF = [
+	[/^\/settings\/export$/, ["settings.read"]],
+	[/^\/settings\/(preview|apply)$/, ["settings.write"]],
+	[/^\/stacks\//, ["stacks.receive"]],
+	[/^\/repo(\/|$)/, ["stacks.receive", "standby"]],
+	[/^\/fleet\/summary$/, ["fleet.view"]],
+	[/^\/fleet\/stacks\//, ["fleet.manage"]],
+	[/^\/fleet\/login-ticket$/, ["login"]],
+	[/^\/sync\/apply$/, ["sync"]],
+	[/^\/standby\/update$/, ["standby"]],
+	[/^\/group\//, ["group"]],
+];
+router.use(async (req, res, next) => {
+	const rule = SCOPE_OF.find(([re]) => re.test(req.path));
+	if (!rule) {
+		next();
+		return;
+	}
+	try {
+		await internalPeer.requireScope(res.locals.peer, ...rule[1]);
+		next();
+	} catch (err) {
+		next(err);
+	}
+});
+
 /** The restic repository this peer writes stacks into (moves and copies). */
 router.use("/repo", peerRepoRoutes);
 
-/** GET /api/peer/hello — name and version, to check the pairing */
+/** GET /api/peer/hello — name, version, and what the caller may do here */
 router.get(
 	"/hello",
-	answer(() => internalPeer.hello()),
+	answer((_, res) => internalPeer.hello(res.locals.peer)),
+);
+
+/** POST /api/peer/grants { scopes } — the caller changed what this server may do there */
+router.post(
+	"/grants",
+	answer((req, res) => internalPeer.receiveGrants(res.locals.peer, req.body?.scopes)),
+);
+
+/** GET /api/peer/group/peers — the servers this one is paired with (for its group master) */
+router.get(
+	"/group/peers",
+	answer((_, res) => internalPeerGroup.memberPeers(res.locals.peer)),
+);
+
+/** POST /api/peer/group/invite — the group master asks for a code another member will use */
+router.post(
+	"/group/invite",
+	answer(async (req, res) =>
+		internalPeerGroup.memberInvite(
+			res.locals.peer,
+			await validator(
+				{
+					additionalProperties: false,
+					required: ["self_url", "for_url", "scopes"],
+					properties: {
+						self_url: { type: "string", minLength: 1, maxLength: 500 },
+						for_url: { type: "string", minLength: 1, maxLength: 500 },
+						scopes: { type: "array", items: { type: "string" }, maxItems: 20 },
+						expect_fingerprint: { type: "string", maxLength: 200 },
+					},
+				},
+				req.body,
+			),
+		),
+	),
+);
+
+/** POST /api/peer/group/join — the group master hands over another member's code */
+router.post(
+	"/group/join",
+	answer(async (req, res) =>
+		internalPeerGroup.memberJoin(
+			res.locals.peer,
+			await validator(
+				{
+					additionalProperties: false,
+					required: ["code", "self_url", "scopes"],
+					properties: {
+						code: { type: "string", minLength: 1, maxLength: 4000 },
+						self_url: { type: "string", minLength: 1, maxLength: 500 },
+						scopes: { type: "array", items: { type: "string" }, maxItems: 20 },
+						expect_fingerprint: { type: "string", maxLength: 200 },
+					},
+				},
+				req.body,
+			),
+		),
+	),
+);
+
+/** POST /api/peer/group/scopes { url, scopes } — the group master sets what another member may do here */
+router.post(
+	"/group/scopes",
+	answer(async (req, res) =>
+		internalPeerGroup.memberScopes(
+			res.locals.peer,
+			await validator(
+				{
+					additionalProperties: false,
+					required: ["url", "scopes"],
+					properties: {
+						url: { type: "string", minLength: 1, maxLength: 500 },
+						scopes: { type: "array", items: { type: "string" }, maxItems: 20 },
+					},
+				},
+				req.body,
+			),
+		),
+	),
 );
 
 /** POST /api/peer/unpaired — the other side unpaired */
@@ -244,7 +354,7 @@ router.post(
 /** GET /api/peer/standby/status?stack= — is it running here (asked by the standby) */
 router.get(
 	"/standby/status",
-	answer((req) => internalStandby.status(String(req.query.stack || ""))),
+	answer((req, res) => internalStandby.status(String(req.query.stack || ""), res.locals.peer)),
 );
 
 /** POST /api/peer/standby/failed-over { source_stack } — the standby took over: stop it here */

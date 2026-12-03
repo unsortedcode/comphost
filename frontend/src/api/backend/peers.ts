@@ -1,5 +1,19 @@
 import * as api from "./base";
 
+/** What a paired server may do on another; each side's admin chooses for the other. */
+export const PEER_SCOPES = [
+	"fleet.view",
+	"fleet.manage",
+	"login",
+	"stacks.receive",
+	"standby",
+	"settings.read",
+	"settings.write",
+	"sync",
+	"group",
+] as const;
+export type PeerScope = (typeof PEER_SCOPES)[number];
+
 export interface Peer {
 	id: number;
 	createdOn: string;
@@ -12,7 +26,15 @@ export interface Peer {
 	/** master: this server keeps that one's settings in sync; follower: the other way round */
 	role: "independent" | "master" | "follower";
 	syncCategories: string[];
+	/** what it may do here */
+	scopes: PeerScope[];
+	/** what this server may do there, as it last said; null: not asked yet */
+	granted: PeerScope[] | null;
+	/** in this server's group (as its master) */
+	groupMember: boolean;
 	meta: {
+		/** the group master (its pairing id here) that introduced it */
+		introducedBy?: number;
 		version?: string | null;
 		selfUrl?: string;
 		sync?: { at: string; ok: boolean; changed?: number; error?: string; failed?: string[]; skipped?: string[] };
@@ -57,12 +79,53 @@ export async function setInstanceName(name: string): Promise<{ name: string }> {
 	return await api.put({ url: "/peers/self", data: { name } });
 }
 
-export async function createPairingCode(url: string): Promise<{ code: string; expiresOn: string; minutes: number }> {
-	return await api.post({ url: "/peers/invite", data: { url } });
+/** `scopes`: what the server that uses the code may do here. */
+export async function createPairingCode(
+	url: string,
+	scopes: PeerScope[],
+): Promise<{ code: string; expiresOn: string; minutes: number }> {
+	return await api.post({ url: "/peers/invite", data: { url, scopes } });
 }
 
-export async function pairWith(code: string, url: string, untrustedCert: boolean): Promise<Peer> {
-	return await api.post({ url: "/peers/pair", data: { code, url, untrustedCert } });
+/** `scopes`: what the server that made the code may do here. */
+export async function pairWith(code: string, url: string, untrustedCert: boolean, scopes: PeerScope[]): Promise<Peer> {
+	return await api.post({ url: "/peers/pair", data: { code, url, untrustedCert, scopes } });
+}
+
+/** What a paired server may do here. */
+export async function setPeerScopes(id: number, scopes: PeerScope[]): Promise<{ scopes: PeerScope[]; told: boolean }> {
+	return await api.put({ url: `/peers/${id}/scopes`, data: { scopes } });
+}
+
+export interface PeerGroup {
+	/** what members may do on each other */
+	memberScopes: PeerScope[];
+	members: { id: number; name: string; url: string }[];
+}
+
+export async function getPeerGroup(): Promise<PeerGroup> {
+	return await api.get({ url: "/peers/group" });
+}
+
+export async function setPeerGroupScopes(memberScopes: PeerScope[]): Promise<PeerGroup> {
+	return await api.put({ url: "/peers/group", data: { memberScopes } });
+}
+
+export async function setPeerGroupMember(id: number, member: boolean): Promise<{ member: boolean }> {
+	return await api.put({ url: `/peers/${id}/group`, data: { member } });
+}
+
+/** Pair every member with every other one, with the member scopes. */
+export async function connectPeerGroup(): Promise<{
+	scopes: PeerScope[];
+	results: {
+		a: string;
+		b: string | null;
+		result: "paired" | "updated" | "paired-already" | "failed";
+		error?: string;
+	}[];
+}> {
+	return await api.post({ url: "/peers/group/connect" });
 }
 
 export async function unpair(id: number): Promise<{ ok: boolean; told: boolean }> {

@@ -1,12 +1,16 @@
 // Paired instances, for the admin UI — /api/peers. The calls the instances
 // make to each other live in routes/peer.js.
 import express from "express";
-import internalPeer from "../internal/peer.js";
+import internalPeer, { PEER_SCOPES } from "../internal/peer.js";
+import internalPeerGroup from "../internal/peer-group.js";
 import internalSettingsSync from "../internal/settings-sync.js";
 import internalSettingsTransfer from "../internal/settings-transfer.js";
 import jwtdecode from "../lib/express/jwt-decode.js";
 import validator from "../lib/validator/index.js";
 import { debug, express as logger } from "../logger.js";
+
+/** What a paired server may do here. */
+const SCOPES_SCHEMA = { type: "array", maxItems: 20, items: { type: "string", enum: PEER_SCOPES } };
 
 const router = express.Router({ caseSensitive: true, strict: true, mergeParams: true });
 
@@ -73,7 +77,10 @@ router
 				{
 					additionalProperties: false,
 					required: ["url"],
-					properties: { url: { type: "string", minLength: 1 } },
+					properties: {
+						url: { type: "string", minLength: 1 },
+						scopes: SCOPES_SCHEMA,
+					},
 				},
 				req.body,
 			);
@@ -97,6 +104,7 @@ router
 						url: { type: "string", minLength: 1 },
 						name: { type: "string" },
 						untrusted_cert: { type: "boolean" },
+						scopes: SCOPES_SCHEMA,
 					},
 				},
 				req.body,
@@ -106,9 +114,37 @@ router
 				url: data.url,
 				name: data.name,
 				untrustedCert: !!data.untrusted_cert,
+				scopes: data.scopes,
 			});
 		}),
 	);
+
+/** GET /api/peers/group · PUT { member_scopes } — this server's group, as its master */
+router
+	.route("/group")
+	.options((_, res) => res.sendStatus(204))
+	.all(jwtdecode())
+	.get(answer((_, res) => internalPeerGroup.get(res.locals.access)))
+	.put(
+		answer(async (req, res) => {
+			const data = await validator(
+				{
+					additionalProperties: false,
+					required: ["member_scopes"],
+					properties: { member_scopes: SCOPES_SCHEMA },
+				},
+				req.body,
+			);
+			return internalPeerGroup.setMemberScopes(res.locals.access, data.member_scopes);
+		}),
+	);
+
+/** POST /api/peers/group/connect — pair every member with every other one */
+router
+	.route("/group/connect")
+	.options((_, res) => res.sendStatus(204))
+	.all(jwtdecode())
+	.post(answer((_, res) => internalPeerGroup.connect(res.locals.access)));
 
 /** What can be copied — GET /api/peers/categories */
 router
@@ -177,6 +213,36 @@ router
 				req.body,
 			);
 			return internalSettingsSync.setRole(res.locals.access, idOf(req), data);
+		}),
+	);
+
+/** PUT /api/peers/:id/scopes { scopes } — what that server may do here */
+router
+	.route("/:peer_id/scopes")
+	.options((_, res) => res.sendStatus(204))
+	.all(jwtdecode())
+	.put(
+		answer(async (req, res) => {
+			const data = await validator(
+				{ additionalProperties: false, required: ["scopes"], properties: { scopes: SCOPES_SCHEMA } },
+				req.body,
+			);
+			return internalPeer.setScopes(res.locals.access, idOf(req), data.scopes);
+		}),
+	);
+
+/** PUT /api/peers/:id/group { member } — in this server's group or not */
+router
+	.route("/:peer_id/group")
+	.options((_, res) => res.sendStatus(204))
+	.all(jwtdecode())
+	.put(
+		answer(async (req, res) => {
+			const data = await validator(
+				{ additionalProperties: false, required: ["member"], properties: { member: { type: "boolean" } } },
+				req.body,
+			);
+			return internalPeerGroup.setMember(res.locals.access, idOf(req), data.member);
 		}),
 	);
 
