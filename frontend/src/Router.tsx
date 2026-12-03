@@ -1,5 +1,7 @@
+import { useQuery } from "@tanstack/react-query";
 import { lazy, Suspense, useEffect } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { getMfaStatus } from "src/api/backend";
 import {
 	ErrorNotFound,
 	LoadingPage,
@@ -12,6 +14,7 @@ import {
 } from "src/components";
 import { useAuthState } from "src/context";
 import { useHealth, useSiteName } from "src/hooks";
+import MfaRequired from "src/pages/MfaRequired";
 
 const Setup = lazy(() => import("src/pages/Setup"));
 const Login = lazy(() => import("src/pages/Login"));
@@ -37,6 +40,14 @@ function Router() {
 		document.title = siteName;
 	}, [siteName]);
 	const { authenticated } = useAuthState();
+	// Admins without a second factor set one up before anything else.
+	const mfa = useQuery({
+		queryKey: ["mfa", "me"],
+		queryFn: () => getMfaStatus("me"),
+		enabled: authenticated,
+		retry: false,
+		staleTime: 60 * 1000,
+	});
 
 	if (health.isLoading) {
 		return <LoadingPage />;
@@ -54,6 +65,14 @@ function Router() {
 		return (
 			<Suspense fallback={<LoadingPage />}>
 				<Login />
+			</Suspense>
+		);
+	}
+
+	if (mfa.data?.required) {
+		return (
+			<Suspense fallback={<LoadingPage />}>
+				<MfaRequired />
 			</Suspense>
 		);
 	}

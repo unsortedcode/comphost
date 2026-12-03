@@ -39,6 +39,8 @@ services:
       COMPHOST_STACKS_DIR: "${COMPHOST_STACKS_DIR:-/opt/stacks}"
       # Encrypts stored passwords and tokens; without it a key file in /data is used.
       COMPHOST_SECRET_KEY: "${COMPHOST_SECRET_KEY:-}"
+      COMPHOST_ADMIN_2FA: "${COMPHOST_ADMIN_2FA:-}"
+      COMPHOST_DISABLE_2FA: "${COMPHOST_DISABLE_2FA:-}"
       # How long to wait for a new DNS record to become answerable before
       # requesting a certificate for it.
       COMPHOST_DNS_WAIT_MS: "${COMPHOST_DNS_WAIT_MS:-120000}"

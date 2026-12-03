@@ -31,6 +31,8 @@ export interface VersionCheckResponse {
 export interface TwoFactorChallengeResponse {
 	requires2fa: boolean;
 	challengeToken: string;
+	/** what this user can answer with, in the order to offer them */
+	methods?: ("passkey" | "totp")[];
 }
 
 export interface TwoFactorStatusResponse {

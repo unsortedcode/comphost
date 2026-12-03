@@ -1,5 +1,6 @@
 import express from "express";
 import internal2FA from "../internal/2fa.js";
+import internalMfa from "../internal/mfa.js";
 import internalUser from "../internal/user.js";
 import Access from "../lib/access.js";
 import { isCI } from "../lib/config.js";
@@ -261,6 +262,62 @@ router
 			next(err);
 		}
 	});
+
+/**
+ * Second factors — GET /api/users/123/mfa (what the user has; whether they
+ * must set one up), passkeys: GET …/passkeys, POST …/passkeys/options, POST
+ * …/passkeys { response, name }, DELETE …/passkeys/7
+ */
+const mfaAnswer = (fn) => async (req, res, next) => {
+	try {
+		res.status(200).send(await fn(req, res));
+	} catch (err) {
+		debug(logger, `${req.method.toUpperCase()} ${req.path}: ${err}`);
+		next(err);
+	}
+};
+
+router
+	.route("/:user_id/mfa")
+	.options((_, res) => res.sendStatus(204))
+	.all(jwtdecode())
+	.all(userIdFromMe)
+	.get(mfaAnswer((req, res) => internalMfa.status(res.locals.access, Number(req.params.user_id))));
+
+router
+	.route("/:user_id/passkeys")
+	.options((_, res) => res.sendStatus(204))
+	.all(jwtdecode())
+	.all(userIdFromMe)
+	.get(mfaAnswer((req, res) => internalMfa.list(res.locals.access, Number(req.params.user_id))))
+	.post(
+		mfaAnswer((req, res) =>
+			internalMfa.register(
+				res.locals.access,
+				Number(req.params.user_id),
+				{ response: req.body?.response, name: typeof req.body?.name === "string" ? req.body.name : "" },
+				req,
+			),
+		),
+	);
+
+router
+	.route("/:user_id/passkeys/options")
+	.options((_, res) => res.sendStatus(204))
+	.all(jwtdecode())
+	.all(userIdFromMe)
+	.post(mfaAnswer((req, res) => internalMfa.registrationOptions(res.locals.access, Number(req.params.user_id), req)));
+
+router
+	.route("/:user_id/passkeys/:passkey_id")
+	.options((_, res) => res.sendStatus(204))
+	.all(jwtdecode())
+	.all(userIdFromMe)
+	.delete(
+		mfaAnswer((req, res) =>
+			internalMfa.remove(res.locals.access, Number(req.params.user_id), Number(req.params.passkey_id)),
+		),
+	);
 
 /**
  * End every session of a user (this one too, when it's your own)

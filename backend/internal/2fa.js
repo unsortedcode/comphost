@@ -3,9 +3,10 @@ import bcrypt from "bcrypt";
 import { createGuardrails, generateSecret, generateURI, verify } from "otplib";
 import errs from "../lib/error.js";
 import authModel from "../models/auth.js";
+import internalMfa from "./mfa.js";
 import internalUser from "./user.js";
 
-const APP_NAME = "Nginx Proxy Manager";
+const APP_NAME = "CompHost";
 const BACKUP_CODE_COUNT = 8;
 
 /**
@@ -138,6 +139,7 @@ const internal2fa = {
 			.andWhere("user_id", userId)
 			.andWhere("type", "password")
 			.patch({ meta });
+		internalMfa.changed(userId);
 
 		return { backup_codes: plain };
 	},
@@ -159,6 +161,8 @@ const internal2fa = {
 		if (!enabled) {
 			throw new errs.ValidationError("2FA is not enabled");
 		}
+		// An admin keeps at least one second factor while they're required.
+		await internalMfa.assertCanRemove(Number(userId), { dropTotp: true });
 
 		const result = await verify({
             token: code,
@@ -184,6 +188,7 @@ const internal2fa = {
 			.andWhere("user_id", userId)
 			.andWhere("type", "password")
 			.patch({ meta });
+		internalMfa.changed(userId);
 	},
 
 	/**
@@ -283,6 +288,7 @@ const internal2fa = {
 			.andWhere("user_id", userId)
 			.andWhere("type", "password")
 			.patch({ meta });
+		internalMfa.changed(userId);
 
 		return { backup_codes: plain };
 	},

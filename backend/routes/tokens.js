@@ -1,5 +1,6 @@
 import express from "express";
 import internalFleet from "../internal/fleet.js";
+import internalMfa from "../internal/mfa.js";
 import internalToken from "../internal/token.js";
 import { clearSessionCookie, setSessionCookie } from "../lib/express/cookies.js";
 import jwtdecode from "../lib/express/jwt-decode.js";
@@ -86,6 +87,30 @@ router
 			next(err);
 		}
 	});
+
+/** POST /tokens/2fa/passkey/options { challenge_token } — what the browser needs to use a passkey */
+router.post("/2fa/passkey/options", async (req, res, next) => {
+	try {
+		const token = typeof req.body?.challenge_token === "string" ? req.body.challenge_token : "";
+		res.status(200).send(await internalMfa.loginOptions(token, req));
+	} catch (err) {
+		debug(logger, `${req.method.toUpperCase()} ${req.path}: ${err}`);
+		next(err);
+	}
+});
+
+/** POST /tokens/2fa/passkey { challenge_token, response } — sign in with the passkey's answer */
+router.post("/2fa/passkey", async (req, res, next) => {
+	try {
+		const token = typeof req.body?.challenge_token === "string" ? req.body.challenge_token : "";
+		const result = await internalToken.verifyPasskey(token, req.body?.response, undefined, req);
+		setSessionCookie(req, res, result);
+		res.status(200).send(result);
+	} catch (err) {
+		debug(logger, `${req.method.toUpperCase()} ${req.path}: ${err}`);
+		next(err);
+	}
+});
 
 /**
  * DELETE /tokens

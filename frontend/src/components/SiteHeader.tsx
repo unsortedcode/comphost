@@ -1,10 +1,23 @@
-import { IconDeviceDesktopOff, IconLock, IconLogout, IconShieldLock, IconUser } from "@tabler/icons-react";
+import {
+	IconDeviceDesktopOff,
+	IconFingerprint,
+	IconLock,
+	IconLogout,
+	IconShieldLock,
+	IconUser,
+} from "@tabler/icons-react";
 import { signOutEverywhere } from "src/api/backend";
 import { LocalePicker, NavLink, ThemeSwitcher } from "src/components";
 import { useAuthState } from "src/context";
 import { useSiteName, useUser } from "src/hooks";
 import { T } from "src/locale";
-import { showChangePasswordModal, showDeleteConfirmModal, showTwoFactorModal, showUserModal } from "src/modals";
+import {
+	showChangePasswordModal,
+	showDeleteConfirmModal,
+	showPasskeysModal,
+	showTwoFactorModal,
+	showUserModal,
+} from "src/modals";
 import styles from "./SiteHeader.module.css";
 
 export function SiteHeader() {
@@ -126,6 +139,17 @@ export function SiteHeader() {
 								>
 									<IconShieldLock width={18} />
 									<T id="user.two-factor" />
+								</a>
+								<a
+									href="?"
+									className="dropdown-item"
+									onClick={(e) => {
+										e.preventDefault();
+										showPasskeysModal();
+									}}
+								>
+									<IconFingerprint width={18} />
+									<T id="passkeys.title" />
 								</a>
 								<div className="dropdown-divider" />
 								<a

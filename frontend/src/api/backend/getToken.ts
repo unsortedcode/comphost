@@ -14,6 +14,17 @@ export async function getToken(identity: string, secret: string): Promise<LoginR
 	});
 }
 
+/** What the browser needs to sign in with a passkey (after the password step). */
+export async function getPasskeyLoginOptions(challengeToken: string): Promise<any> {
+	return await api.post({ url: "/tokens/2fa/passkey/options", data: { challengeToken } });
+}
+
+/** Sign in with the passkey's answer. */
+export async function verifyPasskeyLogin(challengeToken: string, response: unknown): Promise<TokenResponse> {
+	// As a string: the client would rewrite the WebAuthn keys (clientDataJSON…) otherwise.
+	return await api.post({ url: "/tokens/2fa/passkey", data: { challengeToken, response: JSON.stringify(response) } });
+}
+
 export async function verify2FA(challengeToken: string, code: string): Promise<TokenResponse> {
 	return await api.post({
 		url: "/tokens/2fa",

@@ -1,6 +1,7 @@
 import bodyParser from "body-parser";
 import compression from "compression";
 import express from "express";
+import { mfaGuard } from "./internal/mfa.js";
 import { isDebugMode } from "./lib/config.js";
 import { csrfGuard } from "./lib/express/cookies.js";
 import cors from "./lib/express/cors.js";
@@ -59,6 +60,8 @@ app.use((_, res, next) => {
 });
 
 app.use(jwt());
+// Admins without a second factor may only set one up.
+app.use(mfaGuard());
 app.use(csrfGuard());
 app.use("/", mainRoutes);
 

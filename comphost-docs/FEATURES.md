@@ -229,7 +229,16 @@ update or restore they start, is checked first:
   week. Behind the admin domain's HTTPS host the session cookie is `Secure` and
   the domain sends HSTS. **Sign out everywhere** (user menu) ends every session
   of your account; an admin resetting someone's password ends theirs.
-- **Signing in:** after 5 wrong passwords or 2FA codes from one address, that
+- **Second sign-in step:** an authenticator app (TOTP, with backup codes) or
+  passkeys (user menu → Passkeys: a phone, security key or password manager).
+  A passkey works on the domain it was added on, which must be an https domain
+  (or localhost). **Admins must have one:** until they do, they see only the
+  setup page, and the API answers them 403 for everything else; their last
+  factor can't be removed. Calls from inside the container (the installers'
+  setup) aren't held to this. `COMPHOST_ADMIN_2FA=optional` in `.env` drops the
+  requirement; `COMPHOST_DISABLE_2FA=true` turns the second step off for
+  everyone — the way back in after losing phone and backup codes.
+- **Signing in:** after 5 wrong passwords, 2FA codes or passkey answers from one address, that
   address waits 15 minutes for that account; after 30 from anywhere, everyone
   but addresses that signed in to it before waits. A 2FA challenge allows 5
   wrong codes. nginx rate-limits every `/api/tokens` call that submits

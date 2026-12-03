@@ -5,8 +5,8 @@ import { parseDatePeriod } from "../lib/helpers.js";
 import authModel from "../models/auth.js";
 import TokenModel from "../models/token.js";
 import userModel from "../models/user.js";
-import twoFactor from "./2fa.js";
 import loginGuard from "./login-guard.js";
+import internalMfa from "./mfa.js";
 
 const ERROR_MESSAGE_INVALID_AUTH = "Invalid email or password";
 const ERROR_MESSAGE_INVALID_AUTH_I18N = "error.invalid-auth";
@@ -75,9 +75,9 @@ export default {
 			throw new errs.AuthError(`Invalid scope: ${data.scope}`);
 		}
 
-		// Check if 2FA is enabled
-		const has2FA = await twoFactor.isEnabled(user.id);
-		if (has2FA) {
+		// A second factor (passkey or authenticator app), when the user has one.
+		const methods = await internalMfa.methodsFor(user.id);
+		if (methods.length) {
 			// Return challenge token instead of full token
 			const challengeToken = await Token.create({
 				iss: issuer || "api",
@@ -91,6 +91,7 @@ export default {
 			return {
 				requires_2fa: true,
 				challenge_token: challengeToken.token,
+				methods,
 			};
 		}
 
@@ -252,6 +253,28 @@ export default {
 			token: signed.token,
 			expires: expiryDate.toISOString(),
 		};
+	},
+
+	/**
+	 * Sign in with a passkey after the password step: the browser's answer to
+	 * GET /tokens/2fa/passkey options.
+	 * @param {string} challengeToken
+	 * @param {Object} response  the WebAuthn assertion, as @simplewebauthn/browser gives it
+	 * @param {string} [expiry]
+	 * @param {Object} req       for the domain and origin the passkey must match
+	 */
+	verifyPasskey: async (challengeToken, response, expiry, req) => {
+		const Token = TokenModel();
+		const tokenExpiry = cappedExpiry(expiry);
+		const user = await internalMfa.verifyLogin(challengeToken, response, req);
+		const expiryDate = parseDatePeriod(tokenExpiry);
+		const signed = await Token.create({
+			iss: "api",
+			attrs: { id: user.id },
+			scope: ["user"],
+			expiresIn: tokenExpiry,
+		});
+		return { token: signed.token, expires: expiryDate.toISOString() };
 	},
 
 	/**

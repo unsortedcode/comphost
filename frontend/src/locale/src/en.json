@@ -617,6 +617,9 @@
 	"enabled": {
 		"defaultMessage": "Enabled"
 	},
+	"error.2fa-setup-required": {
+		"defaultMessage": "Set up a second sign-in step first (a passkey or an authenticator app): admins need one."
+	},
 	"error.access.at-least-one": {
 		"defaultMessage": "Either one authorization or one access rule is required"
 	},
@@ -830,8 +833,35 @@
 	"login.2fa-verify": {
 		"defaultMessage": "Verify"
 	},
+	"login.passkey": {
+		"defaultMessage": "Use a passkey"
+	},
+	"login.passkey-cancelled": {
+		"defaultMessage": "The passkey wasn't used. Try again, or use a code."
+	},
+	"login.passkey-or-code": {
+		"defaultMessage": "or enter the code from your authenticator app"
+	},
 	"login.title": {
 		"defaultMessage": "Login to your account"
+	},
+	"mfa.required.app": {
+		"defaultMessage": "Set up an authenticator app"
+	},
+	"mfa.required.check": {
+		"defaultMessage": "I've set one up"
+	},
+	"mfa.required.help": {
+		"defaultMessage": "Admins sign in with a second step besides the password on this server. Add a passkey or set up an authenticator app now; until then, nothing else is available."
+	},
+	"mfa.required.passkey": {
+		"defaultMessage": "Add a passkey"
+	},
+	"mfa.required.passkey-needs-domain": {
+		"defaultMessage": "Passkeys need this page at its https:// domain. Here, use an authenticator app."
+	},
+	"mfa.required.title": {
+		"defaultMessage": "Second sign-in step needed"
 	},
 	"move.action": {
 		"defaultMessage": "Move or copy…"
@@ -1105,6 +1135,30 @@
 	},
 	"options": {
 		"defaultMessage": "Options"
+	},
+	"passkeys.add": {
+		"defaultMessage": "Add a passkey"
+	},
+	"passkeys.cancelled": {
+		"defaultMessage": "Cancelled, nothing was added."
+	},
+	"passkeys.help": {
+		"defaultMessage": "A passkey signs you in as the second step, with your phone, a security key or your password manager. It works only on the domain you add it on ({domain}); sign in there to use it."
+	},
+	"passkeys.name-placeholder": {
+		"defaultMessage": "Name, e.g. Phone or YubiKey"
+	},
+	"passkeys.never-used": {
+		"defaultMessage": "not used yet"
+	},
+	"passkeys.none": {
+		"defaultMessage": "No passkeys yet."
+	},
+	"passkeys.title": {
+		"defaultMessage": "Passkeys"
+	},
+	"passkeys.used": {
+		"defaultMessage": "used {at}"
 	},
 	"password": {
 		"defaultMessage": "Password"

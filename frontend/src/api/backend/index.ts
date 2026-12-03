@@ -52,6 +52,7 @@ export * from "./getUsers";
 export * from "./helpers";
 export * from "./linkDomainHost";
 export * from "./loginAsUser";
+export * from "./mfa";
 export * from "./models";
 export * from "./peers";
 export * from "./refreshToken";

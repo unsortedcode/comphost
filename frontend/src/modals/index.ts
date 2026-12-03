@@ -9,6 +9,7 @@ export * from "./EventDetailsModal";
 export * from "./HelpModal";
 export * from "./HTTPCertificateModal";
 export * from "./MoveStackModal";
+export * from "./PasskeysModal";
 export * from "./PeerSyncModal";
 export * from "./PermissionsModal";
 export * from "./ProxyHostModal";

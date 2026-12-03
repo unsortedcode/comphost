@@ -11,7 +11,26 @@ import styles from "./index.module.css";
 function TwoFactorForm() {
 	const codeRef = useRef<HTMLInputElement>(null);
 	const [formErr, setFormErr] = useState("");
-	const { verifyTwoFactor, cancelTwoFactor } = useAuthState();
+	const { verifyTwoFactor, verifyPasskey, cancelTwoFactor, twoFactorChallenge } = useAuthState();
+	const methods = twoFactorChallenge?.methods || ["totp"];
+	const [usingPasskey, setUsingPasskey] = useState(false);
+
+	const withPasskey = async () => {
+		setFormErr("");
+		setUsingPasskey(true);
+		try {
+			await verifyPasskey();
+		} catch (err) {
+			if (err instanceof Error) {
+				setFormErr(
+					err.name === "NotAllowedError"
+						? intl.formatMessage({ id: "login.passkey-cancelled" })
+						: err.message,
+				);
+			}
+		}
+		setUsingPasskey(false);
+	};
 
 	const onSubmit = async (values: any, { setSubmitting }: any) => {
 		setFormErr("");
@@ -38,41 +57,59 @@ function TwoFactorForm() {
 				<T id="login.2fa-description" />
 			</p>
 			{formErr !== "" && <Alert variant="danger">{formErr}</Alert>}
-			<Formik initialValues={{ code: "" }} onSubmit={onSubmit}>
-				{({ isSubmitting }) => (
-					<Form>
-						<div className="mb-3">
-							<Field name="code" validate={validateString(6, 20)}>
-								{({ field, form }: any) => (
-									<label className="form-label">
-										<T id="login.2fa-code" />
-										<input
-											{...field}
-											ref={codeRef}
-											type="text"
-											inputMode="numeric"
-											autoComplete="one-time-code"
-											required
-											maxLength={20}
-											className={`form-control ${form.errors.code && form.touched.code ? "is-invalid" : ""}`}
-											placeholder={intl.formatMessage({ id: "login.2fa-code-placeholder" })}
-										/>
-										<div className="invalid-feedback">{form.errors.code}</div>
-									</label>
-								)}
-							</Field>
+			{methods.includes("passkey") && (
+				<div className="mb-3">
+					<Button type="button" fullWidth color="azure" isLoading={usingPasskey} onClick={withPasskey}>
+						<T id="login.passkey" />
+					</Button>
+					{methods.includes("totp") && (
+						<div className="text-center text-secondary small mt-3">
+							<T id="login.passkey-or-code" />
 						</div>
-						<div className="form-footer d-flex gap-2">
-							<Button type="button" fullWidth onClick={cancelTwoFactor} disabled={isSubmitting}>
-								<T id="cancel" />
-							</Button>
-							<Button type="submit" fullWidth color="azure" isLoading={isSubmitting}>
-								<T id="login.2fa-verify" />
-							</Button>
-						</div>
-					</Form>
-				)}
-			</Formik>
+					)}
+				</div>
+			)}
+			{!methods.includes("totp") ? (
+				<Button type="button" fullWidth onClick={cancelTwoFactor}>
+					<T id="cancel" />
+				</Button>
+			) : (
+				<Formik initialValues={{ code: "" }} onSubmit={onSubmit}>
+					{({ isSubmitting }) => (
+						<Form>
+							<div className="mb-3">
+								<Field name="code" validate={validateString(6, 20)}>
+									{({ field, form }: any) => (
+										<label className="form-label">
+											<T id="login.2fa-code" />
+											<input
+												{...field}
+												ref={codeRef}
+												type="text"
+												inputMode="numeric"
+												autoComplete="one-time-code"
+												required
+												maxLength={20}
+												className={`form-control ${form.errors.code && form.touched.code ? "is-invalid" : ""}`}
+												placeholder={intl.formatMessage({ id: "login.2fa-code-placeholder" })}
+											/>
+											<div className="invalid-feedback">{form.errors.code}</div>
+										</label>
+									)}
+								</Field>
+							</div>
+							<div className="form-footer d-flex gap-2">
+								<Button type="button" fullWidth onClick={cancelTwoFactor} disabled={isSubmitting}>
+									<T id="cancel" />
+								</Button>
+								<Button type="submit" fullWidth color="azure" isLoading={isSubmitting}>
+									<T id="login.2fa-verify" />
+								</Button>
+							</div>
+						</Form>
+					)}
+				</Formik>
+			)}
 		</>
 	);
 }
