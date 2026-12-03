@@ -274,6 +274,11 @@ const restoreStackDir = async (target, manifest, byPart, dir, { replace } = {}) 
 				return insideDir(restored, path.resolve(path.dirname(src), fs.readlinkSync(src)));
 			},
 		});
+		// The folder and its .env stay closed to other accounts on the host, as
+		// new stacks' are, whatever modes the backup recorded.
+		for (const p of [dir, path.join(dir, ".env")]) {
+			if (fs.existsSync(p)) fs.chmodSync(p, fs.statSync(p).mode & 0o7770);
+		}
 		return oldDir;
 	} finally {
 		fs.rmSync(scratch, { recursive: true, force: true });

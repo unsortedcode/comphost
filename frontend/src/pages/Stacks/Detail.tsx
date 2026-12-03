@@ -44,6 +44,7 @@ import { showError, showSuccess } from "src/notifications";
 import DomainsTable from "src/pages/Domains/TableWrapper";
 import AccessCard from "./AccessCard";
 import BackupsCard, { formatBytes } from "./BackupsCard";
+import MailCard from "./MailCard";
 import StandbyCard from "./StandbyCard";
 import { StackStatus } from "./Table";
 
@@ -364,6 +365,8 @@ function StackDetail() {
 			<BackupsCard key={id} stackId={id} stackName={stack.name} can={can} />
 
 			{!!moveTargets.data?.length && <StandbyCard stackId={id} peers={moveTargets.data} />}
+
+			<MailCard stackId={id} />
 
 			{can?.manageAccess && <AccessCard stackId={id} />}
 

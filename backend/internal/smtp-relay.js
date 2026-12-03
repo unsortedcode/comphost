@@ -2,6 +2,12 @@
 // network with no auth, and CompHost hands each message to one of the
 // configured upstream servers, chosen by sender address.
 //
+// Which containers may send is decided per stack: the client's address on the
+// comphost network tells which container (and so which stack) is connecting.
+// A stack needs an admin's go-ahead (stack_mail_relay), optionally limited to
+// some senders; containers outside managed stacks only with
+// "allow_other_containers".
+//
 //   service ──25/587──▶ nginx stream (comphost subnet only, PROXY protocol)
 //           ──▶ 127.0.0.1:2525 smtp-server (this file) ──▶ upstream via nodemailer
 //
@@ -18,7 +24,10 @@ import errs from "../lib/error.js";
 import { global as logger } from "../logger.js";
 import smtpRouteModel from "../models/smtp_route.js";
 import smtpUpstreamModel from "../models/smtp_upstream.js";
+import stackModel from "../models/stack.js";
+import stackMailRelayModel from "../models/stack_mail_relay.js";
 import streamModel from "../models/stream.js";
+import internalAuditLog from "./audit-log.js";
 import internalComphostSetting from "./comphost-setting.js";
 import internalNginx from "./nginx.js";
 import internalSyncGuard from "./sync-guard.js";
@@ -33,6 +42,9 @@ const DEFAULT_MAX_MB = 25;
 const RECENT_MAX = 50;
 
 let server = null;
+/** Address on the comphost network → { container, stackId, stackName }, refreshed when unknown */
+let clients = { at: 0, byIp: new Map() };
+const CLIENTS_TTL_MS = 30 * 1000;
 const status = { listening: false, subnet: null, alias: "unknown", error: null };
 /** Last deliveries, newest first — shown in the UI instead of flooding the audit log */
 const recent = [];
@@ -256,6 +268,25 @@ const startServer = async (maxBytes) => {
 				callback(smtpError(554, `Relaying is only offered on the ${COMPHOST_NETWORK} network`));
 				return;
 			}
+			accessFor(session.remoteAddress)
+				.then((a) => {
+					session.comphost = a;
+					if (!a.ok) {
+						logger.warn(`SMTP relay: refused ${a.who}: ${a.why}`);
+						remember({ from: "", to: 0, ok: false, stack: a.who, error: `554 ${a.why}` });
+						callback(smtpError(554, a.why));
+						return;
+					}
+					callback();
+				})
+				.catch((err) => callback(smtpError(451, `Can't tell who is connecting: ${err.message}`)));
+		},
+		onMailFrom(address, session, callback) {
+			const a = session.comphost;
+			if (a && !senderAllowed(a.senders, address.address)) {
+				callback(smtpError(550, `${a.who} may not send as ${address.address || "<>"}`));
+				return;
+			}
 			callback();
 		},
 		onData(stream, session, callback) {
@@ -268,17 +299,34 @@ const startServer = async (maxBytes) => {
 				}
 				const from = session.envelope.mailFrom?.address || "";
 				const to = session.envelope.rcptTo.map((r) => r.address);
-				deliver(from, to, Buffer.concat(chunks))
+				const raw = Buffer.concat(chunks);
+				const who = session.comphost?.who || null;
+				// The From: line must be an allowed sender too, not just the envelope.
+				const headerFrom = splitMessage(raw).fields.find((f) => f.name === "from");
+				const shownFrom = headerFrom ? parseMailbox(fieldValue(headerFrom)).address : "";
+				if (session.comphost && shownFrom && !senderAllowed(session.comphost.senders, shownFrom)) {
+					const err = smtpError(550, `${who} may not send as ${shownFrom}`);
+					remember({ from, to: to.length, ok: false, stack: who, error: `550 ${err.message}` });
+					callback(err);
+					return;
+				}
+				deliver(from, to, raw)
 					.then((r) => {
 						logger.info(
 							`SMTP relay: ${from || "<>"} → ${to.length} recipient(s) via ${r.upstream} (${r.route})`,
 						);
-						remember({ from, to: to.length, upstream: r.upstream, route: r.route, ok: true });
+						remember({ from, to: to.length, upstream: r.upstream, route: r.route, ok: true, stack: who });
 						callback(null, `Accepted by ${r.upstream}`);
 					})
 					.catch((err) => {
 						logger.warn(`SMTP relay: ${from || "<>"} rejected: ${err.message}`);
-						remember({ from, to: to.length, ok: false, error: `${err.responseCode} ${err.message}` });
+						remember({
+							from,
+							to: to.length,
+							ok: false,
+							stack: who,
+							error: `${err.responseCode} ${err.message}`,
+						});
 						callback(err);
 					});
 			});
@@ -344,8 +392,70 @@ const getSettings = async () => {
 		max_size_mb: Number(s.max_size_mb) || DEFAULT_MAX_MB,
 		// Sender for CompHost's own notices (backup failures); must have a route.
 		system_from: s.system_from || "",
+		// Containers that aren't part of a stack CompHost manages.
+		allow_other_containers: !!s.allow_other_containers,
 	};
 };
+
+// --- who may send -------------------------------------------------------------
+
+/** Re-read which container has which address on the comphost network. */
+const refreshClients = async () => {
+	// Loaded here, not at the top: stack.js reaches this module through others.
+	const { default: internalStack } = await import("./stack.js");
+	const byIp = new Map();
+	for (const c of await internalStack.liveContainers()) {
+		const ip = c.networks?.[COMPHOST_NETWORK]?.ip;
+		if (ip) byIp.set(ip, { container: c.name, stackId: c.stack_id, stackName: c.stack_name });
+	}
+	clients = { at: Date.now(), byIp };
+	return byIp;
+};
+
+/** The container (and stack) behind an address on the comphost network. */
+const clientAt = async (ip) => {
+	const fresh = Date.now() - clients.at < CLIENTS_TTL_MS;
+	const known = clients.byIp.get(ip);
+	if (known && fresh) return known;
+	return (await refreshClients()).get(ip) || { container: null, stackId: null, stackName: null };
+};
+
+/**
+ * May the client at `ip` send through the relay, and as whom?
+ * @returns {Promise<{ok: boolean, who: string, stackId: number|null, senders: string[], why?: string}>}
+ */
+const accessFor = async (ip) => {
+	const client = await clientAt(ip);
+	if (client.stackId) {
+		const row = await stackMailRelayModel.query().where("stack_id", client.stackId).first();
+		if (!row?.enabled) {
+			return {
+				ok: false,
+				who: client.stackName,
+				stackId: client.stackId,
+				senders: [],
+				why: `Stack ${client.stackName} may not send mail through CompHost; an admin can allow it on the stack's page`,
+			};
+		}
+		return { ok: true, who: client.stackName, stackId: client.stackId, senders: row.senders || [] };
+	}
+	const settings = await getSettings();
+	const who = client.container || ip;
+	if (!settings.allow_other_containers) {
+		return {
+			ok: false,
+			who,
+			stackId: null,
+			senders: [],
+			why: `${who} isn't part of a stack allowed to send mail through CompHost`,
+		};
+	}
+	return { ok: true, who, stackId: null, senders: [] };
+};
+
+/** Is `address` one of the senders a stack is limited to? No list: any sender. */
+const senderAllowed = (senders, address) =>
+	!senders?.length || senders.some((m) => routeMatches(m, String(address || "")));
 
 const maskUpstream = (u) => ({ ...u, password: "", has_password: !!u.password });
 
@@ -409,6 +519,7 @@ const internalSmtpRelay = {
 
 	getConfig: async () => ({
 		...(await getSettings()),
+		stacks: await internalSmtpRelay.stackList(),
 		status: { ...status },
 		upstreams: (await smtpUpstreamModel.query().orderBy("name")).map(maskUpstream),
 		routes: (await smtpRouteModel.query()).sort(
@@ -424,6 +535,12 @@ const internalSmtpRelay = {
 			enabled: data.enabled ?? current.enabled,
 			max_size_mb: data.max_size_mb ?? current.max_size_mb,
 			system_from: data.system_from !== undefined ? String(data.system_from).trim() : current.system_from,
+			// Each server decides this for itself: settings copied from another
+			// server don't carry it.
+			allow_other_containers:
+				data.allow_other_containers !== undefined
+					? !!data.allow_other_containers
+					: current.allow_other_containers,
 		};
 		if (next.enabled && !current.enabled) {
 			const taken = await streamsOnRelayPorts();
@@ -436,6 +553,63 @@ const internalSmtpRelay = {
 		await internalComphostSetting.setRaw(SETTING_KEY, next);
 		await internalSmtpRelay.apply();
 		return internalSmtpRelay.getConfig();
+	},
+
+	/** Stacks allowed to send, with their senders (for Settings → Mail relay). */
+	stackList: async () => {
+		const rows = await stackMailRelayModel.query().where("enabled", 1);
+		if (!rows.length) return [];
+		const stacks = await stackModel
+			.query()
+			.where("is_deleted", 0)
+			.whereIn(
+				"id",
+				rows.map((r) => r.stack_id),
+			);
+		const byId = new Map(stacks.map((st) => [st.id, st]));
+		return rows
+			.filter((r) => byId.has(r.stack_id))
+			.map((r) => ({ stack_id: r.stack_id, name: byId.get(r.stack_id).name, senders: r.senders || [] }))
+			.sort((a, b) => a.name.localeCompare(b.name));
+	},
+
+	/** A stack's access to the relay. */
+	getStackAccess: async (stackId) => {
+		const row = await stackMailRelayModel.query().where("stack_id", stackId).first();
+		const settings = await getSettings();
+		return { relay_enabled: settings.enabled, enabled: !!row?.enabled, senders: row?.senders || [] };
+	},
+
+	/**
+	 * Allow a stack to send (optionally only as some senders: "a@b.c",
+	 * "@b.c"), or stop it. Admins only: the relay sends with the admins'
+	 * upstream accounts.
+	 */
+	setStackAccess: async (access, stackId, { enabled, senders }) => {
+		await access.can("settings:update");
+		const stack = await stackModel.query().where("is_deleted", 0).andWhere("id", stackId).first();
+		if (!stack) throw new errs.ItemNotFoundError(stackId);
+		const list = [
+			...new Set(
+				(Array.isArray(senders) ? senders : []).map((x) => String(x).trim().toLowerCase()).filter(Boolean),
+			),
+		];
+		for (const m of list) {
+			if (!/^(?:[^\s@<>(),;:"]+@[A-Za-z0-9.-]+|@[A-Za-z0-9.-]+)$/.test(m)) {
+				throw new errs.ValidationError(`"${m}" isn't an address (a@example.com) or a domain (@example.com)`);
+			}
+		}
+		const row = await stackMailRelayModel.query().where("stack_id", stack.id).first();
+		const patch = { enabled: !!enabled, senders: list };
+		if (row) await stackMailRelayModel.query().patch(patch).where("id", row.id);
+		else await stackMailRelayModel.query().insert({ stack_id: stack.id, ...patch });
+		await internalAuditLog.add(access, {
+			action: "updated",
+			object_type: "stack",
+			object_id: stack.id,
+			meta: { name: stack.name, mail_relay: patch.enabled, senders: list },
+		});
+		return internalSmtpRelay.getStackAccess(stack.id);
 	},
 
 	saveUpstream: async (data) => {
@@ -579,4 +753,4 @@ const internalSmtpRelay = {
 };
 
 export default internalSmtpRelay;
-export { inSubnet, rewriteSender, routeMatches };
+export { inSubnet, rewriteSender, routeMatches, senderAllowed };

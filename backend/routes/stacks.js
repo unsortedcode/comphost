@@ -6,6 +6,7 @@ import express from "express";
 import internalBackup from "../internal/backup.js";
 import internalDrift from "../internal/drift.js";
 import internalRestore from "../internal/restore.js";
+import internalSmtpRelay from "../internal/smtp-relay.js";
 import internalSnapshot, { MODES as SNAPSHOT_MODES } from "../internal/snapshot.js";
 import internalStack from "../internal/stack.js";
 import internalStackAccess, { STACK_ROLES } from "../internal/stack-access.js";
@@ -526,6 +527,41 @@ router
 		),
 	);
 
+/**
+ * Sending mail through the relay — GET /api/stacks/123/mail-relay (anyone who
+ * sees the stack), PUT { enabled, senders } (admins).
+ */
+router
+	.route("/:stack_id/mail-relay")
+	.options((_, res) => res.sendStatus(204))
+	.all(jwtdecode())
+	.get(
+		answer(async (req, res) => {
+			const id = parseId(req.params.stack_id);
+			await internalStackAccess.require(res.locals.access, id, "viewer");
+			return internalSmtpRelay.getStackAccess(id);
+		}),
+	)
+	.put(
+		answer(async (req, res) =>
+			internalSmtpRelay.setStackAccess(
+				res.locals.access,
+				parseId(req.params.stack_id),
+				await validator(
+					{
+						additionalProperties: false,
+						required: ["enabled"],
+						properties: {
+							enabled: { type: "boolean" },
+							senders: { type: "array", maxItems: 50, items: { type: "string", maxLength: 254 } },
+						},
+					},
+					req.body,
+				),
+			),
+		),
+	);
+
 /** Backup history — GET /api/stacks/123/backup/runs */
 router
 	.route("/:stack_id/backup/runs")
@@ -858,6 +894,24 @@ router
 /**
  * Per-stack .env — GET/PUT /api/stacks/123/env
  */
+/**
+ * A fresh SSH key pair for a stack's .env — POST /api/stacks/123/env/ssh-keygen
+ * { type: ed25519 | rsa }. Nothing is stored; the editor puts it in .env.
+ */
+router
+	.route("/:stack_id/env/ssh-keygen")
+	.options((_, res) => res.sendStatus(204))
+	.all(jwtdecode())
+	.post(
+		answer(async (req, res) => {
+			const id = parseId(req.params.stack_id);
+			const stack = await internalStackAccess.require(res.locals.access, id, "editor");
+			const type = req.body?.type === "rsa" ? "rsa" : "ed25519";
+			const key = await internalBackup.generateSshKey(`${stack.name}@comphost`, type);
+			return { private_key: key.privateKey, public_key: key.publicKey, type };
+		}),
+	);
+
 router
 	.route("/:stack_id/env")
 	.options((_, res) => {

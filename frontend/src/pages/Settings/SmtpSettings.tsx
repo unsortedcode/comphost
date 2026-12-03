@@ -1,6 +1,7 @@
 import { IconEdit, IconMail, IconPlugConnected, IconTrash } from "@tabler/icons-react";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { Alert } from "react-bootstrap";
+import { Link } from "react-router-dom";
 import {
 	deleteSmtpRoute,
 	deleteSmtpUpstream,
@@ -205,6 +206,53 @@ export default function SmtpSettings() {
 			) : (
 				<div className="mb-4" />
 			)}
+
+			{cfg.enabled ? (
+				<div className="mb-4">
+					<h4>
+						<T id="settings.smtp.who" />
+					</h4>
+					<p className="text-secondary small mb-2">
+						<T id="settings.smtp.who-help" />
+					</p>
+					{cfg.stacks.length > 0 ? (
+						<table className="table table-sm small mb-2">
+							<tbody>
+								{cfg.stacks.map((st) => (
+									<tr key={st.stackId}>
+										<td>
+											<Link to={`/stacks/${st.stackId}`}>{st.name}</Link>
+										</td>
+										<td className="text-secondary">
+											{st.senders.length ? (
+												st.senders.join(", ")
+											) : (
+												<T id="settings.smtp.any-sender" />
+											)}
+										</td>
+									</tr>
+								))}
+							</tbody>
+						</table>
+					) : (
+						<div className="small text-secondary mb-2">
+							<T id="settings.smtp.no-stacks" />
+						</div>
+					)}
+					<label className="form-check form-switch mb-0">
+						<input
+							className="form-check-input"
+							type="checkbox"
+							checked={cfg.allowOtherContainers}
+							disabled={busy}
+							onChange={(e) => run(() => setSmtpRelay({ allowOtherContainers: e.target.checked }))}
+						/>
+						<span className="form-check-label">
+							<T id="settings.smtp.other-containers" />
+						</span>
+					</label>
+				</div>
+			) : null}
 
 			<h4>
 				<T id="settings.smtp.upstreams" />
@@ -472,7 +520,10 @@ export default function SmtpSettings() {
 							{cfg.recent.map((m) => (
 								<tr key={`${m.at}-${m.from}`}>
 									<td className="text-secondary text-nowrap">{formatDateTime(m.at, locale)}</td>
-									<td>{m.from || "<>"}</td>
+									<td>
+										{m.from || "<>"}
+										{m.stack ? <span className="text-secondary"> ({m.stack})</span> : null}
+									</td>
 									<td className={m.ok ? "text-green" : "text-red"}>
 										{m.ok ? `→ ${m.upstream} (${m.route})` : m.error}
 										{m.test ? (

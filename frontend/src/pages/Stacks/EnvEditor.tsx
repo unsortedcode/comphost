@@ -8,6 +8,7 @@ import { useStack } from "src/hooks";
 import { T } from "src/locale";
 import { showObjectSuccess } from "src/notifications";
 import { SaveBar } from "./ComposeEditor";
+import EnvGenerate, { type Generated } from "./EnvGenerate";
 
 /**
  * A stack's .env on a page of its own. Rather than a blank text box, it lists
@@ -35,6 +36,30 @@ export default function EnvEditor() {
 
 	const patch = (name: string, value: string) =>
 		setVars((vs) => (vs || []).map((v) => (v.name === name ? { ...v, value } : v)));
+
+	/** A generated value; an SSH key pair's public half goes into NAME_PUB (added if new). */
+	const fill = (name: string, g: Generated) =>
+		setVars((vs) => {
+			let next = (vs || []).map((v) => (v.name === name ? { ...v, value: g.value } : v));
+			if (g.extra) {
+				const extraName = `${name}${g.extra.suffix}`;
+				const extraValue = g.extra.value;
+				next = next.some((v) => v.name === extraName)
+					? next.map((v) => (v.name === extraName ? { ...v, value: extraValue } : v))
+					: [
+							...next,
+							{
+								name: extraName,
+								value: extraValue,
+								usedInCompose: false,
+								missing: false,
+								required: false,
+								defaultValue: "",
+							},
+						];
+			}
+			return next;
+		});
 
 	const save = async () => {
 		if (!vars) return;
@@ -127,12 +152,20 @@ export default function EnvEditor() {
 											)}
 										</td>
 										<td>
-											<input
-												className="form-control form-control-sm font-monospace"
-												value={v.value}
-												placeholder={v.defaultValue || ""}
-												onChange={(e) => patch(v.name, e.target.value)}
-											/>
+											<div className="d-flex gap-1">
+												<input
+													className="form-control form-control-sm font-monospace"
+													value={v.value}
+													placeholder={v.defaultValue || ""}
+													onChange={(e) => patch(v.name, e.target.value)}
+												/>
+												<EnvGenerate
+													stackId={id}
+													disabled={busy}
+													onGenerated={(g) => fill(v.name, g)}
+													onError={(m) => setError(m)}
+												/>
+											</div>
 										</td>
 									</tr>
 								))}

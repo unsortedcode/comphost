@@ -99,11 +99,12 @@ const internalBackup = {
 	 * the UI so it can be added to the remote host's authorized_keys.
 	 * @returns {Promise<{privateKey: string, publicKey: string}>}
 	 */
-	generateSshKey: async () => {
+	generateSshKey: async (comment = "comphost-backup", type = "ed25519") => {
 		const dir = fs.mkdtempSync(path.join(os.tmpdir(), "comphost-key-"));
-		const keyPath = path.join(dir, "id_ed25519");
+		const keyPath = path.join(dir, "id_key");
+		const kind = type === "rsa" ? ["-t", "rsa", "-b", "4096"] : ["-t", "ed25519"];
 		try {
-			await runCmd("ssh-keygen", ["-t", "ed25519", "-N", "", "-C", "comphost-backup", "-f", keyPath]);
+			await runCmd("ssh-keygen", [...kind, "-N", "", "-C", comment, "-f", keyPath]);
 			return {
 				privateKey: fs.readFileSync(keyPath, "utf8"),
 				publicKey: fs.readFileSync(`${keyPath}.pub`, "utf8").trim(),

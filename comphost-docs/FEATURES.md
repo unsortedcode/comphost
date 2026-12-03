@@ -45,6 +45,10 @@ unchanged and aren't repeated here — this is what the fork adds or fixes.
   references (`${VAR}`, `${VAR:-default}`), shows each inline default, and flags
   the ones missing from `.env`. Names and values are validated server-side (no
   line breaks, valid env-var names) so a bad entry can't corrupt the file.
+  **Generate** fills a value with a random password, a hex or base64 secret, a
+  UUID, or an SSH key pair (Ed25519 or RSA, made by `ssh-keygen` on the server
+  and not kept there): the private key goes in as one quoted line that compose
+  expands back to the PEM, the public key into `NAME_PUB`.
 
 **Lifecycle**
 - Deploy / restart / stop / down / update, each streaming live `docker compose`
@@ -125,6 +129,13 @@ unchanged and aren't repeated here — this is what the fork adds or fixes.
   and the upstream's error is relayed otherwise. Nothing is queued or stored.
 - Settings → Mail relay: upstream servers with a connection test, routes, a
   test message, and the last 50 deliveries.
+- **Per stack**: CompHost tells which stack is sending by the container's
+  address on the `comphost` network. A stack sends only once an admin allows it
+  (the stack's Mail card), optionally only as listed addresses or `@domains`,
+  checked against both the envelope sender and the `From:` line. Containers
+  outside managed stacks need "may send too" in Settings → Mail relay. On
+  upgrade, stacks that existed while the relay was on keep access, and so do
+  other containers; new stacks start without.
 - Only the `comphost` subnet is admitted. New installs get the `smtp` alias from
   `docker-compose.yml`; running installs get it at startup, unless another
   container already answers to `smtp`. Stream hosts on 25/587 and the relay

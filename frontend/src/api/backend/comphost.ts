@@ -271,6 +271,10 @@ export interface SmtpRelayConfig {
 	maxSizeMb: number;
 	/** Sender for CompHost's own notices (backup failures); needs a route */
 	systemFrom: string;
+	/** Containers outside managed stacks may send too */
+	allowOtherContainers: boolean;
+	/** Stacks allowed to send, with the senders they're limited to (none: any) */
+	stacks: { stackId: number; name: string; senders: string[] }[];
 	status: {
 		listening: boolean;
 		subnet: string | null;
@@ -289,6 +293,8 @@ export interface SmtpRelayConfig {
 		route?: string;
 		error?: string;
 		test?: boolean;
+		/** The stack (or container) that sent it */
+		stack?: string | null;
 	}[];
 }
 
@@ -300,8 +306,30 @@ export async function setSmtpRelay(data: {
 	enabled?: boolean;
 	maxSizeMb?: number;
 	systemFrom?: string;
+	allowOtherContainers?: boolean;
 }): Promise<SmtpRelayConfig> {
 	return await api.post({ url: "/comphost/smtp", data });
+}
+
+export interface StackMailRelay {
+	/** The relay itself is on */
+	relayEnabled: boolean;
+	/** This stack may send */
+	enabled: boolean;
+	/** Only these senders ("a@b.c", "@b.c"); none: any sender with a route */
+	senders: string[];
+}
+
+export async function getStackMailRelay(stackId: number): Promise<StackMailRelay> {
+	return await api.get({ url: `/stacks/${stackId}/mail-relay` });
+}
+
+/** Admins: let a stack send through the relay, optionally only as some senders. */
+export async function setStackMailRelay(
+	stackId: number,
+	data: { enabled: boolean; senders: string[] },
+): Promise<StackMailRelay> {
+	return await api.put({ url: `/stacks/${stackId}/mail-relay`, data });
 }
 
 /** Create (no id) or update an upstream; an empty password keeps the stored one. */
@@ -341,4 +369,12 @@ export async function sendSmtpTest(data: { from: string; to: string }): Promise<
 	from?: string;
 }> {
 	return await api.post({ url: "/comphost/smtp/test", data });
+}
+
+/** A new SSH key pair for a stack's .env, made by ssh-keygen on the server; nothing is kept there. */
+export async function generateStackSshKey(
+	stackId: number,
+	type: "ed25519" | "rsa",
+): Promise<{ privateKey: string; publicKey: string; type: string }> {
+	return await api.post({ url: `/stacks/${stackId}/env/ssh-keygen`, data: { type } });
 }

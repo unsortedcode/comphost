@@ -1598,6 +1598,9 @@
 	"settings.smtp.alias-unknown": {
 		"defaultMessage": "Couldn't check the \"smtp\" name on the comphost network. Services can still reach the relay by CompHost's container name."
 	},
+	"settings.smtp.any-sender": {
+		"defaultMessage": "any sender"
+	},
 	"settings.smtp.enabled": {
 		"defaultMessage": "Relay mail for hosted services"
 	},
@@ -1619,8 +1622,14 @@
 	"settings.smtp.name": {
 		"defaultMessage": "Name"
 	},
+	"settings.smtp.no-stacks": {
+		"defaultMessage": "No stack may send yet."
+	},
 	"settings.smtp.not-listening": {
 		"defaultMessage": "Not listening"
+	},
+	"settings.smtp.other-containers": {
+		"defaultMessage": "Containers that aren't part of a stack CompHost manages may send too"
 	},
 	"settings.smtp.password": {
 		"defaultMessage": "Password"
@@ -1699,6 +1708,12 @@
 	},
 	"settings.smtp.username": {
 		"defaultMessage": "Username"
+	},
+	"settings.smtp.who": {
+		"defaultMessage": "Who may send"
+	},
+	"settings.smtp.who-help": {
+		"defaultMessage": "Each stack needs an admin's go-ahead on its page (Mail card). CompHost tells stacks apart by their container's address on the comphost network."
 	},
 	"setup.preamble": {
 		"defaultMessage": "Get started by creating your admin account."
@@ -1898,6 +1913,30 @@
 	"stack.env.file.help": {
 		"defaultMessage": "Settings the compose file reads, one NAME=value per line. Written next to the compose file before it's checked."
 	},
+	"stack.env.generate": {
+		"defaultMessage": "Generate"
+	},
+	"stack.env.generate.base64": {
+		"defaultMessage": "Secret, 32 bytes as base64"
+	},
+	"stack.env.generate.hex32": {
+		"defaultMessage": "Secret, 32 bytes as hex"
+	},
+	"stack.env.generate.hex64": {
+		"defaultMessage": "Secret, 64 bytes as hex"
+	},
+	"stack.env.generate.password": {
+		"defaultMessage": "Password (32 letters and digits)"
+	},
+	"stack.env.generate.ssh-ed25519": {
+		"defaultMessage": "SSH key pair, Ed25519 (public key in NAME_PUB)"
+	},
+	"stack.env.generate.ssh-rsa": {
+		"defaultMessage": "SSH key pair, RSA 4096 (public key in NAME_PUB)"
+	},
+	"stack.env.generate.uuid": {
+		"defaultMessage": "UUID"
+	},
 	"stack.env.help": {
 		"defaultMessage": "Values here are written to this stack's .env file, which compose reads when it deploys. Variables your compose file references are listed automatically."
 	},
@@ -1984,6 +2023,39 @@
 	},
 	"stack.logs": {
 		"defaultMessage": "Logs"
+	},
+	"stack.mail.allow": {
+		"defaultMessage": "Allow this stack to send mail through the relay"
+	},
+	"stack.mail.allowed": {
+		"defaultMessage": "may send mail"
+	},
+	"stack.mail.any-sender": {
+		"defaultMessage": "This stack may send mail as any sender the relay has a route for."
+	},
+	"stack.mail.ask-admin": {
+		"defaultMessage": "This stack can't send mail through CompHost. Ask an admin to allow it."
+	},
+	"stack.mail.help": {
+		"defaultMessage": "Containers of this stack can send mail through CompHost's relay at smtp, port 25, once an admin allows it. Leave the senders empty for any sender the relay has a route for, or list addresses (noreply@example.com) and domains (@example.com) it may use."
+	},
+	"stack.mail.not-allowed": {
+		"defaultMessage": "no mail"
+	},
+	"stack.mail.save": {
+		"defaultMessage": "Save"
+	},
+	"stack.mail.saved": {
+		"defaultMessage": "Saved"
+	},
+	"stack.mail.senders": {
+		"defaultMessage": "Senders it may use (one per line; empty: any)"
+	},
+	"stack.mail.senders-are": {
+		"defaultMessage": "This stack may send mail as: {senders}"
+	},
+	"stack.mail.title": {
+		"defaultMessage": "Mail"
 	},
 	"stack.mounts.backup": {
 		"defaultMessage": "Back up"

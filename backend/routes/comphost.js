@@ -336,6 +336,7 @@ router
 					enabled: { type: "boolean" },
 					max_size_mb: { type: "integer", minimum: 1, maximum: 100 },
 					system_from: { type: "string" },
+					allow_other_containers: { type: "boolean" },
 				},
 			},
 			(data) => internalSmtpRelay.setSettings(data),
