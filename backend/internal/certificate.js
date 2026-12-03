@@ -787,24 +787,30 @@ const internalCertificate = {
 	 */
 	checkPrivateKey: async (privateKey) => {
 		const filepath = await tempWrite(privateKey);
-		const failTimeout = setTimeout(() => {
-			throw new error.ValidationError(
-				"Result Validation Error: Validation timed out. This could be due to the key being passphrase-protected.",
+		// An empty passphrase makes openssl fail at once on an encrypted key
+		// instead of waiting for one; the timeout covers anything else that
+		// hangs. (It used to throw from a timer, which took the backend down.)
+		let timer;
+		const timedOut = new Promise((_, reject) => {
+			timer = setTimeout(
+				() => reject(new Error("Validation timed out. Is the key passphrase-protected?")),
+				10000,
 			);
-		}, 10000);
-
+		});
 		try {
-			const result = await utils.exec(`openssl pkey -in ${filepath} -check -noout 2>&1 `);
-			clearTimeout(failTimeout);
-			if (!result.toLowerCase().includes("key is valid")) {
-				throw new error.ValidationError(`Result Validation Error: ${result}`);
+			const result = await Promise.race([
+				utils.execFile("openssl", ["pkey", "-in", filepath, "-passin", "pass:", "-check", "-noout"]),
+				timedOut,
+			]);
+			if (!String(result).toLowerCase().includes("key is valid")) {
+				throw new Error(String(result).slice(0, 300));
 			}
-			fs.unlinkSync(filepath);
 			return true;
 		} catch (err) {
-			clearTimeout(failTimeout);
-			fs.unlinkSync(filepath);
 			throw new error.ValidationError(`Certificate Key is not valid (${err.message})`, err);
+		} finally {
+			clearTimeout(timer);
+			fs.rmSync(filepath, { force: true });
 		}
 	},
 

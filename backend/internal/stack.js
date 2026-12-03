@@ -4,6 +4,7 @@ import { isIP } from "node:net";
 import path from "node:path";
 import _ from "lodash";
 import errs from "../lib/error.js";
+import { isAdminAccess } from "../lib/nginx-input.js";
 import utils from "../lib/utils.js";
 import stackModel from "../models/stack.js";
 import proxyHostModel from "../models/proxy_host.js";
@@ -159,8 +160,10 @@ const missingRequired = (raw, envContent) =>
 
 const writeEnvContent = (row, content) => {
 	const dir = stackPathOf(row);
-	fs.mkdirSync(dir, { recursive: true });
-	fs.writeFileSync(path.join(dir, ".env"), content ?? "", "utf8");
+	// New stack folders and .env files are private to CompHost's user: other
+	// accounts on the host don't get to read the secrets in them.
+	fs.mkdirSync(dir, { recursive: true, mode: 0o750 });
+	fs.writeFileSync(path.join(dir, ".env"), content ?? "", { encoding: "utf8", mode: 0o600 });
 };
 
 const readEnvContent = (row) => {
@@ -183,7 +186,7 @@ const composeHashOf = (content) => createHash("sha256").update(content).digest("
  */
 const writeComposeContent = (row, content) => {
 	const dir = stackPathOf(row);
-	fs.mkdirSync(dir, { recursive: true });
+	fs.mkdirSync(dir, { recursive: true, mode: 0o750 });
 	fs.writeFileSync(composeFileOf(row), content, "utf8");
 };
 
@@ -516,9 +519,15 @@ const internalStack = {
 				row.status = live?.code ?? row.status ?? UNKNOWN;
 				row.status_text = live?.text ?? null;
 				row.ignore_services = ignoredServicesOf(row);
-				row.compose_content = readComposeContent(row);
+				try {
+					row.compose_content = readComposeContent(row);
+				} catch {
+					row.compose_content = "";
+				}
 				row.exposures = await internalStack.listExposures(row.id);
 				await internalStackAccess.annotate(access, [row]);
+				// The compose file can hold secrets inline: editors and up only.
+				if (!row.access?.edit) delete row.compose_content;
 
 				if (typeof thisData.omit !== "undefined" && thisData.omit !== null) {
 					return _.omit(row, thisData.omit);
@@ -1183,7 +1192,9 @@ const internalStack = {
 	 * @returns {Promise<Array<Object>>}
 	 */
 	discover: async (access) => {
+		// Adopting reads compose projects anywhere on the server: admins only.
 		await access.can("stacks:list");
+		if (!(await isAdminAccess(access))) throw new errs.PermissionError("Only an admin can adopt stacks");
 		const projects = await orchestrator.discoverProjects();
 		const known = await stackModel.query().where("is_deleted", 0);
 		const knownNames = new Set(known.map((s) => s.name));
@@ -1249,6 +1260,7 @@ const internalStack = {
 	 */
 	browse: async (access, requested) => {
 		await access.can("stacks:create", {});
+		if (!(await isAdminAccess(access))) throw new errs.PermissionError("Only an admin can browse the server");
 
 		const stacksDir = orchestrator.getStacksDir();
 		const wanted = (requested || "").trim();
@@ -1324,6 +1336,9 @@ const internalStack = {
 	adopt: (access, data) => {
 		return access
 			.can("stacks:create", data)
+			.then(async () => {
+				if (!(await isAdminAccess(access))) throw new errs.PermissionError("Only an admin can adopt stacks");
+			})
 			.then(() => internalStackAccess.assertCanCreate(access))
 			.then(async () => {
 			const name = (data.name || "").trim();
@@ -1343,6 +1358,20 @@ const internalStack = {
 			}
 			if (!dir) {
 				throw new errs.ValidationError(`Could not locate a compose file for project "${name}"`);
+			}
+			// A folder another stack already lives in, or the stacks folder itself,
+			// can't be adopted a second time.
+			const wantedDir = path.normalize(dir);
+			if (wantedDir === path.normalize(orchestrator.getStacksDir())) {
+				throw new errs.ValidationError("The stacks folder itself can't be a stack");
+			}
+			const managed = await stackModel.query().where("is_deleted", 0);
+			const taken = managed.find((s) => {
+				const other = path.normalize(stackPathOf(s));
+				return wantedDir === other || wantedDir.startsWith(`${other}/`) || other.startsWith(`${wantedDir}/`);
+			});
+			if (taken) {
+				throw new errs.ValidationError(`${dir} belongs to the stack "${taken.name}" already`);
 			}
 			const composeFile = orchestrator.findComposeFile(dir);
 			if (!composeFile) {

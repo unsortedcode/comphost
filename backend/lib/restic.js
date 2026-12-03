@@ -18,6 +18,52 @@ import errs from "./error.js";
 
 const RESTIC = process.env.RESTIC_BINARY || "restic";
 
+/**
+ * SSH host keys of backup servers, learnt on the first connection and then
+ * required: a server that suddenly presents another key is refused (as ssh
+ * does with "accept-new"), so nobody in between can collect the backups.
+ */
+export const KNOWN_HOSTS = "/data/.ssh/known_hosts";
+
+const SSH_HOST = /^(?:[A-Za-z0-9][A-Za-z0-9.-]{0,252}|[0-9A-Fa-f:]{2,39})$/;
+const SSH_USER = /^[A-Za-z0-9._][A-Za-z0-9._-]{0,63}$/;
+
+/**
+ * The SSH fields of a target are pasted into an ssh command line: only a host
+ * name or address, a plain user name, a port and a path without control
+ * characters get through.
+ * @param   {Object} c  the target's config
+ * @returns {{host: string, user: string, port: number, path: string}}
+ */
+export const checkSshConfig = (c = {}) => {
+	const host = String(c.host || "").trim();
+	const user = String(c.user || "").trim();
+	const port = Number(c.port || 22);
+	const remotePath = String(c.path || "comphost-backups").replace(/\/+$/, "");
+	if (!SSH_HOST.test(host)) throw new errs.ValidationError("The SSH host must be a host name or IP address");
+	if (!SSH_USER.test(user)) throw new errs.ValidationError("The SSH user may only use letters, digits, . _ and -");
+	if (!Number.isInteger(port) || port < 1 || port > 65535)
+		throw new errs.ValidationError("The SSH port must be 1-65535");
+	if (
+		!remotePath ||
+		remotePath.startsWith("-") ||
+		Array.from(remotePath).some((ch) => ch.charCodeAt(0) < 32 || ch.charCodeAt(0) === 127)
+	) {
+		throw new errs.ValidationError("The SSH path can't start with - or contain control characters");
+	}
+	return { host, user, port, path: remotePath };
+};
+
+/** Forget a backup server's host key (it was replaced on purpose); the next connection learns the new one. */
+export const forgetHostKey = (c = {}) =>
+	new Promise((resolve) => {
+		const { host, port } = checkSshConfig(c);
+		const entry = port === 22 ? host : `[${host}]:${port}`;
+		const child = spawn("ssh-keygen", ["-R", entry, "-f", KNOWN_HOSTS]);
+		child.on("error", () => resolve(false));
+		child.on("close", (code) => resolve(code === 0));
+	});
+
 /** Tags are comma-separated on the command line; keep them free of commas. */
 export const tagSafe = (value) => String(value).replace(/,/g, "%2C");
 
@@ -57,12 +103,13 @@ const connectionFor = (target) => {
 		if (c.force_path_style !== false) opts.push("-o", "s3.bucket-lookup=path");
 	} else if (target.type === "ssh") {
 		if (!c.private_key) throw new errs.ValidationError(`SSH backup target "${target.name}" has no private key`);
+		const ssh = checkSshConfig(c);
 		const key = tmp("key", c.private_key);
-		const remotePath = (c.path || "comphost-backups").replace(/\/+$/, "");
-		repo = `sftp:${c.user}@${c.host}:${remotePath}`;
+		fs.mkdirSync(path.dirname(KNOWN_HOSTS), { recursive: true, mode: 0o700 });
+		repo = `sftp:${ssh.user}@${ssh.host.includes(":") ? `[${ssh.host}]` : ssh.host}:${ssh.path}`;
 		opts.push(
 			"-o",
-			`sftp.command=ssh -i ${key} -p ${c.port || 22} -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=/dev/null -o BatchMode=yes ${c.user}@${c.host} -s sftp`,
+			`sftp.command=ssh -i ${key} -p ${ssh.port} -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=${KNOWN_HOSTS} -o BatchMode=yes -l ${ssh.user} ${ssh.host} -s sftp`,
 		);
 	} else if (target.type === "local") {
 		// A repository on this machine's disk: what a paired instance sent here.
@@ -197,6 +244,8 @@ export const checkSnapshotPath = (value) => {
 const summaryOf = (stdout) => jsonLines(stdout).find((m) => m.message_type === "summary") || null;
 
 const restic = {
+	checkSshConfig,
+	forgetHostKey,
 	/**
 	 * Does the repository exist? Only a missing repository answers false; any
 	 * other trouble (wrong password, unreachable, locked) is thrown, so it isn't

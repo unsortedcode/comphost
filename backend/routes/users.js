@@ -4,7 +4,7 @@ import internalUser from "../internal/user.js";
 import Access from "../lib/access.js";
 import { isCI } from "../lib/config.js";
 import errs from "../lib/error.js";
-import { setSessionCookie } from "../lib/express/cookies.js";
+import { clearSessionCookie, setSessionCookie } from "../lib/express/cookies.js";
 import jwtdecode from "../lib/express/jwt-decode.js";
 import userIdFromMe from "../lib/express/user-id-from-me.js";
 import apiValidator from "../lib/validator/api.js";
@@ -255,6 +255,29 @@ router
 			);
 			payload.id = req.params.user_id;
 			const result = await internalUser.setPassword(res.locals.access, payload);
+			res.status(200).send(result);
+		} catch (err) {
+			debug(logger, `${req.method.toUpperCase()} ${req.path}: ${err}`);
+			next(err);
+		}
+	});
+
+/**
+ * End every session of a user (this one too, when it's your own)
+ *
+ * POST /api/users/123/sign-out-everywhere
+ */
+router
+	.route("/:user_id/sign-out-everywhere")
+	.options((_, res) => {
+		res.sendStatus(204);
+	})
+	.all(jwtdecode())
+	.all(userIdFromMe)
+	.post(async (req, res, next) => {
+		try {
+			const result = await internalUser.signOutEverywhere(res.locals.access, Number(req.params.user_id));
+			if (result.self) clearSessionCookie(req, res);
 			res.status(200).send(result);
 		} catch (err) {
 			debug(logger, `${req.method.toUpperCase()} ${req.path}: ${err}`);

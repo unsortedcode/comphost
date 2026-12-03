@@ -27,7 +27,23 @@ import internalAuditLog from "./audit-log.js";
 import internalComphostSetting from "./comphost-setting.js";
 
 const INVITE_MINUTES = 10;
+/**
+ * Another server's name as we show and mail it: one line of printable text, at
+ * most 100 characters. It ends up in mail subjects and audit entries.
+ */
+export const cleanPeerName = (name) =>
+	Array.from(String(name ?? ""))
+		.map((c) => (c.charCodeAt(0) < 32 || c.charCodeAt(0) === 127 ? " " : c))
+		.join("")
+		.replace(/\s+/g, " ")
+		.trim()
+		.slice(0, 100) || "peer";
+
 const TIMEOUT_MS = 30 * 1000;
+/** No answer from another server is bigger than this (fleet summaries, logs). */
+const MAX_ANSWER_BYTES = 32 * 1024 * 1024;
+/** A TLS handshake that hasn't finished by then never will. */
+const HANDSHAKE_MS = 15 * 1000;
 
 const sha256 = (s) => createHash("sha256").update(String(s)).digest("hex");
 const newKey = () => randomBytes(32).toString("base64url");
@@ -108,7 +124,12 @@ const pinnedConnection = (pin, seen) => (opts, done) => {
 		servername: net.isIP(opts.host) ? undefined : opts.host,
 		rejectUnauthorized: false,
 	});
+	socket.setTimeout(HANDSHAKE_MS, () => {
+		socket.destroy();
+		finish(new Error(`No TLS handshake with ${opts.host} within ${HANDSHAKE_MS / 1000} s`));
+	});
 	socket.once("secureConnect", () => {
+		socket.setTimeout(0);
 		const fp = socket.getPeerCertificate()?.fingerprint256 || "";
 		seen(fp);
 		if (pin && fp !== pin) {
@@ -131,11 +152,22 @@ const pinnedConnection = (pin, seen) => (opts, done) => {
  * @param   {string}  [o.auth]     Authorization header value
  * @param   {string}  [o.pin]      required certificate fingerprint ("AA:BB:…")
  * @param   {boolean} [o.trustAny] accept any certificate (pairing, "not trusted")
- * @param   {number}  [o.timeoutMs]
+ * @param   {number}  [o.timeoutMs]  for the whole call, not just between packets
  * @returns {Promise<{status: number, json: any, fingerprint: string}>}
  */
 const rawRequest = (url, method, path, o = {}) =>
-	new Promise((resolve, reject) => {
+	new Promise((resolveCall, rejectCall) => {
+		// A server that answers a byte at a time, or never finishes, still
+		// can't hold the call open past its deadline.
+		let deadline = null;
+		const settle = (fn) => (value) => {
+			if (!deadline) return;
+			clearTimeout(deadline);
+			deadline = null;
+			fn(value);
+		};
+		const resolve = settle(resolveCall);
+		const reject = settle(rejectCall);
 		const target = new URL(path, url);
 		const isHttps = target.protocol === "https:";
 		const payload = o.body === undefined ? null : Buffer.from(JSON.stringify(o.body));
@@ -167,7 +199,16 @@ const rawRequest = (url, method, path, o = {}) =>
 			},
 			(res) => {
 				const chunks = [];
-				res.on("data", (c) => chunks.push(c));
+				let size = 0;
+				res.on("data", (c) => {
+					size += c.length;
+					if (size > MAX_ANSWER_BYTES) {
+						req.destroy(new Error(`${target.host} sent more than ${MAX_ANSWER_BYTES >> 20} MB`));
+						return;
+					}
+					chunks.push(c);
+				});
+				res.on("error", (err) => req.destroy(err));
 				res.on("end", () => {
 					const text = Buffer.concat(chunks).toString();
 					let json = null;
@@ -192,6 +233,13 @@ const rawRequest = (url, method, path, o = {}) =>
 					: "";
 			reject(new errs.ValidationError(`Couldn't reach ${target.host}: ${err.message}${hint}`));
 		});
+		deadline = setTimeout(
+			() =>
+				req.destroy(
+					new Error(`${target.host} took longer than ${Math.round((o.timeoutMs || TIMEOUT_MS) / 1000)} s`),
+				),
+			o.timeoutMs || TIMEOUT_MS,
+		);
 		if (payload) req.write(payload);
 		req.end();
 	});
@@ -289,7 +337,7 @@ const internalPeer = {
 			});
 			if (res.status !== 200 || !res.json?.peer_id || !res.json?.key) throw errorFrom(res, "Pairing was refused");
 			const paired = await peerModel.query().patchAndFetchById(row.id, {
-				name: String(res.json.name || row.name).slice(0, 100),
+				name: cleanPeerName(res.json.name || row.name),
 				remote_id: res.json.peer_id,
 				their_key: res.json.key,
 				cert_fingerprint: untrustedCert ? res.fingerprint : "",
@@ -344,7 +392,7 @@ const internalPeer = {
 		}
 		const keyForThem = newKey();
 		const peer = await peerModel.query().insertAndFetch({
-			name: String(name || new URL(remoteUrl).hostname).slice(0, 100),
+			name: cleanPeerName(name || new URL(remoteUrl).hostname),
 			url: remoteUrl,
 			remote_id: Number(peer_id) || 0,
 			our_key_hash: sha256(keyForThem),
@@ -440,7 +488,7 @@ const internalPeer = {
 			.patch({
 				last_seen: now(),
 				// The other side may have been given a name since pairing.
-				...(hello.name ? { name: String(hello.name).slice(0, 100) } : {}),
+				...(hello.name ? { name: cleanPeerName(hello.name) } : {}),
 				meta: { ...(peer.meta || {}), version: hello.version },
 			})
 			.where("id", peer.id);

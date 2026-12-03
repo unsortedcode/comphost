@@ -89,6 +89,11 @@ export async function downloadRecoveryKit(id: number, name: string): Promise<voi
 	await api.download({ url: `/comphost/backup/targets/${id}/recovery-kit` }, `comphost-recovery-kit-${name}.txt`);
 }
 
+/** An SSH target's server got a new host key on purpose: trust the one it presents next. */
+export async function forgetBackupHostKey(id: number): Promise<{ ok: boolean; forgotten: boolean }> {
+	return await api.post({ url: `/comphost/backup/targets/${id}/forget-host-key` });
+}
+
 /** Verify a backup target actually works. */
 export async function testBackupTarget(id: number): Promise<{ ok: boolean; message: string }> {
 	return await api.post({ url: `/comphost/backup/targets/${id}/test` });

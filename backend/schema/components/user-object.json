@@ -29,6 +29,8 @@
 			"type": "string",
 			"description": "Email",
 			"minLength": 3,
+			"maxLength": 254,
+			"pattern": "^[^\\s@<>(),;:\"\\\\]+@[^\\s@<>(),;:\"\\\\]+$",
 			"example": "jc@jc21.com"
 		},
 		"name": {

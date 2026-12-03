@@ -132,6 +132,7 @@ abs_path() { # relative paths are taken relative to the install dir
 
 DETECTED_TZ="$(timedatectl show -p Timezone --value 2>/dev/null || cat /etc/timezone 2>/dev/null || echo UTC)"
 GENERATED_PASSWORD=""
+PASS_IN_ENV=1
 
 ask_settings() {
 	echo >&2
@@ -163,7 +164,15 @@ ask_settings() {
 
 	local existing_pw p1 p2
 	existing_pw="$(current COMPHOST_ADMIN_PASSWORD)"
-	if [ "$INTERACTIVE" -eq 0 ]; then
+	# A finished install no longer keeps the password in .env (see "Tidy up").
+	# The admin exists then; the password only signs in to set up HTTPS.
+	if [ -z "$existing_pw" ] && [ -f "$ENV_FILE" ] && grep -q "^COMPHOST_ADMIN_PASSWORD=''" "$ENV_FILE"; then
+		ADMIN_PASS="$(printenv COMPHOST_ADMIN_PASSWORD || true)"
+		if [ -z "$ADMIN_PASS" ] && [ "$INTERACTIVE" -eq 1 ]; then
+			ADMIN_PASS=$(ask_secret "Current admin password (only to set up HTTPS; Enter to skip)")
+		fi
+		PASS_IN_ENV=0
+	elif [ "$INTERACTIVE" -eq 0 ]; then
 		ADMIN_PASS="$existing_pw"
 		strong_password "$ADMIN_PASS" ||
 			die "Set COMPHOST_ADMIN_PASSWORD (at least 10 characters, not a default like 'changeme') for an unattended install."
@@ -313,7 +322,10 @@ command -v curl >/dev/null 2>&1 || { apt-get update -q && apt-get install -y -q 
 
 # --- 4. Files -------------------------------------------------------------------
 
-mkdir -p "$COMPHOST_DIR" "$STACKS_DIR" "$DATA_DIR" "$LE_DIR"
+mkdir -p "$COMPHOST_DIR"
+# Data, certificates and stacks hold secrets: no access for other accounts.
+install -d -m 700 "$DATA_DIR" "$LE_DIR"
+install -d -m 750 "$STACKS_DIR"
 [ -f "$ENV_FILE" ] && cp -p "$ENV_FILE" "$ENV_FILE.bak"
 
 umask 077
@@ -323,7 +335,7 @@ cat >"$ENV_FILE" <<EOF
 # Keep this file private: it holds the first admin's password.
 COMPHOST_IMAGE='$IMAGE'
 COMPHOST_ADMIN_EMAIL='$ADMIN_EMAIL'
-COMPHOST_ADMIN_PASSWORD='$ADMIN_PASS'
+COMPHOST_ADMIN_PASSWORD='$([ "$PASS_IN_ENV" -eq 1 ] && printf '%s' "$ADMIN_PASS")'
 COMPHOST_DOMAIN='$DOMAIN'
 COMPHOST_ADMIN_PORT='$ADMIN_PORT'
 COMPHOST_STACKS_DIR='$STACKS_DIR'
@@ -350,8 +362,8 @@ services:
       - "${COMPHOST_ADMIN_PORT:-81}:81"
     environment:
       TZ: "${TZ:-UTC}"
-      INITIAL_ADMIN_EMAIL: "${COMPHOST_ADMIN_EMAIL:-admin@example.com}"
-      INITIAL_ADMIN_PASSWORD: "${COMPHOST_ADMIN_PASSWORD:-changeme}"
+      INITIAL_ADMIN_EMAIL: "${COMPHOST_ADMIN_EMAIL:-}"
+      INITIAL_ADMIN_PASSWORD: "${COMPHOST_ADMIN_PASSWORD:-}"
       COMPHOST_STACKS_DIR: "${COMPHOST_STACKS_DIR:-/opt/stacks}"
       COMPHOST_DNS_WAIT_MS: "${COMPHOST_DNS_WAIT_MS:-120000}"
       DISABLE_IPV6: "true"
@@ -436,6 +448,10 @@ if [ "$SECURE_ADMIN" -eq 1 ]; then
 		yes_no "Try anyway?" N || dns_ok=0
 	fi
 
+	if [ "$dns_ok" -eq 1 ] && [ -z "$ADMIN_PASS" ]; then
+		warn "No admin password given, so HTTPS isn't set up now."
+		dns_ok=0
+	fi
 	if [ "$dns_ok" -eq 1 ]; then
 		# Runs inside the container with its own Node, so the server needs no extra
 		# tools. The login travels in the environment: `-e NAME` without a value
@@ -488,7 +504,8 @@ try {
 				http2_support: true,
 				access_list_id: 0,
 				caching_enabled: false,
-				hsts_enabled: false,
+				// The admin domain is only ever served over https.
+				hsts_enabled: true,
 				hsts_subdomains: false,
 				advanced_config: "",
 				locations: [],
@@ -538,6 +555,19 @@ NODE
 	fi
 fi
 
+# --- 8. Tidy up ----------------------------------------------------------------
+
+# The first admin exists now, so the password has done its job: it doesn't stay
+# in .env, nor in the container's environment (recreated without it).
+if grep -qE "^COMPHOST_ADMIN_PASSWORD='.+'" "$ENV_FILE"; then
+	sed -i "s|^COMPHOST_ADMIN_PASSWORD=.*|COMPHOST_ADMIN_PASSWORD=''|" "$ENV_FILE"
+	if (cd "$COMPHOST_DIR" && docker compose up -d >/dev/null 2>&1); then
+		ok "Removed the admin password from $ENV_FILE and the container."
+	else
+		warn "Removed the admin password from $ENV_FILE; run 'docker compose up -d' in $COMPHOST_DIR to drop it from the container too."
+	fi
+fi
+
 # --- done -----------------------------------------------------------------------
 
 IP=$(hostname -I 2>/dev/null | awk '{print $1}')
@@ -556,7 +586,7 @@ EOF
 if [ -n "$GENERATED_PASSWORD" ]; then
 	cat <<EOF
   Password   $GENERATED_PASSWORD
-             (generated — it is also in $ENV_FILE until you change it in the UI)
+             (generated — note it now: it isn't kept on this server)
 EOF
 fi
 cat <<EOF

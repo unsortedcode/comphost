@@ -58,6 +58,7 @@ export * from "./refreshToken";
 export * from "./renewCertificate";
 export * from "./responseTypes";
 export * from "./setPermissions";
+export * from "./signOutEverywhere";
 export * from "./stackAccess";
 export * from "./stackAction";
 export * from "./stackBackups";

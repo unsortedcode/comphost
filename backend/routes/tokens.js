@@ -55,7 +55,7 @@ router
 	.post(async (req, res, next) => {
 		try {
 			const data = await apiValidator(getValidationSchema("/tokens", "post"), req.body);
-			const result = await internalToken.getTokenFromEmail(data);
+			const result = await internalToken.getTokenFromEmail(data, undefined, req.ip);
 			setSessionCookie(req, res, result);
 			res.status(200).send(result);
 		} catch (err) {
@@ -78,7 +78,7 @@ router
 	.post(async (req, res, next) => {
 		try {
 			const { challenge_token, code } = await apiValidator(getValidationSchema("/tokens/2fa", "post"), req.body);
-			const result = await internalToken.verify2FA(challenge_token, code);
+			const result = await internalToken.verify2FA(challenge_token, code, undefined, req.ip);
 			setSessionCookie(req, res, result);
 			res.status(200).send(result);
 		} catch (err) {

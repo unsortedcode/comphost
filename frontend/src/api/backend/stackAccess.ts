@@ -20,8 +20,9 @@ export async function getStackGrants(stackId: number): Promise<StackGrants> {
 /** Users the owner can give access to; `stacks` is their Stacks permission. */
 export async function getStackGrantCandidates(
 	stackId: number,
+	email?: string,
 ): Promise<(StackPerson & { stacks: "hidden" | "view" | "manage" })[]> {
-	return await api.get({ url: `/stacks/${stackId}/access/candidates` });
+	return await api.get({ url: `/stacks/${stackId}/access/candidates`, params: email ? { email } : undefined });
 }
 
 export async function setStackGrant(stackId: number, userId: number, role: StackRole): Promise<StackGrants> {

@@ -145,7 +145,7 @@ router
 					additionalProperties: false,
 					required: ["name", "type", "config"],
 					properties: {
-						name: { type: "string", minLength: 1 },
+						name: { type: "string", minLength: 1, maxLength: 100 },
 						type: { type: "string", enum: ["s3", "ssh"] },
 						config: { type: "object" },
 						enabled: { type: "boolean" },
@@ -202,7 +202,25 @@ router
 	.all(jwtdecode())
 	.post(async (req, res, next) => {
 		try {
-			res.status(200).send(await internalBackup.checkTarget(res.locals.access, Number.parseInt(req.params.id, 10)));
+			res.status(200).send(
+				await internalBackup.checkTarget(res.locals.access, Number.parseInt(req.params.id, 10)),
+			);
+		} catch (err) {
+			debug(logger, `${req.method} ${req.path}: ${err}`);
+			next(err);
+		}
+	});
+
+/** POST /api/comphost/backup/targets/:id/forget-host-key — the SSH server's key changed on purpose */
+router
+	.route("/backup/targets/:id/forget-host-key")
+	.options((_, res) => res.sendStatus(204))
+	.all(jwtdecode())
+	.post(async (req, res, next) => {
+		try {
+			res.status(200).send(
+				await internalBackup.forgetHostKey(res.locals.access, Number.parseInt(req.params.id, 10)),
+			);
 		} catch (err) {
 			debug(logger, `${req.method} ${req.path}: ${err}`);
 			next(err);
@@ -216,7 +234,20 @@ router
 	.put(async (req, res, next) => {
 		try {
 			const id = Number.parseInt(req.params.id, 10);
-			res.status(200).send(await internalBackup.updateTarget(res.locals.access, id, req.body));
+			const data = await validator(
+				{
+					additionalProperties: false,
+					properties: {
+						name: { type: "string", minLength: 1, maxLength: 100 },
+						type: { type: "string" },
+						config: { type: "object" },
+						enabled: { type: "boolean" },
+						schedule_hours: { type: "integer", minimum: 0 },
+					},
+				},
+				req.body,
+			);
+			res.status(200).send(await internalBackup.updateTarget(res.locals.access, id, data));
 		} catch (err) {
 			debug(logger, `${req.method} ${req.path}: ${err}`);
 			next(err);

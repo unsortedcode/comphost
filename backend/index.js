@@ -20,6 +20,12 @@ const IP_RANGES_FETCH_ENABLED = process.env.IP_RANGES_FETCH_ENABLED !== "false";
 async function appStart() {
 	return migrateUp()
 		.then(setup)
+		.then(() => {
+			// Only the first start needs the first admin's password; child
+			// processes (docker, restic, openssl) don't inherit it.
+			delete process.env.INITIAL_ADMIN_EMAIL;
+			delete process.env.INITIAL_ADMIN_PASSWORD;
+		})
 		.then(getCompiledSchema)
 		.then(() => {
 			if (!IP_RANGES_FETCH_ENABLED) {
@@ -42,8 +48,11 @@ async function appStart() {
 			// Re-apply stored private-registry logins to DOCKER_CONFIG.
 			internalRegistry.initSync();
 
-			const server = app.listen(3000, () => {
-				logger.info(`Backend PID ${process.pid} listening on port 3000 ...`);
+			// Only nginx in this container talks to the backend directly; anything
+			// else (another container on the same network) goes through nginx too.
+			const host = process.env.COMPHOST_BACKEND_HOST || "127.0.0.1";
+			const server = app.listen(3000, host, () => {
+				logger.info(`Backend PID ${process.pid} listening on ${host}:3000 ...`);
 
 				// CompHost: attach the stack terminal WebSocket to the same server.
 				attachStackTerminal(server);

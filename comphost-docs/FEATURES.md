@@ -175,11 +175,47 @@ unchanged and aren't repeated here — this is what the fork adds or fixes.
   grants more.
 - **Sessions:** the API doesn't allow credentialed cross-origin requests, a
   browser session never receives its token, and no token lives longer than a
-  week.
+  week. Behind the admin domain's HTTPS host the session cookie is `Secure` and
+  the domain sends HSTS. **Sign out everywhere** (user menu) ends every session
+  of your account; an admin resetting someone's password ends theirs.
+- **Signing in:** after 5 wrong passwords or 2FA codes from one address, that
+  address waits 15 minutes for that account; after 30 from anywhere, everyone
+  but addresses that signed in to it before waits. A 2FA challenge allows 5
+  wrong codes. nginx rate-limits every `/api/tokens` call that submits
+  credentials.
+- **Network:** the backend listens on 127.0.0.1 only (nginx in the same
+  container talks to it). nginx takes the client address from `X-Real-IP` only
+  when the request comes from this server itself, not from private networks,
+  so a container can't pose as another address to get past access lists. Behind
+  another reverse proxy, add its address with `set_real_ip_from` in
+  `/data/nginx/custom/http_top.conf`.
+- **Uploads** (custom certificates) are read only for signed-in users, up to
+  1 MB a file; the admin site accepts bodies up to 64 MB.
+- **Files with secrets:** `/data` and the stacks folder are closed to other
+  accounts on the host, the database and signing keys are readable by
+  CompHost only, and new `.env` files are created private. The image no longer
+  trusts upstream's test certificate authority.
+- **Stacks:** adopting existing compose projects is for admins; viewers see a
+  stack's status but not its compose file; owners who aren't admins give access
+  by typing the person's email instead of picking from every user; a restore as
+  a new stack is limited to stacks you can edit on this server.
 - **Restores** only write to volumes and folders the compose file in place
   mounts, find the stack folder by its own snapshot path, and never replace a
   stack in place with a run another server made. A restore as a new stack is
   refused while a volume has a fixed `name:` the original also uses.
+- **SFTP backups** learn the backup server's SSH host key on the first
+  connection and refuse a different one afterwards. If you replaced that server
+  on purpose, Test the target and choose "Trust the new host key".
+- **Paired servers:** calls to another server have a hard deadline and a size
+  limit on answers; a server can only report a failover for a stack that keeps
+  its standby there; names and stack names it sends are checked before they
+  reach mail or logs. Backups other servers store here stop while less than
+  2 GB is free; `COMPHOST_PEER_REPO_MAX_GB` caps each one.
+- **Keep in sync** never takes over what a follower already has under the same
+  name (a user account with the same email stays as it is), and a follower can
+  **Stop following** from its own Paired instances page.
+- **Installers** remove the first admin's password from `.env` and the
+  container once the admin exists.
 
 ## Backups
 

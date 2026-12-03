@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import _ from "lodash";
 import errs from "../lib/error.js";
 import { parseDatePeriod } from "../lib/helpers.js";
@@ -5,6 +6,7 @@ import authModel from "../models/auth.js";
 import TokenModel from "../models/token.js";
 import userModel from "../models/user.js";
 import twoFactor from "./2fa.js";
+import loginGuard from "./login-guard.js";
 
 const ERROR_MESSAGE_INVALID_AUTH = "Invalid email or password";
 const ERROR_MESSAGE_INVALID_AUTH_I18N = "error.invalid-auth";
@@ -30,13 +32,20 @@ export default {
 	 * @param   {String} [data.scope]
 	 * @param   {String} [data.expiry]
 	 * @param   {String} [issuer]
+	 * @param   {String} [source]  the client's address, for the sign-in lockout
 	 * @returns {Promise}
 	 */
-	getTokenFromEmail: async (data, issuer) => {
+	getTokenFromEmail: async (data, issuer, source) => {
 		const Token = TokenModel();
 
 		data.scope = data.scope || "user";
 		data.expiry = cappedExpiry(data.expiry);
+
+		loginGuard.check(data.identity, source);
+		const refuse = (message, i18n) => {
+			loginGuard.failed(data.identity, source);
+			return new errs.AuthError(message, i18n);
+		};
 
 		const user = await userModel
 			.query()
@@ -46,18 +55,18 @@ export default {
 			.first();
 
 		if (!user) {
-			throw new errs.AuthError(ERROR_MESSAGE_INVALID_AUTH);
+			throw refuse(ERROR_MESSAGE_INVALID_AUTH);
 		}
 
 		const auth = await authModel.query().where("user_id", "=", user.id).where("type", "=", "password").first();
 
 		if (!auth) {
-			throw new errs.AuthError(ERROR_MESSAGE_INVALID_AUTH);
+			throw refuse(ERROR_MESSAGE_INVALID_AUTH);
 		}
 
 		const valid = await auth.verifyPassword(data.secret);
 		if (!valid) {
-			throw new errs.AuthError(ERROR_MESSAGE_INVALID_AUTH, ERROR_MESSAGE_INVALID_AUTH_I18N);
+			throw refuse(ERROR_MESSAGE_INVALID_AUTH, ERROR_MESSAGE_INVALID_AUTH_I18N);
 		}
 
 		if (data.scope !== "user" && _.indexOf(user.roles, data.scope) === -1) {
@@ -90,6 +99,7 @@ export default {
 		if (expiry === null) {
 			throw new errs.AuthError(`Invalid expiry time: ${data.expiry}`);
 		}
+		loginGuard.succeeded(data.identity, source);
 
 		const signed = await Token.create({
 			iss: issuer || "api",
@@ -173,11 +183,16 @@ export default {
 	 * @param {string} challengeToken
 	 * @param {string} code
 	 * @param {string} [expiry]
+	 * @param {string} [source]  the client's address, for the sign-in lockout
 	 * @returns {Promise}
 	 */
-	verify2FA: async (challengeToken, code, expiry) => {
+	verify2FA: async (challengeToken, code, expiry, source) => {
 		const Token = TokenModel();
 		const tokenExpiry = cappedExpiry(expiry);
+		const challengeId = crypto.createHash("sha256").update(String(challengeToken)).digest("hex");
+		if (loginGuard.challengeSpent(challengeId)) {
+			throw new errs.AuthError("Too many wrong codes. Sign in again.");
+		}
 
 		// Verify challenge token
 		let tokenData;
@@ -197,11 +212,26 @@ export default {
 			throw new errs.AuthError("Invalid challenge token");
 		}
 
+		// Wrong codes count against the challenge and the account, like passwords.
+		const user = await userModel
+			.query()
+			.where("id", userId)
+			.andWhere("is_deleted", 0)
+			.andWhere("is_disabled", 0)
+			.first();
+		if (!user) {
+			throw new errs.AuthError("Invalid challenge token");
+		}
+		loginGuard.check(user.email, source);
+
 		// Verify 2FA code
 		const valid = await twoFactor.verifyForLogin(userId, code);
 		if (!valid) {
+			loginGuard.challengeFailed(challengeId);
+			loginGuard.failed(user.email, source);
 			throw new errs.AuthError(ERROR_MESSAGE_INVALID_2FA, ERROR_MESSAGE_INVALID_2FA_I18N);
 		}
+		loginGuard.succeeded(user.email, source);
 
 		// Create full token
 		const expiryDate = parseDatePeriod(tokenExpiry);

@@ -216,7 +216,9 @@ const internalFleet = {
 					const s = await internalPeer.callOk(p, "GET", "/api/peer/fleet/summary", undefined, p.name, {
 						timeoutMs: PEER_TIMEOUT_MS,
 					});
-					return { ...base, ok: true, ...s, name: p.name };
+					// Our own fields last: a peer's summary can't pass itself off as
+					// this server (peer_id 0, self) or as another peer.
+					return { ...(s && typeof s === "object" ? s : {}), ...base, ok: true, self: false, name: p.name };
 				} catch (err) {
 					return { ...base, ok: false, name: p.name, error: err.message };
 				}

@@ -1,7 +1,6 @@
 import bodyParser from "body-parser";
 import compression from "compression";
 import express from "express";
-import fileUpload from "express-fileupload";
 import { isDebugMode } from "./lib/config.js";
 import { csrfGuard } from "./lib/express/cookies.js";
 import cors from "./lib/express/cors.js";
@@ -13,10 +12,10 @@ import mainRoutes from "./routes/main.js";
  * App
  */
 const app = express();
-app.use(fileUpload());
-// Paired instances send settings bundles (certificates included) in one go.
-app.use("/peer", bodyParser.json({ limit: "25mb" }));
-app.use(bodyParser.json());
+// Uploads are parsed per route, after authentication (lib/express/uploads.js).
+// Paired instances' larger bodies are parsed once the peer is authenticated
+// (routes/peer.js); everything else gets the default 100 kB.
+app.use((req, res, next) => (req.path.startsWith("/peer/") ? next() : bodyParser.json()(req, res, next)));
 app.use(bodyParser.urlencoded({ extended: true }));
 
 // Gzip
@@ -27,7 +26,9 @@ app.use(compression());
  */
 
 app.disable("x-powered-by");
-app.enable("trust proxy", ["loopback", "linklocal", "uniquelocal"]);
+// The client's address comes from nginx in this container (X-Forwarded-For),
+// and from nobody else. (app.enable() took no list: it trusted every hop.)
+app.set("trust proxy", "loopback");
 app.enable("strict routing");
 
 // pretty print JSON when not live
@@ -63,7 +64,7 @@ app.use("/", mainRoutes);
 
 // production error handler
 // no stacktraces leaked to user
-app.use((err, req, res, _) => {
+app.use((err, _req, res, _next) => {
 	const payload = {
 		error: {
 			code: err.status || 500,
@@ -75,7 +76,8 @@ app.use((err, req, res, _) => {
 		payload.error.message_i18n = err.message_i18n;
 	}
 
-	if (isDebugMode() || (req.baseUrl + req.path).includes("nginx/certificates")) {
+	// Stack traces name files and internals: only in debug mode.
+	if (isDebugMode()) {
 		payload.debug = {
 			stack: typeof err.stack !== "undefined" && err.stack ? err.stack.split("\n") : null,
 			previous: err.previous,

@@ -162,13 +162,15 @@ const internalSettingsSync = {
 				`${peer.name} couldn't apply the sync`,
 				{ timeoutMs: 5 * 60 * 1000 },
 			);
-			const changed = (result.applied || []).filter((a) => !["same", "kept"].includes(a.action));
+			const changed = (result.applied || []).filter((a) => !["same", "kept", "skipped"].includes(a.action));
 			const failed = (result.applied || []).filter((a) => a.action === "failed");
+			const skipped = (result.applied || []).filter((a) => a.action === "skipped");
 			status = {
 				at: stamp(),
 				ok: !failed.length,
 				changed: changed.length,
 				failed: failed.map((f) => `${f.category} ${f.name}: ${f.note}`),
+				skipped: skipped.map((f) => `${f.category} ${f.name}`),
 				ms: Date.now() - started,
 			};
 		} catch (err) {
@@ -197,11 +199,15 @@ const internalSettingsSync = {
 		if (pushing) return;
 		pushing = true;
 		try {
-			for (const p of await peerModel.query().where("role", "master").andWhere("status", "paired")) {
-				await internalSettingsSync
-					.push(null, p.id)
-					.catch((err) => logger.warn(`Sync to ${p.name}: ${err.message}`));
-			}
+			// Side by side: one unreachable follower doesn't delay the others.
+			const followers = await peerModel.query().where("role", "master").andWhere("status", "paired");
+			await Promise.allSettled(
+				followers.map((p) =>
+					internalSettingsSync
+						.push(null, p.id)
+						.catch((err) => logger.warn(`Sync to ${p.name}: ${err.message}`)),
+				),
+			);
 		} finally {
 			pushing = false;
 		}
@@ -269,6 +275,44 @@ const internalSettingsSync = {
 		return { ok: true, name: await internalPeer.selfName(), version: pjson.version };
 	},
 
+	/**
+	 * This server's admin stops following its master: the items it managed stay
+	 * as they are, now local and editable. The master is told when it can be
+	 * reached, so it stops pushing.
+	 */
+	stopFollowing: async (access, peerId) => {
+		await access.can("settings:update");
+		const peer = await internalPeer.getRaw(access, peerId);
+		if (peer.role !== "follower") throw new errs.ValidationError(`This server doesn't follow ${peer.name}`);
+		await peerModel.query().patch({ role: "independent", sync_categories: [] }).where("id", peer.id);
+		const freed = await peerSyncItemModel.query().delete().where("peer_id", peer.id);
+		let told = true;
+		await internalPeer.call(peer, "POST", "/api/peer/sync/released", {}).catch(() => {
+			told = false;
+		});
+		await internalAuditLog.add(access, {
+			action: "sync-stopped",
+			object_type: "peer",
+			object_id: peer.id,
+			meta: { name: peer.name, released: freed, following: false, told },
+		});
+		return { ok: true, told };
+	},
+
+	/** The follower stopped following us: stop pushing to it. */
+	released: async (peer) => {
+		if (peer.role !== "master") return { ok: true };
+		await peerModel.query().patch({ role: "independent", sync_categories: [] }).where("id", peer.id);
+		await internalAuditLog.add(await internalAccess(), {
+			user_id: peer.created_by || 1,
+			action: "sync-stopped",
+			object_type: "peer",
+			object_id: peer.id,
+			meta: { name: peer.name, by_follower: true },
+		});
+		return { ok: true };
+	},
+
 	/** Apply the master's bundle: create, replace, remove — only what it manages. */
 	apply: async (peer, bundle) => {
 		if (peer.role !== "follower") throw new errs.ValidationError("This server doesn't follow the caller");
@@ -300,6 +344,21 @@ const internalSettingsSync = {
 					let note;
 					try {
 						const local = await cat.local(item);
+						const exists = ledger.find((l) => l.category === key && l.item_key === item.key);
+						// Something of this server's own with the same name stays its own:
+						// a master never takes over a local item, let alone a local
+						// account's password. (Singletons — one Cloudflare setup, one
+						// default site — are what following that category means.)
+						if (local && !exists && !SINGLETONS.has(key) && !SINGLETONS.has(`${key}:${item.key}`)) {
+							applied.push({
+								category: key,
+								key: item.key,
+								name: item.name,
+								action: "skipped",
+								note: "exists here already and stays this server's own",
+							});
+							continue;
+						}
 						const auth = key === "users" ? item.data.auth : null;
 						if (auth) delete item.data.auth;
 						if (!local) {
@@ -323,7 +382,6 @@ const internalSettingsSync = {
 								if (action === "same") action = "replaced";
 							}
 						}
-						const exists = ledger.find((l) => l.category === key && l.item_key === item.key);
 						const localId = localIdOf(after);
 						if (!exists) {
 							await peerSyncItemModel.query().insert({
@@ -380,7 +438,7 @@ const internalSettingsSync = {
 			}
 		});
 
-		const changed = applied.filter((a) => !["same", "kept"].includes(a.action));
+		const changed = applied.filter((a) => !["same", "kept", "skipped"].includes(a.action));
 		if (changed.length) {
 			await internalAuditLog.add(access, {
 				user_id: peer.created_by || 1,

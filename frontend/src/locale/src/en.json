@@ -1394,6 +1394,9 @@
 	"settings.backup.download-config": {
 		"defaultMessage": "Download config backup"
 	},
+	"settings.backup.host-key-changed": {
+		"defaultMessage": "The backup server presents a different SSH host key than when CompHost first connected. If you replaced or reinstalled that server, trust its new key. If not, someone may be intercepting the connection: check the server first."
+	},
 	"settings.backup.public-key": {
 		"defaultMessage": "Public key — add this to the target host's ~/.ssh/authorized_keys"
 	},
@@ -1411,6 +1414,9 @@
 	},
 	"settings.backup.test": {
 		"defaultMessage": "Test"
+	},
+	"settings.backup.trust-new-host-key": {
+		"defaultMessage": "Trust the new host key"
 	},
 	"settings.cloudflare": {
 		"defaultMessage": "Cloudflare"
@@ -1742,11 +1748,20 @@
 	"stack.access.choose-user": {
 		"defaultMessage": "Choose a user"
 	},
+	"stack.access.email": {
+		"defaultMessage": "Their email address"
+	},
+	"stack.access.give": {
+		"defaultMessage": "Give access"
+	},
 	"stack.access.help": {
 		"defaultMessage": "People besides the owner who may work on this stack. Viewer: status and logs. Operator: also deploy, restart, stop and update. Editor: also the compose file, .env and settings. Owner: also publish, delete and manage access. A compose file can reach the whole server (host folders, the Docker socket), so give Editor or Owner only to people you'd trust with the server itself."
 	},
 	"stack.access.no-stacks": {
 		"defaultMessage": "{name} can't see Stacks at all yet; give them at least \"View\" in Users → Permissions for this to take effect."
+	},
+	"stack.access.no-such-user": {
+		"defaultMessage": "No active user has that email address"
 	},
 	"stack.access.owner": {
 		"defaultMessage": "owner"
@@ -2181,7 +2196,7 @@
 		"defaultMessage": "Synced: {changed} changed."
 	},
 	"sync.help": {
-		"defaultMessage": "This server becomes the master for what you tick: {name} gets those settings now and every five minutes after, can't change them there, and removes them when you remove them here. Its other settings stay its own."
+		"defaultMessage": "This server becomes the master for what you tick: {name} gets those settings now and every five minutes after, can't change them there, and removes them when you remove them here. What it already has under the same name, and all its other settings, stay its own."
 	},
 	"sync.last-failed": {
 		"defaultMessage": "last sync failed {at}"
@@ -2207,11 +2222,20 @@
 	"sync.save": {
 		"defaultMessage": "Save"
 	},
+	"sync.skipped": {
+		"defaultMessage": "{count, plural, one {# item} other {# items}} already there stay its own"
+	},
 	"sync.start": {
 		"defaultMessage": "Start syncing"
 	},
 	"sync.stop": {
 		"defaultMessage": "Stop syncing"
+	},
+	"sync.stop-following": {
+		"defaultMessage": "Stop following"
+	},
+	"sync.stop-following-confirm": {
+		"defaultMessage": "This server stops following {name}. The settings it kept in sync stay as they are and become this server's own to change."
 	},
 	"sync.stopped": {
 		"defaultMessage": "{name} keeps its settings as they are and manages them itself again."
@@ -2220,7 +2244,7 @@
 		"defaultMessage": "Keep {name} in sync with this server"
 	},
 	"sync.users-note": {
-		"defaultMessage": "Users sync with their passwords and two-factor setup, so the same login works on {name}. Admins there keep admin, and its last admin is never removed."
+		"defaultMessage": "Users sync with their passwords and two-factor setup, so the same login works on {name}. An account that already exists there with the same email stays as it is. Admins there keep admin, and its last admin is never removed."
 	},
 	"test": {
 		"defaultMessage": "Test"
@@ -2263,6 +2287,12 @@
 	},
 	"user.set-permissions": {
 		"defaultMessage": "Set permissions for {name}"
+	},
+	"user.sign-out-everywhere": {
+		"defaultMessage": "Sign out everywhere"
+	},
+	"user.sign-out-everywhere-confirm": {
+		"defaultMessage": "Every session of your account ends, on every device and browser, this one included. You sign in again afterwards."
 	},
 	"user.switch-dark": {
 		"defaultMessage": "Switch to dark mode"

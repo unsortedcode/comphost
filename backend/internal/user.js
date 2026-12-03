@@ -10,7 +10,14 @@ import internalSyncGuard from "./sync-guard.js";
 import internalToken from "./token.js";
 
 const omissions = () => {
-	return ["is_deleted", "permissions.id", "permissions.user_id", "permissions.created_on", "permissions.modified_on"];
+	return [
+		"is_deleted",
+		"sessions_since",
+		"permissions.id",
+		"permissions.user_id",
+		"permissions.created_on",
+		"permissions.modified_on",
+	];
 };
 
 const DEFAULT_AVATAR = gravatar.url("admin@example.com", { default: "mm" });
@@ -359,6 +366,28 @@ const internalUser = {
 	 * @param  {String}  data.secret
 	 * @return {Promise}
 	 */
+	/**
+	 * End every session of a user, this one included: tokens issued until now
+	 * stop working. Users may do it for themselves, admins for anyone.
+	 * @param {Access} access
+	 * @param {number} userId
+	 */
+	signOutEverywhere: async (access, userId) => {
+		await access.can("users:password", userId);
+		const user = await internalUser.get(access, { id: userId });
+		await userModel
+			.query()
+			.patch({ sessions_since: Math.ceil(Date.now() / 1000) })
+			.where("id", user.id);
+		await internalAuditLog.add(access, {
+			action: "updated",
+			object_type: "user",
+			object_id: user.id,
+			meta: { name: user.name, signed_out_everywhere: true },
+		});
+		return { ok: true, self: user.id === access.token.getUserId(0) };
+	},
+
 	setPassword: async (access, data) => {
 		await internalSyncGuard.assertNotManaged("users", data.id);
 		return access
@@ -415,7 +444,16 @@ const internalUser = {
 							meta: {},
 						});
 					})
-					.then(() => {
+					.then(async () => {
+						// Someone else's password reset by an admin: whoever was signed
+						// in with the old one isn't any more.
+						const other = user.id !== access.token.getUserId(0);
+						if (other) {
+							await userModel
+								.query()
+								.patch({ sessions_since: Math.ceil(Date.now() / 1000) })
+								.where("id", user.id);
+						}
 						// Add to Audit Log
 						return internalAuditLog.add(access, {
 							action: "updated",
@@ -425,6 +463,7 @@ const internalUser = {
 								name: user.name,
 								password_changed: true,
 								auth_type: data.type,
+								...(other ? { signed_out_everywhere: true } : {}),
 							},
 						});
 					});

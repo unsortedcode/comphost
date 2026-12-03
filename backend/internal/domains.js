@@ -119,7 +119,14 @@ const internalDomains = {
 			.can("stacks:list")
 			.then(() => true)
 			.catch(() => false);
-		const stacks = canSeeStacks ? await stackModel.query().where("is_deleted", 0) : [];
+		// ...and only the stacks they may see: a host linked to someone else's
+		// stack shows no name.
+		const visible = canSeeStacks ? await internalStackAccess.visibleIds(access) : [];
+		const stacks = canSeeStacks
+			? (await stackModel.query().where("is_deleted", 0)).filter(
+					(s) => visible === null || visible.includes(s.id),
+				)
+			: [];
 		const stackById = new Map(stacks.map((s) => [s.id, s]));
 		const stackRef = (host) => {
 			const s = stackById.get(host.stack_id);
@@ -132,7 +139,7 @@ const internalDomains = {
 		const suggest = (host, target) => {
 			if (host.stack_id) return null;
 			const hit = index.get(String(target || "").toLowerCase());
-			if (!hit) return null;
+			if (!hit || !stackById.has(hit.stack_id)) return null;
 			return {
 				stack_id: hit.stack_id,
 				stack_name: stackById.get(hit.stack_id)?.name ?? null,

@@ -1,9 +1,10 @@
-import { IconLock, IconLogout, IconShieldLock, IconUser } from "@tabler/icons-react";
+import { IconDeviceDesktopOff, IconLock, IconLogout, IconShieldLock, IconUser } from "@tabler/icons-react";
+import { signOutEverywhere } from "src/api/backend";
 import { LocalePicker, NavLink, ThemeSwitcher } from "src/components";
 import { useAuthState } from "src/context";
 import { useSiteName, useUser } from "src/hooks";
 import { T } from "src/locale";
-import { showChangePasswordModal, showTwoFactorModal, showUserModal } from "src/modals";
+import { showChangePasswordModal, showDeleteConfirmModal, showTwoFactorModal, showUserModal } from "src/modals";
 import styles from "./SiteHeader.module.css";
 
 export function SiteHeader() {
@@ -137,6 +138,25 @@ export function SiteHeader() {
 								>
 									<IconLogout width={18} />
 									<T id="user.logout" />
+								</a>
+								<a
+									href="?"
+									className="dropdown-item"
+									onClick={(e) => {
+										e.preventDefault();
+										showDeleteConfirmModal({
+											title: <T id="user.sign-out-everywhere" />,
+											onConfirm: async () => {
+												await signOutEverywhere("me");
+												logout();
+											},
+											invalidations: [],
+											children: <T id="user.sign-out-everywhere-confirm" />,
+										});
+									}}
+								>
+									<IconDeviceDesktopOff width={18} />
+									<T id="user.sign-out-everywhere" />
 								</a>
 							</div>
 						</div>

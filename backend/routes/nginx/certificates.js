@@ -3,6 +3,7 @@ import dnsPlugins from "../../certbot/dns-plugins.json" with { type: "json" };
 import internalCertificate from "../../internal/certificate.js";
 import errs from "../../lib/error.js";
 import jwtdecode from "../../lib/express/jwt-decode.js";
+import uploads from "../../lib/express/uploads.js";
 import apiValidator from "../../lib/validator/api.js";
 import validator from "../../lib/validator/index.js";
 import { debug, express as logger } from "../../logger.js";
@@ -173,13 +174,15 @@ router
 	 *
 	 * Validate certificates
 	 */
-	.post(async (req, res, next) => {
+	.post(uploads(), async (req, res, next) => {
 		if (!req.files) {
 			res.status(400).send({ error: "No files were uploaded" });
 			return;
 		}
 
 		try {
+			// Only people who can add certificates run openssl on uploads.
+			await res.locals.access.can("certificates:create");
 			const result = await internalCertificate.validate({
 				files: req.files,
 			});
@@ -275,7 +278,7 @@ router
 	 *
 	 * Upload certificates
 	 */
-	.post(async (req, res, next) => {
+	.post(uploads(), async (req, res, next) => {
 		if (!req.files) {
 			res.status(400).send({ error: "No files were uploaded" });
 			return;

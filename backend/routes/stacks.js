@@ -737,7 +737,11 @@ router
 	.get(async (req, res, next) => {
 		try {
 			res.status(200).send(
-				await internalStackAccess.grantCandidates(res.locals.access, parseId(req.params.stack_id)),
+				await internalStackAccess.grantCandidates(
+					res.locals.access,
+					parseId(req.params.stack_id),
+					typeof req.query.email === "string" ? req.query.email : "",
+				),
 			);
 		} catch (err) {
 			debug(logger, `${req.method.toUpperCase()} ${req.path}: ${err}`);

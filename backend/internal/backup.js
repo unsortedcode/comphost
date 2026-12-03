@@ -138,6 +138,7 @@ const internalBackup = {
 	createTarget: async (access, data) => {
 		await access.can("settings:update");
 		const config = { ...(data.config || {}) };
+		if (data.type === "ssh") Object.assign(config, restic.checkSshConfig(config));
 		// SSH target with no key supplied → generate one and surface the public half
 		// so the user can install it on the remote host.
 		if (data.type === "ssh" && !config.private_key) {
@@ -187,7 +188,8 @@ const internalBackup = {
 		const existing = await backupTargetModel.query().where("is_deleted", 0).andWhere("id", id).first();
 		if (!existing) throw new errs.ItemNotFoundError(id);
 		const patch = {};
-		for (const k of ["name", "type", "enabled"]) if (data[k] !== undefined) patch[k] = data[k];
+		// The type stays what it was: its config (and backups) belong to it.
+		for (const k of ["name", "enabled", "schedule_hours"]) if (data[k] !== undefined) patch[k] = data[k];
 		if (data.config !== undefined) {
 			// Secrets come back masked; keep the stored ones. The repository
 			// password never changes: it's what the existing backups are encrypted with.
@@ -197,10 +199,34 @@ const internalBackup = {
 					merged[s] = existing.config[s];
 				}
 			}
+			if (existing.type === "ssh") {
+				Object.assign(merged, restic.checkSshConfig(merged));
+				// Another server: its host key is learnt afresh.
+				const before = restic.checkSshConfig(existing.config);
+				if (before.host !== merged.host || before.port !== merged.port) {
+					await restic.forgetHostKey(existing.config).catch(() => null);
+				}
+			}
 			patch.config = merged;
 		}
 		await backupTargetModel.query().where("id", id).patch(patch);
 		return maskTarget(await backupTargetModel.query().findById(id));
+	},
+
+	/** The backup server's SSH host key changed on purpose: trust the one it presents next. */
+	forgetHostKey: async (access, id) => {
+		await access.can("settings:update");
+		const target = await internalBackup.getTargetRaw(id);
+		if (!target) throw new errs.ItemNotFoundError(id);
+		if (target.type !== "ssh") throw new errs.ValidationError("Only SSH targets have a host key");
+		const forgotten = await restic.forgetHostKey(target.config);
+		await internalAuditLog.add(access, {
+			action: "updated",
+			object_type: "backup-target",
+			object_id: target.id,
+			meta: { name: target.name, host_key_forgotten: true },
+		});
+		return { ok: true, forgotten };
 	},
 
 	deleteTarget: async (access, id) => {

@@ -20,7 +20,6 @@ RUN yarn install --frozen-lockfile
 COPY frontend/ ./
 RUN yarn locale-compile && yarn build
 
-FROM nginxproxymanager/testca AS testca
 FROM $BASE_IMAGE
 
 ARG TARGETPLATFORM
@@ -90,9 +89,9 @@ COPY backend /app
 COPY --from=frontend-builder /build/dist /app/frontend
 COPY docker/rootfs /
 
-COPY --from=testca /home/step/certs/root_ca.crt /etc/ssl/certs/NginxProxyManager.crt
-WORKDIR /etc/ssl/certs
-RUN ln -s NginxProxyManager.crt 1d0e3f10.0 && update-ca-certificates
+# (Upstream's image trusts its test CA, nginxproxymanager/testca, system-wide
+# for its CI. CompHost's image doesn't: anyone holding that CA's key could
+# impersonate any site to this server.)
 
 WORKDIR /app
 RUN yarn install && yarn cache clean

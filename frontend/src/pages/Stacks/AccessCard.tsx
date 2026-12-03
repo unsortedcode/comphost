@@ -10,18 +10,25 @@ import {
 	setStackGrant,
 } from "src/api/backend";
 import { Button } from "src/components";
+import { useUser } from "src/hooks";
 import { intl, T } from "src/locale";
+import { isAdmin } from "src/modules/Permissions";
 
 const ROLES: StackRole[] = ["viewer", "operator", "editor", "owner"];
 
 /** Who besides the owner may work on this stack, and how much. Owner only. */
 export default function AccessCard({ stackId }: { stackId: number }) {
 	const queryClient = useQueryClient();
+	const { data: me } = useUser("me");
+	const admin = isAdmin(me?.roles);
 	const grants = useQuery({ queryKey: ["stack", stackId, "access"], queryFn: () => getStackGrants(stackId) });
+	// Admins choose from a list; other owners type the person's email.
 	const candidates = useQuery({
 		queryKey: ["stack", stackId, "access-candidates"],
 		queryFn: () => getStackGrantCandidates(stackId),
+		enabled: admin,
 	});
+	const [email, setEmail] = useState("");
 	const [userId, setUserId] = useState("");
 	const [role, setRole] = useState<StackRole>("operator");
 	const [error, setError] = useState<ReactNode | null>(null);
@@ -96,7 +103,36 @@ export default function AccessCard({ stackId }: { stackId: number }) {
 						</Button>
 					</div>
 				))}
-				{choices.length > 0 ? (
+				{!admin && (
+					<div className="d-flex flex-wrap align-items-center gap-2 mt-3">
+						<input
+							type="email"
+							className="form-control form-control-sm w-auto"
+							placeholder={intl.formatMessage({ id: "stack.access.email" })}
+							value={email}
+							disabled={busy}
+							onChange={(e) => setEmail(e.target.value)}
+						/>
+						{roleSelect(role, setRole)}
+						<Button
+							size="sm"
+							actionType="primary"
+							disabled={busy || !email.includes("@")}
+							onClick={() =>
+								run(async () => {
+									const [found] = await getStackGrantCandidates(stackId, email);
+									if (!found)
+										throw new Error(intl.formatMessage({ id: "stack.access.no-such-user" }));
+									await setStackGrant(stackId, found.id, role);
+									setEmail("");
+								})
+							}
+						>
+							<T id="stack.access.give" />
+						</Button>
+					</div>
+				)}
+				{admin && choices.length > 0 ? (
 					<div className="d-flex flex-wrap align-items-center gap-2 mt-3">
 						<select
 							className="form-select form-select-sm w-auto"

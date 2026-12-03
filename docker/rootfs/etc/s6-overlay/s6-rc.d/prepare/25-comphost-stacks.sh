@@ -19,6 +19,23 @@ if [ "$have" != "$PUID:$PGID" ]; then
 	chown "$PUID:$PGID" "$STACKS_DIR"
 fi
 
+# Keep secrets to the app user. The database, signing keys and stack .env files
+# used to be readable by every account on the host when /data or the stacks
+# folder is a bind mount. Folders lose "other" access (not recursive: data
+# folders inside stacks keep their modes, and containers reach their bind
+# mounts regardless); the key and database files become owner-only.
+chmod o-rwx /data "$STACKS_DIR" 2>/dev/null || true
+for f in /data/keys.json /data/database.sqlite /data/database.sqlite-wal /data/database.sqlite-shm; do
+	if [ -f "$f" ]; then
+		chmod 600 "$f" 2>/dev/null || true
+	fi
+done
+for d in "$STACKS_DIR"/*/; do
+	if [ -d "$d" ]; then
+		chmod o-rwx "$d" 2>/dev/null || true
+	fi
+done
+
 # Grant the app group access to the Docker socket (when mounted). The backend runs
 # via s6-setuidgid PUID:PGID with NO supplementary groups, so the socket's *group*
 # must be PGID for `docker compose` to work. This is what makes CompHost able to

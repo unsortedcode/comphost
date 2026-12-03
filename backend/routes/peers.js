@@ -180,6 +180,13 @@ router
 		}),
 	);
 
+/** POST /api/peers/:id/sync/stop — on a follower: stop following that master */
+router
+	.route("/:peer_id/sync/stop")
+	.options((_, res) => res.sendStatus(204))
+	.all(jwtdecode())
+	.post(answer((req, res) => internalSettingsSync.stopFollowing(res.locals.access, idOf(req))));
+
 /** POST /api/peers/:id/sync/now */
 router
 	.route("/:peer_id/sync/now")

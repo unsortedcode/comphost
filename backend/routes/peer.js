@@ -1,6 +1,7 @@
 // The API paired CompHost instances call on each other — /api/peer. Every
 // route but /pair needs `Authorization: Peer <id>:<key>` (see internal/peer.js);
 // user tokens aren't accepted here, and peer keys aren't accepted anywhere else.
+import bodyParser from "body-parser";
 import express from "express";
 import internalFleet from "../internal/fleet.js";
 import internalPeer from "../internal/peer.js";
@@ -15,6 +16,10 @@ import peerRepoRoutes from "./peer-repo.js";
 
 const router = express.Router({ caseSensitive: true, strict: true, mergeParams: true });
 
+// What another server sends ends up in mail, logs and file names here.
+const STACK_NAME = { type: "string", pattern: "^[a-z0-9_-]{1,100}$" };
+const RUN_TIME = { type: "string", pattern: "^[0-9][0-9 TZ:.+-]{9,39}$" };
+
 const answer = (fn) => async (req, res, next) => {
 	try {
 		res.status(200).send(await fn(req, res));
@@ -27,6 +32,7 @@ const answer = (fn) => async (req, res, next) => {
 /** POST /api/peer/pair — the one unauthenticated call; the pairing code's secret is the proof. */
 router.post(
 	"/pair",
+	bodyParser.json({ limit: "16kb", inflate: false }),
 	answer(async (req) => {
 		const data = await validator(
 			{
@@ -62,6 +68,10 @@ router.use(async (req, res, next) => {
 		next(err);
 	}
 });
+
+// Settings bundles (certificates included) arrive in one go: up to 25 MB, and
+// only parsed for a paired instance. No compressed bodies, so the size is real.
+router.use(bodyParser.json({ limit: "25mb", inflate: false }));
 
 /** The restic repository this peer writes stacks into (moves and copies). */
 router.use("/repo", peerRepoRoutes);
@@ -123,9 +133,9 @@ router.post(
 				additionalProperties: false,
 				required: ["source_stack", "run_time", "name", "repo_password"],
 				properties: {
-					source_stack: { type: "string", minLength: 1 },
-					run_time: { type: "string", minLength: 1 },
-					name: { type: "string", minLength: 1 },
+					source_stack: STACK_NAME,
+					run_time: RUN_TIME,
+					name: STACK_NAME,
 					exposures: { type: "boolean" },
 					cloudflare: { type: "boolean" },
 					repo_password: { type: "string", minLength: 1 },
@@ -188,6 +198,12 @@ router.post(
 	answer((req, res) => internalSettingsSync.acceptRole(res.locals.peer, req.body || {})),
 );
 
+/** POST /api/peer/sync/released — the caller (our follower) stopped following us */
+router.post(
+	"/sync/released",
+	answer((_req, res) => internalSettingsSync.released(res.locals.peer)),
+);
+
 /** POST /api/peer/sync/apply { bundle } — the master's settings, to keep in sync here */
 router.post(
 	"/sync/apply",
@@ -203,8 +219,8 @@ router.post(
 				additionalProperties: false,
 				required: ["source_stack", "run_time", "repo_password"],
 				properties: {
-					source_stack: { type: "string", minLength: 1 },
-					run_time: { type: "string", minLength: 1 },
+					source_stack: STACK_NAME,
+					run_time: RUN_TIME,
 					repo_password: { type: "string", minLength: 1 },
 					interval_minutes: { type: "integer" },
 					exposures: { type: "boolean" },

@@ -204,15 +204,26 @@ const internalStackAccess = {
 	 * @param   {Access} access
 	 * @param   {Number} stackId
 	 */
-	grantCandidates: async (access, stackId) => {
+	grantCandidates: async (access, stackId, email) => {
 		const stack = await internalStackAccess.require(access, stackId, "owner");
-		const users = await userModel
+		const subject = await subjectOf(access);
+		// Admins pick from everyone; other owners name the person by their exact
+		// email, so the user list isn't readable by every stack owner.
+		const q = userModel
 			.query()
 			.where("is_deleted", 0)
 			.andWhere("is_disabled", 0)
 			.whereNot("id", stack.owner_user_id)
 			.withGraphFetched("permissions")
 			.orderBy("name");
+		if (!subject.isAdmin) {
+			const wanted = String(email || "")
+				.trim()
+				.toLowerCase();
+			if (!wanted) return [];
+			q.whereRaw("lower(email) = ?", [wanted]);
+		}
+		const users = await q;
 		return users
 			.filter((u) => !(u.roles || []).includes("admin"))
 			.map((u) => ({ id: u.id, name: u.name, email: u.email, stacks: u.permissions?.stacks || "hidden" }));

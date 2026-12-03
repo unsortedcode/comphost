@@ -4,7 +4,9 @@
 // authentication in routes/peer.js; restic sends the peer's id and key as HTTP
 // Basic credentials.
 import fs from "node:fs";
+import fsp from "node:fs/promises";
 import path from "node:path";
+import { Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import express from "express";
 import { debug, express as logger } from "../logger.js";
@@ -16,15 +18,68 @@ const V2 = "application/vnd.x.restic.rest.v2";
 
 export const repoDirOf = (peerId) => path.join(PEER_REPOS_DIR, String(peerId));
 
+/** restic's packs are 16 MB by default and 128 MB at most; nothing it stores is bigger. */
+const MAX_OBJECT_BYTES = 160 * 1024 * 1024;
+/** Uploads stop while less than this is free where /data lives. */
+const MIN_FREE_BYTES = 2 * 1024 * 1024 * 1024;
+/** Optional cap per peer, in GB (COMPHOST_PEER_REPO_MAX_GB); none by default. */
+const QUOTA_BYTES = Number(process.env.COMPHOST_PEER_REPO_MAX_GB || 0) * 1024 * 1024 * 1024;
+
+class Refused extends Error {
+	constructor(status, message) {
+		super(message);
+		this.status = status;
+	}
+}
+
+/** Bytes each peer's repository holds, counted once, then kept up to date. */
+const usage = new Map();
+
+const walk = async (d, out) => {
+	let entries = [];
+	try {
+		entries = await fsp.readdir(d, { withFileTypes: true });
+	} catch {
+		return out;
+	}
+	for (const e of entries) {
+		const full = path.join(d, e.name);
+		if (e.isDirectory()) await walk(full, out);
+		else if (e.isFile()) out.push({ name: e.name, size: (await fsp.stat(full)).size });
+	}
+	return out;
+};
+
+const usageOf = async (peerId) => {
+	if (!usage.has(peerId)) {
+		const files = await walk(repoDirOf(peerId), []);
+		usage.set(
+			peerId,
+			files.reduce((n, f) => n + f.size, 0),
+		);
+	}
+	return usage.get(peerId);
+};
+
+const assertRoom = async (peerId, incoming) => {
+	if (incoming > MAX_OBJECT_BYTES) throw new Refused(413, "too large for a repository object");
+	const fsStat = await fsp.statfs(PEER_REPOS_DIR).catch(() => fsp.statfs("/data"));
+	const free = Number(fsStat.bavail) * Number(fsStat.bsize);
+	if (free - incoming < MIN_FREE_BYTES) throw new Refused(507, "not enough free disk space on this server");
+	if (QUOTA_BYTES > 0 && (await usageOf(peerId)) + incoming > QUOTA_BYTES) {
+		throw new Refused(507, "this server's space for your backups is full");
+	}
+};
+
 const router = express.Router({ caseSensitive: true, strict: false, mergeParams: true });
 
 const fileOf = (dir, type, name) =>
 	type === "data" ? path.join(dir, "data", name.slice(0, 2), name) : path.join(dir, type, name);
 
-const sendFile = (req, res, file) => {
+const sendFile = async (req, res, file) => {
 	let stat;
 	try {
-		stat = fs.statSync(file);
+		stat = await fsp.stat(file);
 	} catch {
 		res.sendStatus(404);
 		return;
@@ -61,15 +116,33 @@ const sendFile = (req, res, file) => {
 	fs.createReadStream(file, { start, end }).pipe(res);
 };
 
-/** Write the request body to `file`, atomically (temp file + rename). */
-const receive = async (req, file) => {
-	fs.mkdirSync(path.dirname(file), { recursive: true });
+/** Write the request body to `file`, atomically (temp file + rename), within the limits. */
+const receive = async (req, file, peerId) => {
+	const declared = Number(req.headers["content-length"] || 0);
+	await assertRoom(peerId, declared);
+	await fsp.mkdir(path.dirname(file), { recursive: true });
 	const tmp = `${file}.tmp-${process.pid}-${Date.now()}`;
+	let size = 0;
+	const counter = new Transform({
+		transform(chunk, _enc, done) {
+			size += chunk.length;
+			if (size > MAX_OBJECT_BYTES) {
+				done(new Refused(413, "too large for a repository object"));
+				return;
+			}
+			done(null, chunk);
+		},
+	});
 	try {
-		await pipeline(req, fs.createWriteStream(tmp, { mode: 0o600 }));
-		fs.renameSync(tmp, file);
+		const before = await fsp.stat(file).then(
+			(st) => st.size,
+			() => 0,
+		);
+		await pipeline(req, counter, fs.createWriteStream(tmp, { mode: 0o600 }));
+		await fsp.rename(tmp, file);
+		if (usage.has(peerId)) usage.set(peerId, usage.get(peerId) + size - before);
 	} catch (err) {
-		fs.rmSync(tmp, { force: true });
+		await fsp.rm(tmp, { force: true });
 		throw err;
 	}
 };
@@ -81,7 +154,7 @@ router.use(async (req, res) => {
 		// POST /?create=true — make the repository's folders.
 		if (parts.length === 0) {
 			if (req.method === "POST" && req.query.create === "true") {
-				for (const t of TYPES) fs.mkdirSync(path.join(dir, t), { recursive: true });
+				for (const t of TYPES) await fsp.mkdir(path.join(dir, t), { recursive: true });
 				res.sendStatus(200);
 				return;
 			}
@@ -92,7 +165,7 @@ router.use(async (req, res) => {
 			const file = path.join(dir, "config");
 			if (req.method === "GET" || req.method === "HEAD") return sendFile(req, res, file);
 			if (req.method === "POST") {
-				await receive(req, file);
+				await receive(req, file, res.locals.peer.id);
 				res.sendStatus(200);
 				return;
 			}
@@ -110,16 +183,7 @@ router.use(async (req, res) => {
 				return;
 			}
 			// List: v2 wants names with sizes.
-			const base = path.join(dir, type);
-			const files = [];
-			const walk = (d) => {
-				for (const e of fs.existsSync(d) ? fs.readdirSync(d, { withFileTypes: true }) : []) {
-					if (e.isDirectory()) walk(path.join(d, e.name));
-					else if (NAME.test(e.name))
-						files.push({ name: e.name, size: fs.statSync(path.join(d, e.name)).size });
-				}
-			};
-			walk(base);
+			const files = (await walk(path.join(dir, type), [])).filter((f) => NAME.test(f.name));
 			const v2 = String(req.headers.accept || "").includes(V2);
 			res.setHeader("Content-Type", v2 ? V2 : "application/vnd.x.restic.rest.v1");
 			// end(), not send(): send() appends "; charset=utf-8", and restic matches the type exactly.
@@ -129,20 +193,30 @@ router.use(async (req, res) => {
 		const file = fileOf(dir, type, name);
 		if (req.method === "GET" || req.method === "HEAD") return sendFile(req, res, file);
 		if (req.method === "POST") {
-			await receive(req, file);
+			await receive(req, file, res.locals.peer.id);
 			res.sendStatus(200);
 			return;
 		}
 		if (req.method === "DELETE") {
-			fs.rmSync(file, { force: true });
+			const size = await fsp.stat(file).then(
+				(st) => st.size,
+				() => 0,
+			);
+			await fsp.rm(file, { force: true });
+			const peerId = res.locals.peer.id;
+			if (usage.has(peerId)) usage.set(peerId, Math.max(0, usage.get(peerId) - size));
 			res.sendStatus(200);
 			return;
 		}
 		res.sendStatus(405);
 	} catch (err) {
 		debug(logger, `peer repo ${req.method} ${req.path}: ${err.message}`);
-		if (!res.headersSent) res.sendStatus(500);
-		else res.end();
+		if (!res.headersSent) {
+			if (err instanceof Refused) res.status(err.status).type("text/plain").end(err.message);
+			else res.sendStatus(500);
+		} else res.end();
+		// A refused upload may still be streaming in: stop reading it.
+		if (err instanceof Refused && !req.complete) req.destroy();
 	}
 });
 

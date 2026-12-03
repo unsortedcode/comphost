@@ -2,7 +2,15 @@ import { IconCopy, IconLink, IconPlugConnected, IconRefresh, IconTransfer, IconT
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useState } from "react";
 import { Alert } from "react-bootstrap";
-import { createPairingCode, getPeers, pairWith, setInstanceName, testPeer, unpair } from "src/api/backend";
+import {
+	createPairingCode,
+	getPeers,
+	pairWith,
+	setInstanceName,
+	stopFollowing,
+	testPeer,
+	unpair,
+} from "src/api/backend";
 import { Button } from "src/components";
 import { useLocaleState } from "src/context";
 import { formatDateTime, intl, T } from "src/locale";
@@ -136,6 +144,14 @@ export default function PeersSettings() {
 													/>
 												</span>
 											)}
+											{!!p.meta?.sync?.skipped?.length && (
+												<span
+													className="ms-2 text-secondary"
+													title={p.meta.sync.skipped.join(", ")}
+												>
+													<T id="sync.skipped" data={{ count: p.meta.sync.skipped.length }} />
+												</span>
+											)}
 										</div>
 									)}
 								</td>
@@ -166,6 +182,29 @@ export default function PeersSettings() {
 										<IconTransfer size={14} className="me-1" />
 										<T id="settings.peers.copy-settings" />
 									</Button>{" "}
+									{p.role === "follower" && (
+										<>
+											<Button
+												size="sm"
+												disabled={!!busy}
+												onClick={() =>
+													showDeleteConfirmModal({
+														title: <T id="sync.stop-following" />,
+														onConfirm: () => stopFollowing(p.id).then(() => undefined),
+														invalidations: [["peers"]],
+														children: (
+															<T
+																id="sync.stop-following-confirm"
+																data={{ name: p.name }}
+															/>
+														),
+													})
+												}
+											>
+												<T id="sync.stop-following" />
+											</Button>{" "}
+										</>
+									)}
 									{p.role !== "follower" && (
 										<>
 											<Button

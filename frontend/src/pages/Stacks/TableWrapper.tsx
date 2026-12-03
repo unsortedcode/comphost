@@ -5,7 +5,7 @@ import Alert from "react-bootstrap/Alert";
 import { useNavigate } from "react-router-dom";
 import { deleteStack, type StackAction } from "src/api/backend";
 import { Button, HasPermission, LoadingPage } from "src/components";
-import { useStacks } from "src/hooks";
+import { useStacks, useUser } from "src/hooks";
 import { T } from "src/locale";
 import {
 	showDeleteConfirmModal,
@@ -20,7 +20,7 @@ import {
 	showStackStreamModal,
 	showStackUpdatesModal,
 } from "src/modals";
-import { MANAGE, STACKS } from "src/modules/Permissions";
+import { isAdmin, MANAGE, STACKS } from "src/modules/Permissions";
 import { showObjectSuccess } from "src/notifications";
 import Table from "./Table";
 
@@ -30,6 +30,8 @@ export default function TableWrapper() {
 	const [search, setSearch] = useState("");
 	const [busyId, setBusyId] = useState(0);
 	const { isFetching, isLoading, isError, error, data } = useStacks(["owner"]);
+	const { data: me } = useUser("me");
+	const admin = isAdmin(me?.roles);
 
 	if (isLoading) {
 		return <LoadingPage />;
@@ -97,9 +99,11 @@ export default function TableWrapper() {
 									</div>
 								) : null}
 								<HasPermission section={STACKS} permission={MANAGE} hideError>
-									<Button size="sm" onClick={() => showStackAdoptModal()}>
-										<T id="stack.adopt.action" />
-									</Button>
+									{admin && (
+										<Button size="sm" onClick={() => showStackAdoptModal()}>
+											<T id="stack.adopt.action" />
+										</Button>
+									)}
 									<Button
 										size="sm"
 										onClick={() =>

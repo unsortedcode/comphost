@@ -9,6 +9,7 @@ import {
 	downloadConfigBackup,
 	downloadRecoveryKit,
 	getBackupTargets,
+	forgetBackupHostKey,
 	testBackupTarget,
 } from "src/api/backend";
 import { Button, ManagedNotice } from "src/components";
@@ -27,6 +28,7 @@ export default function BackupSettings() {
 	const [form, setForm] = useState<Record<string, string>>({ name: "" });
 	const [testing, setTesting] = useState(0);
 	const [testResult, setTestResult] = useState<{ ok: boolean; message: string } | null>(null);
+	const [testedId, setTestedId] = useState(0);
 	const [checking, setChecking] = useState(0);
 
 	const check = async (id: number) => {
@@ -94,12 +96,25 @@ export default function BackupSettings() {
 	const test = async (id: number) => {
 		setTesting(id);
 		setTestResult(null);
+		setTestedId(id);
 		try {
 			setTestResult(await testBackupTarget(id));
 		} catch (e: any) {
 			setTestResult({ ok: false, message: e.message || "Test failed" });
 		}
 		setTesting(0);
+	};
+
+	// ssh refuses a server whose host key changed since the first connection.
+	const hostKeyChanged =
+		!!testResult &&
+		!testResult.ok &&
+		/host key|HOST IDENTIFICATION/i.test(testResult.message) &&
+		targets.some((t) => t.id === testedId && t.type === "ssh");
+
+	const trustNewKey = async () => {
+		await forgetBackupHostKey(testedId);
+		await test(testedId);
 	};
 
 	const remove = async (id: number) => {
@@ -201,6 +216,16 @@ export default function BackupSettings() {
 			{testResult && (
 				<Alert variant={testResult.ok ? "success" : "danger"} onClose={() => setTestResult(null)} dismissible>
 					{testResult.message}
+					{hostKeyChanged && (
+						<div className="mt-2">
+							<div className="small mb-2">
+								<T id="settings.backup.host-key-changed" />
+							</div>
+							<Button size="sm" onClick={trustNewKey}>
+								<T id="settings.backup.trust-new-host-key" />
+							</Button>
+						</div>
+					)}
 				</Alert>
 			)}
 

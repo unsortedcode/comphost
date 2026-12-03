@@ -320,6 +320,23 @@ ${listen}
 
 // --- config -------------------------------------------------------------------
 
+/** user@host, nothing else: no display name, no spaces, no line breaks. */
+const PLAIN_ADDRESS = /^[^\s@<>(),;:"\\]{1,64}@[A-Za-z0-9.-]{1,253}$/;
+
+/** A header value on one line: control characters (CR, LF, ...) become spaces. */
+const oneLine = (value) =>
+	Array.from(String(value ?? ""))
+		.map((c) => (c.charCodeAt(0) < 32 || c.charCodeAt(0) === 127 ? " " : c))
+		.join("")
+		.trim()
+		.slice(0, 300);
+
+/** Non-ASCII header text as an RFC 2047 encoded word. */
+const encodeHeader = (value) =>
+	Array.from(value).every((c) => c.charCodeAt(0) < 128)
+		? value
+		: `=?UTF-8?B?${Buffer.from(value, "utf8").toString("base64")}?=`;
+
 const getSettings = async () => {
 	const s = (await internalComphostSetting.getRaw(SETTING_KEY)) || {};
 	return {
@@ -513,17 +530,22 @@ const internalSmtpRelay = {
 		if (!settings.system_from) {
 			throw new Error("no sender is set for CompHost's own mail (Settings → Mail relay)");
 		}
+		// Subjects carry stack and server names: never let one start a new header.
+		if (!PLAIN_ADDRESS.test(String(to))) throw new Error(`"${oneLine(to)}" isn't an email address`);
+		if (!PLAIN_ADDRESS.test(String(settings.system_from))) {
+			throw new Error("CompHost's sender address isn't a plain email address (Settings → Mail relay)");
+		}
 		const raw = Buffer.from(
 			[
 				`From: CompHost <${settings.system_from}>`,
 				`To: ${to}`,
-				`Subject: ${subject}`,
+				`Subject: ${encodeHeader(oneLine(subject))}`,
 				`Date: ${new Date().toUTCString()}`,
 				`Message-ID: <${Date.now()}.${Math.random().toString(36).slice(2)}@comphost>`,
 				"MIME-Version: 1.0",
 				"Content-Type: text/plain; charset=utf-8",
 				"",
-				text,
+				String(text ?? "").replace(/\r?\n/g, "\r\n"),
 				"",
 			].join("\r\n"),
 		);
@@ -533,8 +555,8 @@ const internalSmtpRelay = {
 	sendTest: async ({ from, to }) => {
 		const raw = Buffer.from(
 			[
-				`From: ${from}`,
-				`To: ${to}`,
+				`From: ${oneLine(from)}`,
+				`To: ${oneLine(to)}`,
 				"Subject: CompHost SMTP relay test",
 				`Date: ${new Date().toUTCString()}`,
 				`Message-ID: <${Date.now()}.${Math.random().toString(36).slice(2)}@comphost>`,

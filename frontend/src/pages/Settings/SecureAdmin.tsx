@@ -83,7 +83,8 @@ export default function SecureAdmin() {
 				accessListId: 0,
 				cachingEnabled: false,
 				http2Support: true,
-				hstsEnabled: false,
+				// The admin domain is only ever served over https.
+				hstsEnabled: true,
 				hstsSubdomains: false,
 				advancedConfig: "",
 				locations: [],

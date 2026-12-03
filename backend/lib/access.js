@@ -66,6 +66,11 @@ export default function (tokenString) {
 				.first();
 
 			if (user) {
+				// "Sign out everywhere" (or an admin's password reset) ended every
+				// session issued before then.
+				if (user.sessions_since && (Number(tokenData.iat) || 0) < user.sessions_since) {
+					throw new errs.AuthError("This session was signed out");
+				}
 				// make sure user has all scopes of the token
 				// The `user` role is not added against the user row, so we have to just add it here to get past this check.
 				user.roles.push("user");

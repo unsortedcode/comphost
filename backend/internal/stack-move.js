@@ -31,10 +31,39 @@ import internalStack from "./stack.js";
 import internalStackAccess from "./stack-access.js";
 
 const POLL_MS = 2000;
+/** A restore on the other side that hasn't finished by then is given up on. */
+const MAX_RESTORE_MS = 6 * 3600 * 1000;
+/** Polls in a row that may fail (a blip in the network) before giving up. */
+const MAX_POLL_FAILURES = 5;
 const JOB_TTL_MS = 6 * 3600 * 1000;
 
 /** Receiving side: restores in progress, by id. */
 const jobs = new Map();
+
+/** Only the strings in a list another server sent (at most 500). */
+const strings = (list) => (Array.isArray(list) ? list : []).filter((x) => typeof x === "string").slice(0, 500);
+
+/**
+ * Host ports in use, as "8080/tcp", from `docker ps` lines ("name<TAB>0.0.0.0:8080->80/tcp, ...").
+ * Ranges ("8000-8010->...") count every port in them.
+ */
+const publishedHere = (lines) => {
+	const busy = new Set();
+	for (const line of lines) {
+		for (const item of (line.split("\t")[1] || "").split(",")) {
+			const arrow = item.indexOf("->");
+			const slash = item.lastIndexOf("/");
+			if (arrow < 0 || slash < arrow) continue;
+			const host = item.slice(item.lastIndexOf(":", arrow) + 1, arrow).trim();
+			const proto = item.slice(slash + 1).trim();
+			const [from, to] = host.split("-").map(Number);
+			if (!Number.isInteger(from)) continue;
+			const last = Number.isInteger(to) && to >= from && to - from < 1000 ? to : from;
+			for (let port = from; port <= last; port++) busy.add(`${port}/${proto}`);
+		}
+	}
+	return busy;
+};
 
 const composeIn = (dir, ...args) =>
 	orchestrator.run(orchestrator.getComposeOptions(dir, orchestrator.getStacksDir(), ...args), { cwd: dir });
@@ -196,18 +225,37 @@ const internalStackMove = {
 			);
 			let seen = 0;
 			let job;
+			let failures = 0;
+			const giveUpAt = Date.now() + MAX_RESTORE_MS;
 			for (;;) {
 				await new Promise((r) => setTimeout(r, POLL_MS));
-				job = await internalPeer.callOk(
-					peer,
-					"GET",
-					`/api/peer/stacks/jobs/${started.job}`,
-					undefined,
-					peer.name,
-				);
-				for (const line of job.log.slice(seen)) note(`  ${line}`);
-				seen = job.log.length;
-				if (job.status !== "running") break;
+				if (Date.now() > giveUpAt) {
+					throw new errs.ValidationError(
+						`${peer.name} hasn't finished restoring after ${MAX_RESTORE_MS / 3600000} hours. Check ${name} there before starting both copies.`,
+					);
+				}
+				try {
+					job = await internalPeer.callOk(
+						peer,
+						"GET",
+						`/api/peer/stacks/jobs/${started.job}`,
+						undefined,
+						peer.name,
+					);
+					failures = 0;
+				} catch (err) {
+					failures += 1;
+					if (failures >= MAX_POLL_FAILURES) {
+						throw new errs.ValidationError(
+							`Lost touch with ${peer.name} while it restored (${err.message}). Check ${name} there before starting both copies.`,
+						);
+					}
+					continue;
+				}
+				const log = Array.isArray(job?.log) ? job.log : [];
+				for (const line of log.slice(seen)) note(`  ${String(line).slice(0, 500)}`);
+				seen = log.length;
+				if (job?.status !== "running") break;
 			}
 			if (job.status !== "ok") throw new errs.ValidationError(`${peer.name}: ${job.error}`);
 			for (const w of job.result?.warnings || []) note(`Note: ${w}`);
@@ -294,7 +342,7 @@ const internalStackMove = {
 
 	// --- receiving side (called by a peer) ------------------------------------
 
-	/** Would a stack called `name` with these domains and ports fit here? */
+	/** Would a stack called `name` with these domains and ports fit here? The caller's data is only compared, never trusted. */
 	receiveCheck: async (_peer, d) => {
 		const problems = [];
 		const warnings = [];
@@ -303,7 +351,7 @@ const internalStackMove = {
 		if (await stackModel.query().where("is_deleted", 0).andWhere("name", name).first()) {
 			problems.push(`a stack named "${name}" already exists`);
 		}
-		for (const domain of d.domains || []) {
+		for (const domain of strings(d.domains).filter((x) => x.length <= 253)) {
 			const used = await proxyHostModel
 				.query()
 				.where("is_deleted", 0)
@@ -311,19 +359,24 @@ const internalStackMove = {
 				.first();
 			if (used) warnings.push(`${domain} is already served here; it won't be published again`);
 		}
-		for (const port of d.stream_ports || []) {
+		for (const port of (Array.isArray(d.stream_ports) ? d.stream_ports : []).filter(Number.isInteger)) {
 			if (await streamModel.query().where("is_deleted", 0).andWhere("incoming_port", port).first()) {
 				warnings.push(`port ${port} is already forwarded here; it won't be published again`);
 			}
 		}
 		const ps = await orchestrator.run(["ps", "-a", "--format", "{{.Names}}\t{{.Ports}}"]);
-		for (const n of d.container_names || []) {
-			if (ps.stdout.split("\n").some((l) => l.split("\t")[0] === n))
-				problems.push(`a container named ${n} exists`);
+		const lines = ps.stdout.split("\n");
+		for (const n of strings(d.container_names)) {
+			if (lines.some((l) => l.split("\t")[0] === n)) problems.push(`a container named ${n} exists`);
 		}
-		for (const p of d.published_ports || []) {
-			const [port, proto] = String(p).split("/");
-			if (new RegExp(`:${port}->[0-9]+/${proto}`).test(ps.stdout)) problems.push(`port ${p} is in use`);
+		const busy = publishedHere(lines);
+		for (const p of strings(d.published_ports)) {
+			const [port, proto] = p.split("/");
+			if (!/^[0-9]{1,5}$/.test(port || "") || !["tcp", "udp"].includes(proto)) {
+				problems.push(`"${p.slice(0, 40)}" isn't a port`);
+			} else if (busy.has(`${Number(port)}/${proto}`)) {
+				problems.push(`port ${p} is in use`);
+			}
 		}
 		return { problems, warnings };
 	},

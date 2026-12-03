@@ -196,7 +196,8 @@ else
 	ADMIN_PORT="${ADMIN_PORT:-81}"
 fi
 
-mkdir -p "$STACKS_DIR"
+# Stacks hold .env files with secrets: no access for other accounts.
+install -d -m 750 "$STACKS_DIR"
 ok "Stacks directory: $STACKS_DIR"
 
 # --- sanity checks -------------------------------------------------------------
@@ -237,6 +238,14 @@ for _ in $(seq 1 100); do
 	sleep 3
 done
 [ "$ready" -eq 1 ] || die "Backend did not become ready — check: docker compose -f $COMPHOST_DIR/docker-compose.yml logs"
+
+# The first admin exists now, so the password has done its job: it doesn't stay
+# in .env, nor in the container's environment (recreated without it).
+if grep -qE '^COMPHOST_ADMIN_PASSWORD=.+' "$ENV_FILE"; then
+	sed -i 's|^COMPHOST_ADMIN_PASSWORD=.*|COMPHOST_ADMIN_PASSWORD=|' "$ENV_FILE"
+	docker compose up -d --no-build >/dev/null 2>&1 || true
+	ok "Removed the admin password from $ENV_FILE."
+fi
 
 # --- firewall (optional) ---------------------------------------------------------
 

@@ -36,6 +36,13 @@ class User extends Model {
 		return super.$formatDatabaseJson(thisJson);
 	}
 
+	// Only the sign-in check needs it; it isn't part of a user in the API.
+	$formatJson(json) {
+		const thisJson = super.$formatJson(json);
+		delete thisJson.sessions_since;
+		return thisJson;
+	}
+
 	static get name() {
 		return "User";
 	}

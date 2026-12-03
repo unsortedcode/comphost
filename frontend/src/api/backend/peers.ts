@@ -15,7 +15,7 @@ export interface Peer {
 	meta: {
 		version?: string | null;
 		selfUrl?: string;
-		sync?: { at: string; ok: boolean; changed?: number; error?: string; failed?: string[] };
+		sync?: { at: string; ok: boolean; changed?: number; error?: string; failed?: string[]; skipped?: string[] };
 	};
 }
 
@@ -105,6 +105,11 @@ export async function syncPeerNow(
 	id: number,
 ): Promise<{ ok: boolean; changed?: number; error?: string; failed?: string[] }> {
 	return await api.post({ url: `/peers/${id}/sync/now` });
+}
+
+/** On a follower: stop following that master; what it synced stays here as local settings. */
+export async function stopFollowing(id: number): Promise<{ ok: boolean; told: boolean }> {
+	return await api.post({ url: `/peers/${id}/sync/stop` });
 }
 
 /** { category: { "<local id or key>": "<master name>" } }, keys camelized by the client. */

@@ -195,6 +195,8 @@ cd /v || exit 1
 mkdir -p /tmp/out/.comphost-sqlite
 : > /tmp/ex
 find . -type f -size +99c 2>/dev/null | while IFS= read -r f; do
+	# A quote would end sqlite3's file argument early: such files go in as they are.
+	case "$f" in *"'"*) continue ;; esac
 	if [ "$(head -c 15 "$f" 2>/dev/null)" = "SQLite format 3" ]; then
 		mkdir -p "/tmp/out/.comphost-sqlite/$(dirname "$f")"
 		if sqlite3 "$f" ".timeout 20000" ".backup '/tmp/out/.comphost-sqlite/$f'" >&2; then
@@ -202,7 +204,9 @@ find . -type f -size +99c 2>/dev/null | while IFS= read -r f; do
 		fi
 	fi
 done
-tar -c --numeric-owner --warning=no-file-changed --exclude-from=/tmp/ex -f - . -C /tmp/out .comphost-sqlite
+# The list holds file names, not patterns: a database called "data*.db" mustn't
+# leave out every other data-something.db.
+tar -c --numeric-owner --warning=no-file-changed --no-wildcards --anchored --exclude-from=/tmp/ex -f - . -C /tmp/out .comphost-sqlite
 rc=$?
 [ "$rc" -le 1 ] && exit 0 || exit "$rc"
 `;

@@ -11,6 +11,7 @@
 // link between the two servers can't start a second live copy. Once failed
 // over, the primary stops its own copy as soon as it hears about it.
 import Access from "../lib/access.js";
+import { composeStackNameRegex } from "../lib/compose/constants.js";
 import orchestrator from "../lib/compose/orchestrator.js";
 import errs from "../lib/error.js";
 import { global as logger } from "../logger.js";
@@ -36,7 +37,9 @@ const REMIND_MS = 6 * 3600 * 1000;
 const TICK_MS = 60 * 1000;
 
 let timer = null;
-let ticking = false;
+let monitoring = false;
+/** Peers a standby refresh is running for right now. */
+const refreshing = new Set();
 /** Primary-side syncs in progress, by standby id. */
 const syncing = new Set();
 
@@ -264,6 +267,7 @@ const internalStandby = {
 
 	/** The primary stopped keeping a standby here. */
 	forget: async (peer, sourceStack) => {
+		if (!composeStackNameRegex.test(sourceStack)) throw new errs.ValidationError("Not a stack name");
 		await standbyCopyModel.query().delete().where("peer_id", peer.id).andWhere("source_stack", sourceStack);
 		return { ok: true };
 	},
@@ -290,9 +294,11 @@ const internalStandby = {
 	monitor: async () => {
 		const copies = await standbyCopyModel.query().whereIn("state", ["watching", "alerted"]);
 		const now = Date.now();
-		for (const c of copies) {
+		// Each copy on its own: one primary that's slow to answer doesn't hold up
+		// noticing that another one is down.
+		const checkCopy = async (c) => {
 			const peer = await peerModel.query().findById(c.peer_id);
-			if (!peer || peer.status !== "paired") continue;
+			if (!peer || peer.status !== "paired") return;
 			let healthy = false;
 			let why = "";
 			try {
@@ -338,10 +344,10 @@ const internalStandby = {
 					patch.meta = meta;
 				}
 				await standbyCopyModel.query().patch(patch).where("id", c.id);
-				continue;
+				return;
 			}
 			const downFor = now - (timeOf(c.primary_last_ok) || timeOf(c.created_on));
-			if (downFor < GRACE_MINUTES * 60 * 1000) continue;
+			if (downFor < GRACE_MINUTES * 60 * 1000) return;
 			const remind = c.state === "alerted" && now - (meta.alerted_at || 0) > REMIND_MS;
 			if (c.state === "watching" || remind) {
 				meta.alerted_at = now;
@@ -352,7 +358,12 @@ const internalStandby = {
 				);
 				logger.warn(`Standby alert: ${why}`);
 			}
-		}
+		};
+		await Promise.allSettled(
+			copies.map((c) =>
+				checkCopy(c).catch((err) => logger.warn(`Standby check of ${c.source_stack}: ${err.message}`)),
+			),
+		);
 	},
 
 	/**
@@ -456,8 +467,13 @@ const internalStandby = {
 	},
 
 	failedOver: async (peer, name) => {
+		if (!composeStackNameRegex.test(name)) throw new errs.ValidationError("Not a stack name");
 		const stack = await stackModel.query().where("is_deleted", 0).andWhere("name", name).first();
 		if (!stack) throw new errs.ItemNotFoundError(name);
+		// Only the server this stack keeps its standby on can say it took over;
+		// any other paired server could otherwise stop our stacks.
+		const standby = await standbyModel.query().where("stack_id", stack.id).andWhere("peer_id", peer.id).first();
+		if (!standby) throw new errs.ValidationError(`${name} keeps no standby on ${peer.name}`);
 		await internalStandby.stopAfterFailover(stack, peer);
 		return { ok: true };
 	},
@@ -465,17 +481,33 @@ const internalStandby = {
 	// --- timer --------------------------------------------------------------------
 
 	tick: async () => {
-		if (ticking) return;
-		ticking = true;
-		try {
-			const due = await standbyModel.query().where("enabled", 1);
-			for (const row of due) {
-				if (Date.now() - timeOf(row.last_sync) < row.interval_minutes * 60 * 1000) continue;
-				await internalStandby.sync(row).catch((err) => logger.warn(`Standby refresh failed: ${err.message}`));
-			}
-			await internalStandby.monitor();
-		} finally {
-			ticking = false;
+		// Watching primaries never waits behind a refresh: a big backup to a slow
+		// server can take longer than the grace period.
+		if (!monitoring) {
+			monitoring = true;
+			internalStandby
+				.monitor()
+				.catch((err) => logger.warn(`Standby monitor: ${err.message}`))
+				.finally(() => {
+					monitoring = false;
+				});
+		}
+		// Refreshes: one at a time per peer, peers side by side.
+		const due = (await standbyModel.query().where("enabled", 1)).filter(
+			(row) => Date.now() - timeOf(row.last_sync) >= row.interval_minutes * 60 * 1000,
+		);
+		const byPeer = new Map();
+		for (const row of due) byPeer.set(row.peer_id, [...(byPeer.get(row.peer_id) || []), row]);
+		for (const [peerId, rows] of byPeer) {
+			if (refreshing.has(peerId)) continue;
+			refreshing.add(peerId);
+			(async () => {
+				for (const row of rows) {
+					await internalStandby
+						.sync(row)
+						.catch((err) => logger.warn(`Standby refresh failed: ${err.message}`));
+				}
+			})().finally(() => refreshing.delete(peerId));
 		}
 	},
 

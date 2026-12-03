@@ -18,6 +18,7 @@ import { clearBusy, isBusy, markBusy } from "../lib/compose/busy.js";
 import { composeStackNameRegex } from "../lib/compose/constants.js";
 import orchestrator from "../lib/compose/orchestrator.js";
 import errs from "../lib/error.js";
+import { isAdminAccess } from "../lib/nginx-input.js";
 import restic, { checkSnapshotPath } from "../lib/restic.js";
 import { global as logger } from "../logger.js";
 import backupRunModel from "../models/backup_run.js";
@@ -526,6 +527,22 @@ const recreateExposures = async (access, stack, manifest, note, options = {}) =>
 	return warnings;
 };
 
+/**
+ * May the caller turn runs of `name` into a new stack? Admins: any run. Others:
+ * only runs this server made of a stack here they can edit — not another user's
+ * stack, and not one from another server sharing the repository.
+ */
+const mayRestoreAsNew = async (access, name, host) => {
+	if (await isAdminAccess(access)) return true;
+	if (!(await internalInstance.isOwnHost(host))) return false;
+	const local = await stackModel.query().where("is_deleted", 0).andWhere("name", name).first();
+	if (!local) return false;
+	return internalStackAccess.require(access, local.id, "editor").then(
+		() => true,
+		() => false,
+	);
+};
+
 const internalRestore = {
 	/** A run's manifest, for the restore preview (viewer). */
 	preview: async (access, stackId, targetId, runTime) => {
@@ -621,7 +638,12 @@ const internalRestore = {
 			log.push(m);
 			onProgress?.(m);
 		};
-		const { manifest, byPart } = await loadRun(target, sourceStack, runTime);
+		const { run, manifest, byPart } = await loadRun(target, sourceStack, runTime);
+		if (!(await mayRestoreAsNew(access, sourceStack, run.host))) {
+			throw new errs.ValidationError(
+				`Only an admin can restore ${sourceStack} from this backup: it isn't a stack you can edit on this server`,
+			);
+		}
 
 		note(`Restoring the stack's files into ${dir}`);
 		let stack;
@@ -694,10 +716,18 @@ const internalRestore = {
 		if (!(await restic.exists(target))) return [];
 		await restic.unlock(target);
 		const manifests = await restic.snapshots(target, ["part:manifest"]);
+		const admin = await isAdminAccess(access);
+		const allowed = new Map();
 		const byStack = new Map();
 		for (const s of manifests) {
 			const name = (s.tags || []).find((t) => t.startsWith("stack:"))?.slice(6);
 			if (!name) continue;
+			// Non-admins see only what they could restore.
+			if (!admin) {
+				const key = `${name}\u0000${s.hostname}`;
+				if (!allowed.has(key)) allowed.set(key, await mayRestoreAsNew(access, name, s.hostname));
+				if (!allowed.get(key)) continue;
+			}
 			const time = s.time.slice(0, 19).replace("T", " ");
 			byStack.set(name, [...(byStack.get(name) || []), { time, host: s.hostname }]);
 		}
