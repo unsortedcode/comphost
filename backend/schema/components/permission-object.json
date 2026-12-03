@@ -65,6 +65,47 @@
 			"type": "boolean",
 			"description": "May publish a stack on a domain or port",
 			"example": true
+		},
+		"stack_trusted": {
+			"type": "boolean",
+			"description": "Trusted with the host: their compose files aren't checked by the compose policy",
+			"example": false
+		},
+		"stack_ports": {
+			"type": "string",
+			"description": "Host ports they may publish, e.g. \"20000-20099, 25565\"; empty for none (publish through Expose)",
+			"maxLength": 200,
+			"pattern": "^[0-9 ,-]*$",
+			"example": "20000-20099"
+		},
+		"stack_build": {
+			"type": "boolean",
+			"description": "May build images (build: sections)",
+			"example": false
+		},
+		"stack_registries": {
+			"type": "string",
+			"description": "Registries images may come from, e.g. \"docker.io, ghcr.io\"; empty for any",
+			"maxLength": 500,
+			"example": ""
+		},
+		"stack_max_memory_mb": {
+			"type": ["integer", "null"],
+			"description": "Memory limit across their stacks in MB; null for none",
+			"minimum": 0,
+			"example": null
+		},
+		"stack_max_cpus": {
+			"type": ["number", "null"],
+			"description": "CPU limit across their stacks; null for none",
+			"minimum": 0,
+			"example": null
+		},
+		"stack_max_containers": {
+			"type": ["integer", "null"],
+			"description": "Container limit across their stacks; null for none",
+			"minimum": 0,
+			"example": null
 		}
 	}
 }

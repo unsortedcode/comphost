@@ -175,6 +175,46 @@ unchanged and aren't repeated here — this is what the fork adds or fixes.
 
 ---
 
+## Compose policy
+
+A compose file can mount `/`, the Docker socket or run privileged, which makes
+whoever writes one root on the server. Admins, and users an admin marks
+**trusted with the host** (Users → Permissions), write compose files freely.
+For everyone else, every compose file and `.env` they save, and every deploy,
+update or restore they start, is checked first:
+
+- **How:** on what compose itself resolves (`docker compose config` with every
+  profile on), run in a throwaway container that sees only the stack's folder,
+  with no network and a clean environment. Includes, `extends` and env files
+  outside the folder don't exist there, and `${VAR}` can't read CompHost's
+  environment. Paths are then checked with symlinks resolved.
+- **Refused** (each with its rule id, listed in the error and the audit log):
+  privileged containers and hooks; capabilities beyond the usual few;
+  loosened `security_opt`; devices and GPUs; host or another container's
+  network, PID, IPC, UTS, user or cgroup namespace; other runtimes and cgroup
+  parents; kernel sysctls; bind mounts, config and secret files outside the
+  stack folder (and symlinks leading out); the Docker or another runtime's
+  socket; volume drivers and `driver_opts` that bind host paths; other stacks'
+  volumes; `volumes_from` other containers; secrets read from CompHost's
+  environment; another project `name`; `COMPOSE_*` and `DOCKER_HOST` in `.env`;
+  networks other than `comphost`; non-bridge network drivers; reserved or taken
+  names on `comphost`; `comphost.*` labels.
+- **Ports, builds, registries, limits:** published host ports only inside the
+  range an admin grants (none by default: publish through Expose); `build:`
+  only when granted, from inside the stack folder; images only from the
+  registries listed, if any; optional caps on memory, CPUs and containers across
+  the user's stacks (services then need limits).
+- **Existing stacks** keep running: on upgrade their files count as accepted. A
+  restricted user may redeploy files a trusted user accepted, unchanged; any
+  change is checked.
+- **Exempt** (admins, on the stack page): for a stack that needs more, such as a
+  monitoring agent with the socket. Restricted users may run it but not change
+  its compose file or `.env`.
+- Compose runs without CompHost's secret-looking environment variables
+  (passwords, tokens, keys), whoever's stack it is.
+- Fixtures: `node test/compose-policy/run.js` in the container runs 55 compose
+  files, each refused by its rule and accepted once fixed.
+
 ## Hardening notes
 
 - **Custom nginx configuration** ("Advanced" on hosts and locations) can only be

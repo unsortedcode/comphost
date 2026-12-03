@@ -17,6 +17,7 @@ import internalAccessList from "./access-list.js";
 import internalAuditLog from "./audit-log.js";
 import internalCertificate from "./certificate.js";
 import internalCloudflare from "./cloudflare.js";
+import internalComposePolicy from "./compose-policy.js";
 import internalProxyHost from "./proxy-host.js";
 import internalStackAccess from "./stack-access.js";
 import internalStream from "./stream.js";
@@ -372,6 +373,17 @@ const internalStack = {
 							throw new errs.ValidationError(`A stack named "${name}" already exists`);
 						}
 
+						// Users who aren't trusted with the host: checked before anything is kept.
+						const verdict = await internalComposePolicy.assertSave(
+							access,
+							{ name, meta: {} },
+							orchestrator.getStackPath(name),
+							{
+								compose: data.compose_content,
+								env: typeof data.env_content === "string" ? data.env_content : "",
+							},
+						);
+
 						const row = {
 							name,
 							compose_file_name: data.compose_file_name || "compose.yaml",
@@ -394,7 +406,9 @@ const internalStack = {
 							throw new errs.ValidationError(`Invalid compose file: ${problem}`);
 						}
 
-						return stackModel.query().insertAndFetch(row).then(utils.omitRow(omissions()));
+						const inserted = await stackModel.query().insertAndFetch(row);
+						await internalComposePolicy.remember(access, inserted, stackPathOf(inserted), verdict.usage);
+						return utils.omitRow(omissions())(inserted);
 					});
 			})
 			.then((row) => {
@@ -450,8 +464,12 @@ const internalStack = {
 
 				// Persist compose content to disk if provided, validating first so a
 				// broken edit can't silently replace a working stack definition.
+				let verdict = null;
 				if (typeof data.compose_content !== "undefined") {
 					const target = { ...row, ...patch };
+					verdict = await internalComposePolicy.assertSave(access, row, stackPathOf(target), {
+						compose: data.compose_content,
+					});
 					const previous = readComposeContent(target);
 					writeComposeContent(target, data.compose_content);
 					const problem = await validateComposeDir(stackPathOf(target));
@@ -462,11 +480,10 @@ const internalStack = {
 					patch.compose_hash = composeHashOf(data.compose_content);
 				}
 
-				return stackModel
-					.query()
-					.where("id", row.id)
-					.patch(patch)
-					.then(() => internalStack.get(access, { id: row.id }));
+				await stackModel.query().where("id", row.id).patch(patch);
+				if (verdict)
+					await internalComposePolicy.remember(access, row, stackPathOf({ ...row, ...patch }), verdict.usage);
+				return internalStack.get(access, { id: row.id });
 			})
 			.then((row) => {
 				return internalAuditLog
@@ -677,12 +694,18 @@ const internalStack = {
 					throw new errs.ValidationError("Stack has no compose file on disk");
 				}
 
+				// (Re)creating containers from the files: they must pass the policy
+				// for users it applies to, as they are on disk now.
+				const creates = ["deployed", "updated"].includes(action);
+				if (creates) await internalComposePolicy.assertDeploy(access, row, dir);
+
 				// Containers come and go mid-op; keep the drift watch off this stack
 				// until the op and its own re-attach are done.
 				markBusy(row.id);
 				let result;
 				try {
 					result = await op(dir, onData ? { onData } : {});
+					if (creates) await internalComposePolicy.remember(access, row, dir, null);
 
 					// After an `up`-type op the containers may have been recreated, which
 					// drops their comphost network attachment — re-attach any exposures.
@@ -1124,7 +1147,11 @@ const internalStack = {
 					}
 					content = `${vars.map((v) => `${v.name}=${v.value ?? ""}`).join("\n")}\n`;
 				}
+				const verdict = await internalComposePolicy.assertSave(access, row, stackPathOf(row), {
+					env: content ?? "",
+				});
 				writeEnvContent(row, content);
+				await internalComposePolicy.remember(access, row, stackPathOf(row), verdict.usage);
 				await internalAuditLog.add(access, {
 					action: "updated",
 					object_type: "stack",

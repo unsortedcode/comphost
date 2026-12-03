@@ -23,6 +23,17 @@ export interface UserPermissions {
 	stackConsole?: boolean;
 	/** May publish a stack on a domain or port */
 	stackExpose?: boolean;
+	/** Trusted with the host: their compose files aren't checked by the compose policy */
+	stackTrusted?: boolean;
+	/** Host ports they may publish ("20000-20099, 25565"); empty: none */
+	stackPorts?: string;
+	/** May build images */
+	stackBuild?: boolean;
+	/** Registries images may come from; empty: any */
+	stackRegistries?: string;
+	stackMaxMemoryMb?: number | null;
+	stackMaxCpus?: number | null;
+	stackMaxContainers?: number | null;
 }
 
 export type StackRole = "viewer" | "operator" | "editor" | "owner";

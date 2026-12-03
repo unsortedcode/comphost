@@ -57,6 +57,13 @@ const PERMISSION_FIELDS = [
 	"stack_quota",
 	"stack_console",
 	"stack_expose",
+	"stack_trusted",
+	"stack_ports",
+	"stack_build",
+	"stack_registries",
+	"stack_max_memory_mb",
+	"stack_max_cpus",
+	"stack_max_containers",
 ];
 
 /**
@@ -427,6 +434,10 @@ function permissionData(p) {
 	const out = Object.fromEntries(PERMISSION_FIELDS.map((k) => [k, p[k] ?? null]));
 	out.stack_console = bool(out.stack_console);
 	out.stack_expose = bool(out.stack_expose);
+	out.stack_trusted = bool(out.stack_trusted);
+	out.stack_build = bool(out.stack_build);
+	out.stack_ports = out.stack_ports || "";
+	out.stack_registries = out.stack_registries || "";
 	return out;
 }
 

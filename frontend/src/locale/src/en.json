@@ -1196,6 +1196,42 @@
 	"permissions.manage": {
 		"defaultMessage": "Manage"
 	},
+	"permissions.policy": {
+		"defaultMessage": "Compose policy"
+	},
+	"permissions.policy.build": {
+		"defaultMessage": "May build images (build: sections)"
+	},
+	"permissions.policy.containers": {
+		"defaultMessage": "Containers across their stacks"
+	},
+	"permissions.policy.cpus": {
+		"defaultMessage": "CPUs across their stacks"
+	},
+	"permissions.policy.memory": {
+		"defaultMessage": "Memory across their stacks (MB)"
+	},
+	"permissions.policy.ports": {
+		"defaultMessage": "Host ports they may publish (e.g. 20000-20099, 25565)"
+	},
+	"permissions.policy.ports.none": {
+		"defaultMessage": "none: publish through Expose"
+	},
+	"permissions.policy.registries": {
+		"defaultMessage": "Registries images may come from (e.g. docker.io, ghcr.io)"
+	},
+	"permissions.policy.registries.any": {
+		"defaultMessage": "any registry"
+	},
+	"permissions.policy.restricted-hint": {
+		"defaultMessage": "Compose files and .env this user saves or deploys are checked: nothing outside the stack folder, no Docker socket, no privileged containers or host devices, no host networking, and only the published ports, builds and registries below."
+	},
+	"permissions.policy.trusted": {
+		"defaultMessage": "Trusted with the host (compose files aren't checked)"
+	},
+	"permissions.policy.trusted-hint": {
+		"defaultMessage": "Whatever this user saves in a compose file runs as written, including host folders, the Docker socket and privileged containers. Give this only to people you'd give the server to."
+	},
 	"permissions.stacks.console": {
 		"defaultMessage": "May open a console in their stacks' containers"
 	},
@@ -1770,7 +1806,7 @@
 		"defaultMessage": "Give access"
 	},
 	"stack.access.help": {
-		"defaultMessage": "People besides the owner who may work on this stack. Viewer: status and logs. Operator: also deploy, restart, stop and update. Editor: also the compose file, .env and settings. Owner: also publish, delete and manage access. A compose file can reach the whole server (host folders, the Docker socket), so give Editor or Owner only to people you'd trust with the server itself."
+		"defaultMessage": "People besides the owner who may work on this stack. Viewer: status and logs. Operator: also deploy, restart, stop and update. Editor: also the compose file, .env and settings. Owner: also publish, delete and manage access. For people who aren't trusted with the host (Users → Permissions), compose files and .env are checked by the compose policy, so they can't reach outside the stack."
 	},
 	"stack.access.no-stacks": {
 		"defaultMessage": "{name} can't see Stacks at all yet; give them at least \"View\" in Users → Permissions for this to take effect."
@@ -2086,6 +2122,24 @@
 	},
 	"stack.not-found": {
 		"defaultMessage": "This stack doesn't exist, or you don't have access to it."
+	},
+	"stack.policy.admin-help": {
+		"defaultMessage": "Users who aren't trusted with the host have their compose files checked before saving and deploying. Exempt a stack that needs more, such as a monitoring agent with the Docker socket: those users may still run it as you left it, but can't change its compose file or .env."
+	},
+	"stack.policy.exempt": {
+		"defaultMessage": "Exempt this stack from the compose policy"
+	},
+	"stack.policy.exempt-badge": {
+		"defaultMessage": "exempt"
+	},
+	"stack.policy.title": {
+		"defaultMessage": "Compose policy"
+	},
+	"stack.policy.user-exempt": {
+		"defaultMessage": "An admin exempted this stack from the compose policy: you may run it as it is, but not change its compose file or .env."
+	},
+	"stack.policy.user-help": {
+		"defaultMessage": "Changes you make to this stack's compose file and .env are checked by the compose policy before they're saved or deployed. A refusal names each rule and line."
 	},
 	"stack.services": {
 		"defaultMessage": "Services"

@@ -29,9 +29,20 @@ const PermissionsModal = EasyModal.create(({ id, visible, remove }: Props) => {
 		setIsSubmitting(true);
 		setErrorMsg(null);
 		try {
-			// An empty quota means no limit
-			const quota = `${values.stackQuota ?? ""}`.trim();
-			await setPermissions(id, { ...values, stackQuota: quota === "" ? null : Number(quota) });
+			// An empty quota or cap means no limit
+			const num = (v: unknown) => {
+				const t = `${v ?? ""}`.trim();
+				return t === "" ? null : Number(t);
+			};
+			await setPermissions(id, {
+				...values,
+				stackQuota: num(values.stackQuota),
+				stackMaxMemoryMb: num(values.stackMaxMemoryMb),
+				stackMaxCpus: num(values.stackMaxCpus),
+				stackMaxContainers: num(values.stackMaxContainers),
+				stackPorts: `${values.stackPorts ?? ""}`.trim(),
+				stackRegistries: `${values.stackRegistries ?? ""}`.trim(),
+			});
 			remove();
 			queryClient.invalidateQueries({ queryKey: ["users"] });
 			queryClient.invalidateQueries({ queryKey: ["user"] });
@@ -157,11 +168,18 @@ const PermissionsModal = EasyModal.create(({ id, visible, remove }: Props) => {
 							stackQuota: data.permissions?.stackQuota ?? "",
 							stackConsole: data.permissions?.stackConsole ?? true,
 							stackExpose: data.permissions?.stackExpose ?? true,
+							stackTrusted: data.permissions?.stackTrusted ?? false,
+							stackPorts: data.permissions?.stackPorts ?? "",
+							stackBuild: data.permissions?.stackBuild ?? false,
+							stackRegistries: data.permissions?.stackRegistries ?? "",
+							stackMaxMemoryMb: data.permissions?.stackMaxMemoryMb ?? "",
+							stackMaxCpus: data.permissions?.stackMaxCpus ?? "",
+							stackMaxContainers: data.permissions?.stackMaxContainers ?? "",
 						} as any
 					}
 					onSubmit={onSubmit}
 				>
-					{() => (
+					{({ values }: any) => (
 						<Form>
 							<Modal.Header closeButton>
 								<Modal.Title>
@@ -318,6 +336,97 @@ const PermissionsModal = EasyModal.create(({ id, visible, remove }: Props) => {
 												<T id="permissions.stacks.expose" />
 											</span>
 										</label>
+
+										<h4 className="mt-4 mb-2">
+											<T id="permissions.policy" />
+										</h4>
+										<label className="form-check" htmlFor="stackTrusted">
+											<Field
+												id="stackTrusted"
+												type="checkbox"
+												name="stackTrusted"
+												className="form-check-input"
+											/>
+											<span className="form-check-label">
+												<T id="permissions.policy.trusted" />
+											</span>
+										</label>
+										<small className="form-hint mb-2">
+											<T
+												id={
+													values.stackTrusted
+														? "permissions.policy.trusted-hint"
+														: "permissions.policy.restricted-hint"
+												}
+											/>
+										</small>
+										{!values.stackTrusted && (
+											<>
+												<div className="mb-2">
+													<label className="form-label mb-1" htmlFor="stackPorts">
+														<T id="permissions.policy.ports" />
+													</label>
+													<Field
+														id="stackPorts"
+														name="stackPorts"
+														className="form-control form-control-sm"
+														placeholder={intl.formatMessage({
+															id: "permissions.policy.ports.none",
+														})}
+													/>
+												</div>
+												<label className="form-check" htmlFor="stackBuild">
+													<Field
+														id="stackBuild"
+														type="checkbox"
+														name="stackBuild"
+														className="form-check-input"
+													/>
+													<span className="form-check-label">
+														<T id="permissions.policy.build" />
+													</span>
+												</label>
+												<div className="mb-2">
+													<label className="form-label mb-1" htmlFor="stackRegistries">
+														<T id="permissions.policy.registries" />
+													</label>
+													<Field
+														id="stackRegistries"
+														name="stackRegistries"
+														className="form-control form-control-sm"
+														placeholder={intl.formatMessage({
+															id: "permissions.policy.registries.any",
+														})}
+													/>
+												</div>
+												<div className="row g-2">
+													{(
+														[
+															["stackMaxMemoryMb", "permissions.policy.memory"],
+															["stackMaxCpus", "permissions.policy.cpus"],
+															["stackMaxContainers", "permissions.policy.containers"],
+														] as const
+													).map(([name, label]) => (
+														<div className="col" key={name}>
+															<label className="form-label mb-1 small" htmlFor={name}>
+																<T id={label} />
+															</label>
+															<Field
+																id={name}
+																name={name}
+																type="number"
+																min={0}
+																step={name === "stackMaxCpus" ? "0.1" : "1"}
+																className="form-control form-control-sm"
+																placeholder={intl.formatMessage({
+																	id: "permissions.stacks.quota.none",
+																})}
+															/>
+														</div>
+													))}
+												</div>
+											</>
+										)}
 									</>
 								)}
 							</Modal.Body>

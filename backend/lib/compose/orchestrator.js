@@ -79,6 +79,18 @@ export const getComposeOptions = (stackPath, stacksDir, command, ...extraOptions
 };
 
 /**
+ * CompHost's environment for docker and compose, minus its secrets: compose
+ * fills `${VAR}` in a stack's file from it, and a compose file is no place to
+ * read the database password or signing keys from.
+ */
+const SENSITIVE_ENV = /PASSWORD|PASSWD|SECRET|TOKEN|PRIVATE|CREDENTIAL|API_KEY|^DB_|^INITIAL_ADMIN_/i;
+export const childEnv = () => ({
+	...Object.fromEntries(Object.entries(process.env).filter(([k]) => !SENSITIVE_ENV.test(k))),
+	// Mirrors Dockge's node-pty workaround; harmless here.
+	UV_USE_IO_URING: "0",
+});
+
+/**
  * Run a docker command, capturing output. Never rejects on a non-zero exit code
  * (that is returned in the result); only rejects if the process cannot spawn.
  * @param   {string[]} args
@@ -91,9 +103,7 @@ export const run = (args, opts = {}) =>
 	new Promise((resolve, reject) => {
 		const child = spawn("docker", args, {
 			cwd: opts.cwd,
-			// UV_USE_IO_URING=0 mirrors Dockge's node-pty workaround; harmless here
-			// and kept so the runtime image behaves consistently.
-			env: { ...process.env, UV_USE_IO_URING: "0" },
+			env: childEnv(),
 		});
 
 		let stdout = "";
@@ -128,7 +138,7 @@ export const run = (args, opts = {}) =>
 export const watchEvents = (onEvent) => {
 	const filters = ["type=container", "type=network", "event=start", "event=die", "event=destroy", "event=disconnect"];
 	const child = spawn("docker", ["events", "--format", "{{json .}}", ...filters.flatMap((f) => ["--filter", f])], {
-		env: { ...process.env, UV_USE_IO_URING: "0" },
+		env: childEnv(),
 	});
 	let buffer = "";
 	child.stdout.on("data", (d) => {
@@ -163,7 +173,7 @@ export const watchEvents = (onEvent) => {
 export const spawnCompose = (stackPath, stacksDir, command, ...extra) =>
 	spawn("docker", getComposeOptions(stackPath, stacksDir, command, ...extra), {
 		cwd: stackPath,
-		env: { ...process.env, UV_USE_IO_URING: "0" },
+		env: childEnv(),
 	});
 
 /**
@@ -379,6 +389,10 @@ export const composeContainers = async () => {
 			workingDir: labels["com.docker.compose.project.working_dir"] || "",
 			state: String(c?.State?.Status || "").toLowerCase(),
 			networks,
+			// Host ports it publishes, as "8080/tcp".
+			published: Object.entries(c?.NetworkSettings?.Ports || {}).flatMap(([key, binds]) =>
+				(binds || []).map((b) => `${b.HostPort}/${key.split("/")[1] || "tcp"}`),
+			),
 		};
 	});
 };

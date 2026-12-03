@@ -9,7 +9,7 @@ import now from "./now_helper.js";
 Model.knex(db());
 
 // CompHost stack rights, stored as 0/1
-const boolFields = ["stack_console", "stack_expose"];
+const boolFields = ["stack_console", "stack_expose", "stack_trusted", "stack_build"];
 
 class UserPermission extends Model {
 	$beforeInsert () {

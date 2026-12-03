@@ -4,6 +4,7 @@
 import composerize from "composerize/dist/composerize.js";
 import express from "express";
 import internalBackup from "../internal/backup.js";
+import internalComposePolicy from "../internal/compose-policy.js";
 import internalDrift from "../internal/drift.js";
 import internalRestore from "../internal/restore.js";
 import internalSmtpRelay from "../internal/smtp-relay.js";
@@ -524,6 +525,42 @@ router
 	.delete(
 		answer((req, res) =>
 			internalSnapshot.deletePolicy(res.locals.access, parseId(req.params.stack_id), parseId(req.params.policy_id)),
+		),
+	);
+
+/**
+ * The compose policy for this stack — GET /api/stacks/123/policy (does it apply
+ * to the caller; is the stack exempt), PUT { exempt } (admins).
+ */
+router
+	.route("/:stack_id/policy")
+	.options((_, res) => res.sendStatus(204))
+	.all(jwtdecode())
+	.get(
+		answer(async (req, res) => {
+			const stack = await internalStackAccess.require(res.locals.access, parseId(req.params.stack_id), "viewer");
+			return {
+				applies: await internalComposePolicy.appliesTo(res.locals.access),
+				exempt: !!stack.meta?.policy_exempt,
+			};
+		}),
+	)
+	.put(
+		answer(async (req, res) =>
+			internalComposePolicy.setExempt(
+				res.locals.access,
+				parseId(req.params.stack_id),
+				(
+					await validator(
+						{
+							additionalProperties: false,
+							required: ["exempt"],
+							properties: { exempt: { type: "boolean" } },
+						},
+						req.body,
+					)
+				).exempt,
+			),
 		),
 	);
 

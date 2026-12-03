@@ -27,6 +27,7 @@ import proxyHostModel from "../models/proxy_host.js";
 import stackModel from "../models/stack.js";
 import streamModel from "../models/stream.js";
 import internalAuditLog from "./audit-log.js";
+import internalComposePolicy from "./compose-policy.js";
 import internalInstance from "./instance.js";
 import internalSnapshot from "./snapshot.js";
 import internalStack from "./stack.js";
@@ -591,6 +592,8 @@ const internalRestore = {
 			}
 			const cfg = await orchestrator.composeConfig(dir);
 			if (!cfg) throw new errs.ValidationError("The compose file can't be read");
+			// The files from the backup are what gets started: the policy applies.
+			await internalComposePolicy.assertDeploy(access, stack, dir);
 			await mustCompose(dir, "Creating the stack's containers", "create");
 			await restoreData({ target, manifest, byPart, dir, cfg, only, note, mode: "inPlace", oldDir });
 			note("Starting the stack");
@@ -684,6 +687,7 @@ const internalRestore = {
 			});
 			const record = await recordRun(stack.id, target.id, runTime, "restore");
 			try {
+				await internalComposePolicy.assertDeploy(access, stack, dir);
 				await mustCompose(dir, "Creating the stack's containers", "create");
 				await restoreData({ target, manifest, byPart, dir, cfg, note, mode: "asNew", oldDir });
 				note("Starting the stack");

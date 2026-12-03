@@ -73,6 +73,9 @@ const internalUser = {
 			// Console and publishing are granted explicitly, like "manage".
 			stack_console: isAdmin,
 			stack_expose: isAdmin,
+			// Their compose files are checked by the compose policy until an
+			// admin trusts them with the host (admins always are).
+			stack_trusted: isAdmin,
 		});
 
 		user = await internalUser.get(access, { id: user.id, expand: ["permissions"] });

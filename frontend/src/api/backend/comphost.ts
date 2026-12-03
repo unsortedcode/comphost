@@ -378,3 +378,13 @@ export async function generateStackSshKey(
 ): Promise<{ privateKey: string; publicKey: string; type: string }> {
 	return await api.post({ url: `/stacks/${stackId}/env/ssh-keygen`, data: { type } });
 }
+
+/** The compose policy and a stack: does it apply to me; is the stack exempt. */
+export async function getStackPolicy(stackId: number): Promise<{ applies: boolean; exempt: boolean }> {
+	return await api.get({ url: `/stacks/${stackId}/policy` });
+}
+
+/** Admins: exempt a stack from the compose policy, or not. */
+export async function setStackPolicyExempt(stackId: number, exempt: boolean): Promise<{ exempt: boolean }> {
+	return await api.put({ url: `/stacks/${stackId}/policy`, data: { exempt } });
+}
