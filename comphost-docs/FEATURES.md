@@ -249,6 +249,17 @@ update or restore they start, is checked first:
   so a container can't pose as another address to get past access lists. Behind
   another reverse proxy, add its address with `set_real_ip_from` in
   `/data/nginx/custom/http_top.conf`.
+- **Docker socket:** only the backend process can use it: it gets the socket's
+  group as a supplementary group, and nginx runs in a group of its own. CompHost
+  no longer changes the host socket's group (which handed Docker to every host
+  account in that group); a socket an older version changed is reported at
+  start, with how to give it back.
+- **Supply chain:** the Docker CLI, compose plugin, restic and s6-overlay are
+  checked against pinned SHA256 sums when the image is built; the base and
+  builder images are pinned by digest; CI's actions are pinned to commits;
+  CompHost's own dependencies are scanned (Trivy) before every build, and a
+  critical vulnerability with a fix stops the release; the finished image is
+  scanned and reported before it's pushed; npm dependencies are audited too.
 - **Uploads** (custom certificates) are read only for signed-in users, up to
   1 MB a file; the admin site accepts bodies up to 64 MB.
 - **Secrets at rest:** passwords, tokens and keys CompHost stores (backup

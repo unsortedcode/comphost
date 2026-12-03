@@ -13,7 +13,8 @@ ARG BASE_IMAGE=nginxproxymanager/nginx-full@sha256:a07f30219fa3ed8b6427becd1828e
 
 # --- Frontend build stage: compile locales + build the React SPA ---------------
 # lang/*.json are gitignored (compiled output), so locale-compile must run first.
-FROM node:22-bookworm-slim AS frontend-builder
+# Pinned by digest (node:22-bookworm-slim on 2026-12-03).
+FROM node:22-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb AS frontend-builder
 WORKDIR /build
 COPY frontend/package.json frontend/yarn.lock ./
 RUN yarn install --frozen-lockfile
@@ -66,17 +67,32 @@ RUN set -eux; \
 	rm -f /tmp/restic; \
 	restic version
 
-# Docker CLI + compose plugin (static binaries — no apt repo/codename guesswork).
+# Docker CLI + compose plugin (static binaries — no apt repo/codename guesswork),
+# each checked against a pinned SHA256: compose's are its release's published
+# ones; Docker publishes none for the static archives, so those are the
+# archives as downloaded when the versions were pinned. Bumping a version
+# means updating its sums.
 RUN set -eux; \
 	ARCH="$(uname -m)"; \
+	case "${ARCH}" in \
+		x86_64) DSUM=9b4f6fe406e50f9085ee474c451e2bb5adb119a03591f467922d3b4e2ddf31d3; \
+			CSUM=fbb4853d3f2148b0f2f0916f8971c9e500784e4e4949324934fc0b7dc2ed5016 ;; \
+		aarch64) DSUM=4da6a6c7502b7ab561675a5ff5ac192d9b49d76d0b8847cf17ade246122279f4; \
+			CSUM=8fed7b79b8bd1cb0624142f7d723c3cc67ba747c77ed69abbdefdc77a6d416d1 ;; \
+		*) echo "no Docker build pinned for ${ARCH}"; exit 1 ;; \
+	esac; \
+	test "${DOCKER_VERSION}" = "27.3.1" && test "${COMPOSE_VERSION}" = "v2.30.3" \
+		|| { echo "DOCKER_VERSION/COMPOSE_VERSION changed: update their SHA256 sums too"; exit 1; }; \
 	curl -fsSL "https://download.docker.com/linux/static/stable/${ARCH}/docker-${DOCKER_VERSION}.tgz" -o /tmp/docker.tgz; \
+	echo "${DSUM}  /tmp/docker.tgz" | sha256sum -c -; \
 	tar -xzf /tmp/docker.tgz -C /tmp; \
 	install -m 0755 /tmp/docker/docker /usr/local/bin/docker; \
 	mkdir -p /usr/local/lib/docker/cli-plugins; \
 	curl -fsSL "https://github.com/docker/compose/releases/download/${COMPOSE_VERSION}/docker-compose-linux-${ARCH}" \
-		-o /usr/local/lib/docker/cli-plugins/docker-compose; \
-	chmod +x /usr/local/lib/docker/cli-plugins/docker-compose; \
-	rm -rf /tmp/docker.tgz /tmp/docker; \
+		-o /tmp/docker-compose; \
+	echo "${CSUM}  /tmp/docker-compose" | sha256sum -c -; \
+	install -m 0755 /tmp/docker-compose /usr/local/lib/docker/cli-plugins/docker-compose; \
+	rm -rf /tmp/docker.tgz /tmp/docker /tmp/docker-compose; \
 	docker --version; docker compose version
 
 # s6 overlay

@@ -6,4 +6,7 @@ set -e
 . /usr/bin/common.sh
 
 log_info 'Starting nginx ...'
-exec s6-setuidgid "$PUID:$PGID" nginx
+# As the app user (it owns /data), but in nginx's own group only: not the app
+# group, not the Docker socket's (see prepare/25-comphost-stacks.sh).
+WEB_GID="$(getent group npmweb | cut -d: -f3)"
+exec s6-applyuidgid -u "$PUID" -g "${WEB_GID:-$PGID}" -G "${WEB_GID:-$PGID}" nginx

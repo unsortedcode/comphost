@@ -1,6 +1,6 @@
 {
 	"name": "comphost",
-	"version": "0.26.0",
+	"version": "0.27.0",
 	"description": "A beautiful interface for creating Nginx endpoints",
 	"author": "Jamie Curnow <jc@jc21.com>",
 	"license": "MIT",
@@ -56,5 +56,9 @@
 	"signale": {
 		"displayDate": true,
 		"displayTimestamp": true
+	},
+	"resolutions": {
+		"proxy-addr": "2.0.8",
+		"tar": "7.5.23"
 	}
 }

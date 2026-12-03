@@ -36,19 +36,28 @@ for d in "$STACKS_DIR"/*/; do
 	fi
 done
 
-# Grant the app group access to the Docker socket (when mounted). The backend runs
-# via s6-setuidgid PUID:PGID with NO supplementary groups, so the socket's *group*
-# must be PGID for `docker compose` to work. This is what makes CompHost able to
-# manage stacks. (Security note: socket access ~= host root;
-# a docker-socket-proxy is the hardening path.)
+# The Docker socket (socket access ~= host root) is for the backend only: the
+# backend run script adds the socket's group as a supplementary group of the
+# backend process. The socket itself is left as the host has it — changing its
+# group would hand Docker to every account in that group on the host — and
+# nginx runs with a group of its own (below), so it can't reach the socket.
 DOCKER_SOCK="${DOCKER_SOCK:-/var/run/docker.sock}"
 if [ -S "$DOCKER_SOCK" ]; then
 	sock_grp="$(stat -c '%g' "$DOCKER_SOCK")"
-	if [ "$sock_grp" != "$PGID" ]; then
-		log_info "Granting app group ($PGID) access to ${DOCKER_SOCK} ..."
-		chgrp "$PGID" "$DOCKER_SOCK" 2>/dev/null || log_info "  (could not chgrp docker.sock; stack management may be unavailable)"
-		chmod g+rw "$DOCKER_SOCK" 2>/dev/null || true
+	if [ "$sock_grp" = "$PGID" ]; then
+		log_info "${DOCKER_SOCK} belongs to group $PGID, which an older CompHost set on the host. To give it back to"
+		log_info "  the host's docker group: restart the Docker daemon, or run 'chgrp docker ${DOCKER_SOCK}' on the host."
 	fi
 else
 	log_info "No Docker socket at ${DOCKER_SOCK}; stack management will be unavailable until mounted."
+fi
+
+# nginx's own group: nginx runs as the app user (owner of /data) but not in
+# the app group or the socket's group. Any free id that isn't one of those.
+if ! getent group npmweb >/dev/null 2>&1; then
+	gid=10001
+	while getent group "$gid" >/dev/null 2>&1 || [ "$gid" = "$PGID" ] || [ "$gid" = "${sock_grp:-}" ]; do
+		gid=$((gid + 1))
+	done
+	groupadd -g "$gid" npmweb
 fi

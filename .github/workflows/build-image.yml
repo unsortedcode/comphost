@@ -9,6 +9,12 @@
 # Auth uses the automatic GITHUB_TOKEN — no secrets to configure. The package is
 # created private on first publish; make it public under
 # Packages → comphost → Package settings → Change visibility.
+#
+# Supply chain: every action is pinned to a commit (the tag it was taken from is
+# in the comment); downloads in the Dockerfile are checked against pinned
+# SHA256 sums; CompHost's own dependencies are scanned before the build (a
+# fixable critical vulnerability stops it), and the image is scanned and
+# reported before it's pushed.
 name: build-image
 
 on:
@@ -22,7 +28,34 @@ concurrency:
   group: build-image-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
+  # Known vulnerabilities in the npm dependencies, high and above. Reported,
+  # not blocking: the image scan below decides.
+  audit:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+
+      - name: Audit backend and frontend dependencies
+        run: |
+          status=0
+          for dir in backend frontend; do
+            echo "::group::$dir"
+            (cd "$dir" && yarn audit --groups dependencies --level high) || status=1
+            echo "::endgroup::"
+          done
+          exit $status
+
   build-and-push:
     runs-on: ubuntu-latest
     permissions:
@@ -31,13 +64,13 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
+        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
 
       - name: Log in to GHCR
-        uses: docker/login-action@v3
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -46,7 +79,7 @@ jobs:
       # Registry paths must be lowercase; the repo name is not.
       - name: Compute image name and tags
         id: meta
-        uses: docker/metadata-action@v5
+        uses: docker/metadata-action@c299e40c65443455700f0fdfc63efafe5b349051 # v5
         with:
           images: ghcr.io/${{ github.repository_owner }}/comphost
           tags: |
@@ -55,16 +88,60 @@ jobs:
             type=semver,pattern=v{{version}}
             type=semver,pattern=v{{major}}.{{minor}}
 
+      # CompHost's own dependencies (its lockfiles): a critical vulnerability
+      # that has a fix stops the release before anything is built.
+      - name: Scan backend dependencies
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: backend
+          scanners: vuln
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+
+      - name: Scan frontend dependencies
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: frontend
+          scanners: vuln
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+
+      # Built once locally to scan, then pushed from the same cache.
+      - name: Build for scanning
+        uses: docker/build-push-action@ca052bb54ab0790a636c9b5f226502c73d547a25 # v5
+        with:
+          context: .
+          file: docker/comphost.Dockerfile
+          load: true
+          push: false
+          tags: comphost:scan
+          # Layer cache in the Actions cache, so repeat builds skip the frontend
+          # compile when nothing in it changed.
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      # The whole image, base image (system packages, certbot) included:
+      # reported, since those fixes come with a newer pinned base image.
+      - name: Report the image's vulnerabilities
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: comphost:scan
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "0"
+
       - name: Build and push
-        uses: docker/build-push-action@v5
+        uses: docker/build-push-action@ca052bb54ab0790a636c9b5f226502c73d547a25 # v5
         with:
           context: .
           file: docker/comphost.Dockerfile
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          # Layer cache in the Actions cache, so repeat builds skip the frontend
-          # compile when nothing in it changed.
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
