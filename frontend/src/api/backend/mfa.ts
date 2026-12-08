@@ -44,6 +44,13 @@ export async function addPasskey(name: string): Promise<Passkey> {
 	return await api.post({ url: "/users/me/passkeys", data: { name, response: JSON.stringify(answer) } });
 }
 
+/** Admins: remove another user's authenticator app and passkeys, and end their sessions. */
+export async function resetUserTwoFactor(
+	userId: number,
+): Promise<{ ok: boolean; removedTotp: boolean; removedPasskeys: number }> {
+	return await api.post({ url: `/users/${userId}/2fa/reset` });
+}
+
 export async function removePasskey(userId: number | "me", id: number): Promise<{ ok: boolean }> {
 	return await api.del({ url: `/users/${userId}/passkeys/${id}` });
 }

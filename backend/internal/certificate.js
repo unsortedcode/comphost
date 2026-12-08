@@ -17,6 +17,7 @@ import certificateModel from "../models/certificate.js";
 import tokenModel from "../models/token.js";
 import userModel from "../models/user.js";
 import internalAuditLog from "./audit-log.js";
+import { isAdminAccess } from "../lib/nginx-input.js";
 import internalCloudflare from "./cloudflare.js";
 import internalHost from "./host.js";
 import internalNginx from "./nginx.js";
@@ -260,6 +261,20 @@ const internalCertificate = {
 	create: async (access, data) => {
 		await access.can("certificates:create", data);
 		data.owner_user_id = access.token.getUserId(1);
+
+		// "Point DNS via Cloudflare": the records go in, and answer, before Let's
+		// Encrypt is asked — an HTTP-01 challenge for a name that doesn't
+		// resolve here can't pass. Existing records only change for an admin.
+		const wantsDns = !!data.cloudflare;
+		// biome-ignore lint/performance/noDelete: must not reach the model insert
+		delete data.cloudflare;
+		if (wantsDns && data.provider === "letsencrypt") {
+			await internalCloudflare.prepareDns(data.domain_names || [], {
+				forCertificate: true,
+				dnsChallenge: !!data.meta?.dns_challenge,
+				overwrite: await isAdminAccess(access),
+			});
+		}
 
 		// Fail before anything is stored if the saved token is needed but absent.
 		if (data.provider === "letsencrypt" && usesSavedCloudflare(data.meta)) {

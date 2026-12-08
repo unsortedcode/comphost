@@ -28,6 +28,10 @@
 						},
 						"meta": {
 							"$ref": "../../../components/certificate-object.json#/properties/meta"
+						},
+						"cloudflare": {
+							"type": "boolean",
+							"description": "Point the domains at this server in Cloudflare before requesting the certificate"
 						}
 					}
 				},

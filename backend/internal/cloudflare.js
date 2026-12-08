@@ -350,6 +350,74 @@ const internalCloudflare = {
 	},
 
 	/**
+	 * Point `domains` at this server before a certificate is requested (or a
+	 * host published): records that are missing are created, records that
+	 * point elsewhere are only changed with `overwrite` (an admin, or CompHost
+	 * itself moving a stack), and the call returns once the names answer —
+	 * Let's Encrypt looks them up seconds later, and a miss is cached on its
+	 * side.
+	 *
+	 * @param   {string[]} domains
+	 * @param   {Object}   [o]
+	 * @param   {boolean}  [o.forCertificate]  an HTTP-01 certificate follows: grey records, wait for DNS
+	 * @param   {boolean}  [o.dnsChallenge]    the certificate uses DNS-01 instead
+	 * @param   {boolean}  [o.overwrite]       repoint records that point elsewhere
+	 * @returns {Promise<{created: string[], changed: string[], kept: string[]}>}
+	 */
+	prepareDns: async (domains, { forCertificate = false, dnsChallenge = false, overwrite = false } = {}) => {
+		// A wildcard is for the certificate (DNS-01); it needs no record of its own.
+		const names = (domains || []).filter((d) => !String(d).startsWith("*."));
+		if (!names.length) return { created: [], changed: [], kept: [] };
+		const status = await internalCloudflare.checkDomains(names);
+		if (!status.configured) throw new errs.ValidationError("Cloudflare is not configured");
+		// A proxied (orange-cloud) record makes Cloudflare answer the HTTP-01
+		// challenge instead of this server.
+		const opts = forCertificate && !dnsChallenge ? { proxied: false } : {};
+		const created = [];
+		const changed = [];
+		const kept = [];
+		const problems = [];
+		for (const entry of status.domains) {
+			if (!entry.inZone) {
+				problems.push(`${entry.domain}: ${entry.error || "no Cloudflare zone this token can see"}`);
+				continue;
+			}
+			if (entry.exists && entry.pointsHere) {
+				kept.push(entry.domain);
+				continue;
+			}
+			if (entry.exists && !overwrite) {
+				problems.push(
+					`${entry.domain} already points at ${entry.content} (${entry.type}); only an admin can repoint an existing record — or change it in Cloudflare`,
+				);
+				continue;
+			}
+			try {
+				await internalCloudflare.pointDomain(entry.domain, opts);
+				(entry.exists ? changed : created).push(entry.domain);
+			} catch (err) {
+				problems.push(`${entry.domain}: ${err.message}`);
+			}
+		}
+		if (problems.length) throw new errs.ValidationError(`Cloudflare DNS: ${problems.join("; ")}`);
+
+		const touched = [...created, ...changed];
+		if (touched.length && forCertificate && !dnsChallenge) {
+			const timeoutMs = Number(process.env.COMPHOST_DNS_WAIT_MS || 120000);
+			const wait = await waitForPropagation(touched, { timeoutMs });
+			if (wait.pending.length) {
+				throw new errs.ValidationError(
+					`The DNS record for ${wait.pending.join(", ")} is in place but not answering yet after ${Math.round(
+						wait.waitedMs / 1000,
+					)}s. Wait a minute and request the certificate again.`,
+				);
+			}
+			logger.info(`DNS propagated for ${touched.join(", ")} in ${Math.round(wait.waitedMs / 1000)}s`);
+		}
+		return { created, changed, kept };
+	},
+
+	/**
 	 * Ensure an A record for `domain` points at this server (create or update).
 	 * @param   {string} domain
 	 * @param   {Object} [opts]

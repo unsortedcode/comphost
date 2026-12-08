@@ -70,6 +70,7 @@ private keys, the htpasswd files for access lists, custom snippets, and
    +      - /opt/stacks:/opt/stacks
    +    environment:
    +      COMPHOST_STACKS_DIR: /opt/stacks
+   +      COMPHOST_SECRET_KEY: "<openssl rand -base64 32>"
    ```
 
    `/opt/stacks` **must be the same path on both sides** — see below.
@@ -139,6 +140,24 @@ Your existing hosts keep working untouched. To start using the new half:
 
 - **Add your Cloudflare token** (Settings → Cloudflare) if you want DNS records
   created when you add a host.
+
+- **Admins set up a second sign-in step first.** An admin without an
+  authenticator app or passkey sees only the page that sets one up.
+  `COMPHOST_ADMIN_2FA=optional` in `.env` drops the rule.
+
+- **Users who aren't admins are held to the compose policy** when they write
+  compose files. Proxy hosts and the rest of what they could do in NPM are
+  unchanged.
+
+- **Behind another reverse proxy?** nginx takes the client address from
+  `X-Real-IP` only from this server itself. Add the proxy's address with
+  `set_real_ip_from` in `/data/nginx/custom/http_top.conf`, or access lists see
+  the proxy's address for everyone.
+
+- **Set `COMPHOST_SECRET_KEY`** in your compose environment (see
+  [INSTALL.md](INSTALL.md#upgrading-from-before-028)): passwords and tokens
+  CompHost stores are encrypted with it. Without it a key file in `/data` is
+  made, which Settings → General helps you move.
 
 - **You'll be asked to log in again.** CompHost keeps the admin session in an
   `HttpOnly` cookie instead of `localStorage`, so any session carried over from

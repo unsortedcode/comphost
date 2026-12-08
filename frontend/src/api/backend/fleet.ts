@@ -19,6 +19,11 @@ export interface FleetInstance {
 	self?: boolean;
 	url: string | null;
 	role?: "independent" | "master" | "follower";
+	/**
+	 * What that server lets this one do there (fleet.view, fleet.manage, login,
+	 * …). Absent for this server, null for one too old to say: everything.
+	 */
+	granted?: string[] | null;
 	ok: boolean;
 	error?: string;
 	name: string;

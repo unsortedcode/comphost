@@ -152,6 +152,15 @@ unchanged and aren't repeated here — this is what the fork adds or fixes.
   their Cloudflare A record when saved. Existing records are never repointed; the
   form warns before saving if the name already resolves elsewhere, or isn't in a
   zone the token can see.
+- **DNS before the certificate** — the certificate form (Let's Encrypt),
+  Settings → Secure admin panel and a stack's Expose can point the domain at
+  this server through Cloudflare first: the record is created, unproxied for
+  an HTTP challenge, and CompHost waits until the zone's nameservers answer
+  before asking Let's Encrypt, so the challenge on port 80 reaches this server.
+  A record that already points here is left alone; one that points elsewhere is
+  repointed only for an admin, anyone else is told where it points. Wildcard
+  names get no record. Expose checks the domains and permissions before
+  touching DNS.
 - **Grey-clouded during issuance** — a proxied record makes Cloudflare answer the
   ACME challenge instead of us, so the record is created unproxied while a
   certificate is being issued.
@@ -213,7 +222,8 @@ update or restore they start, is checked first:
 - Compose runs without CompHost's secret-looking environment variables
   (passwords, tokens, keys), whoever's stack it is.
 - Fixtures: `node test/compose-policy/run.js` in the container runs 55 compose
-  files, each refused by its rule and accepted once fixed.
+  files, each refused by its rule and accepted once fixed. CI runs them on
+  every image before it's pushed.
 
 ## Hardening notes
 
@@ -227,7 +237,10 @@ update or restore they start, is checked first:
 - **Sessions:** the API doesn't allow credentialed cross-origin requests, a
   browser session never receives its token, and no token lives longer than a
   week. Behind the admin domain's HTTPS host the session cookie is `Secure` and
-  the domain sends HSTS. **Sign out everywhere** (user menu) ends every session
+  the domain sends HSTS. Admin domains secured before 0.21 get HSTS on the
+  first start of 0.28, if https is forced with a Let's Encrypt certificate
+  (with a self-signed one a browser couldn't click through a warning any more);
+  an admin who turns it off again afterwards is left alone. **Sign out everywhere** (user menu) ends every session
   of your account; an admin resetting someone's password ends theirs.
 - **Second sign-in step:** an authenticator app (TOTP, with backup codes) or
   passkeys (user menu → Passkeys: a phone, security key or password manager).
@@ -238,6 +251,13 @@ update or restore they start, is checked first:
   setup) aren't held to this. `COMPHOST_ADMIN_2FA=optional` in `.env` drops the
   requirement; `COMPHOST_DISABLE_2FA=true` turns the second step off for
   everyone — the way back in after losing phone and backup codes.
+- **Resetting someone else's sign-in:** an admin can give a user a new
+  password (Users → ⋮ → Set password, with Generate) or remove their second
+  step (Users → ⋮ → Reset two-factor: their authenticator app and passkeys go).
+  Either ends that user's sessions and is in the audit log. After a reset the
+  user signs in with the password alone; an admin is then asked to set up a
+  new second step. Nobody resets their own this way, and a user another server
+  keeps in sync is reset there.
 - **Signing in:** after 5 wrong passwords, 2FA codes or passkey answers from one address, that
   address waits 15 minutes for that account; after 30 from anywhere, everyone
   but addresses that signed in to it before waits. A 2FA challenge allows 5
@@ -389,7 +409,10 @@ update or restore they start, is checked first:
   server's stacks from here; the server running them records it in its audit
   log, with who asked. **Open** signs you in on another server's admin page
   with a one-time link (valid 60 seconds), as the admin there with your email,
-  else the admin who made the pairing. Paired servers keep their own settings
+  else the admin who made the pairing. Each server's card offers only what
+  that server lets this one do: without permission to run its stacks the
+  actions and logs are hidden, without sign-in there's no Open, and a server
+  that doesn't share its status says so. Paired servers keep their own settings
   unless you set up syncing.
 - **Keep in sync** (Paired instances → Keep in sync…) — make this server the
   master of another for chosen kinds of settings (the same ones Copy settings
@@ -457,7 +480,12 @@ update or restore they start, is checked first:
 - **Production image** — self-building (the frontend is compiled in-image), with
   the Docker CLI, compose, rclone, rsync and ssh included.
 - **CI** — builds and publishes to the container registry on every push to
-  `develop` (`:latest` + `:<sha>`) and on version tags (`:vX.Y.Z`).
+  `develop` (`:latest` + `:<sha>`) and on version tags (`:vX.Y.Z`). Before the
+  push, the image runs the compose policy fixtures and is started for an API
+  smoke test (`test/api/smoke.mjs`: the first admin is held to a second step,
+  uploads and the API need a token, no credentialed cross-origin access, a
+  restricted user's privileged compose file is refused, an admin resets a
+  user's second step); a failure stops the release.
 - **Registry deploy** — a build-free compose file plus `install-registry.sh`,
   which installs Docker on Ubuntu or Debian, asks for every setting (current
   values offered when re-run), writes `.env`, pulls and starts CompHost.
@@ -475,9 +503,9 @@ update or restore they start, is checked first:
   (also compose file, `.env`, settings) or owner (also publish, delete, manage
   access). Users → Permissions sets how many stacks a user may own, and whether
   they may open a console or publish stacks at all. Users only see stacks they
-  own or were given; every grant and removal is in the audit log. Editing a
-  compose file still means control of the server, so editor and owner are for
-  trusted people until a compose policy for restricted users exists.
+  own or were given; every grant and removal is in the audit log. Editors and
+  owners who aren't trusted with the host are held to the compose policy in
+  every compose file and `.env` they save.
 - **Cookie sessions** — the admin UI's token lives in an `HttpOnly` cookie rather
   than `localStorage`, so script on the origin can't read it. Cookie-authenticated
   writes carry a double-submit CSRF token. `Authorization: Bearer` is unchanged

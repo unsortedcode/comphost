@@ -15,6 +15,7 @@ import { global as logger } from "./logger.js";
 import { migrateUp } from "./migrate.js";
 import { getCompiledSchema } from "./schema/index.js";
 import setup from "./setup.js";
+import internalAdminHsts from "./internal/admin-hsts.js";
 
 const IP_RANGES_FETCH_ENABLED = process.env.IP_RANGES_FETCH_ENABLED !== "false";
 
@@ -52,6 +53,8 @@ async function appStart() {
 			internalSmtpRelay.init();
 			// Re-apply stored private-registry logins to DOCKER_CONFIG.
 			internalRegistry.initSync();
+			// Once: HSTS for admin domains secured before 0.21.
+			internalAdminHsts.upgradeOnce().catch((err) => logger.warn(`HSTS upgrade: ${err.message}`));
 
 			// Only nginx in this container talks to the backend directly; anything
 			// else (another container on the same network) goes through nginx too.

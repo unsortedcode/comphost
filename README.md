@@ -37,8 +37,10 @@ On top of that:
 
 Pick a service and a domain. CompHost attaches the container to a shared Docker
 network with a DNS alias, points nginx at `alias:port`, and optionally in the
-same step: requests a Let's Encrypt certificate, creates the Cloudflare DNS
-record, and puts HTTP basic auth in front. Exposures survive redeploys.
+same step: points the domain here through Cloudflare (first, and waits until it
+answers, so the certificate's challenge reaches this server), requests a Let's
+Encrypt certificate, and puts HTTP basic auth in front. Exposures survive
+redeploys.
 
 Non-HTTP services (game servers, databases) get the same treatment as TCP/UDP
 stream hosts.
@@ -58,6 +60,27 @@ stream hosts.
 - **Audit log filters** by object, event, stack and domain.
 - **Self-hosting** — CompHost can request a certificate for its own admin panel
   and serve it over HTTPS.
+
+### Several servers
+
+Pair CompHost servers and run them from one place: a **Fleet** page with every
+server's health, stacks and alerts (and only the actions each server allows),
+**move or copy** a stack with its volumes to another server, **keep settings in
+sync** from a master, and a **warm standby** of a stack on another server that
+emails when the original is down and fails over when you say so.
+
+### Security
+
+- **Admins sign in with a second step** — a passkey or an authenticator app,
+  set up at first sign-in. An admin can reset a user's password or second step.
+- **Compose policy** — users who aren't trusted with the host can't write a
+  compose file that takes the host over (privileged, host mounts, the Docker
+  socket, host networking, …); each refusal names its rule.
+- **Secrets encrypted at rest** with `COMPHOST_SECRET_KEY`.
+- The admin UI listens on `127.0.0.1:81` by default, the backend only on
+  loopback, and only the backend process can use the Docker socket.
+
+See [FEATURES.md](comphost-docs/FEATURES.md#hardening-notes) for the details.
 
 ### Fixes that came out of building this
 
@@ -93,22 +116,27 @@ is built.
 The admin UI listens on port 81 of the server itself (`127.0.0.1:81`), not on
 the internet. Reach it through an SSH tunnel — `ssh -L 81:127.0.0.1:81
 you@server`, then open `http://localhost:81` — and sign in with the email and
-password from `.env`; change the password right away. Once a domain points at
-the server, **Settings → Secure admin panel** serves it on HTTPS.
+password from `.env`; change the password right away. Admins set up a second
+sign-in step before anything else: an authenticator app works over the tunnel,
+a passkey once the admin panel is on HTTPS (or on `localhost`). Once a domain
+points at the server, **Settings → Secure admin panel** serves it on HTTPS.
 
 There is also a guided installer for Ubuntu that installs Docker, prompts for the
 admin account, domain and stacks directory, and waits for readiness — see
 [INSTALL.md](comphost-docs/INSTALL.md).
 
-### Two rules that matter
+### Three rules that matter
 
 1. **Mount the stacks directory at the same path on both sides**
    (`/opt/stacks:/opt/stacks`). Compose talks to the host's Docker daemon, so any
    relative bind mount inside a stack is resolved by the host, not the container.
    A mismatched path breaks volumes in ways that are hard to diagnose.
-2. **The Docker socket is root-equivalent.** Anyone who can manage a stack can
-   run any container on the host. Treat admin accounts accordingly. The
-   `docker-socket-proxy` overlay narrows what the socket exposes.
+2. **Whoever writes compose files freely is root on the host.** That's admins
+   and users marked *trusted with the host*; everyone else is held to the
+   compose policy. Treat those accounts accordingly. The `docker-socket-proxy`
+   overlay narrows what the socket exposes.
+3. **Keep a copy of `COMPHOST_SECRET_KEY`.** Stored passwords and tokens are
+   encrypted with it, and the config backup doesn't include it.
 
 ---
 
@@ -123,6 +151,13 @@ See [MIGRATING-FROM-NPM.md](comphost-docs/MIGRATING-FROM-NPM.md) for the
 step-by-step, including the one trap worth knowing about (bring the whole `/data`
 volume, not just the database).
 
+## Upgrading CompHost
+
+`docker compose pull && docker compose up -d`; migrations run on start. Coming
+from a version before 0.28, read
+[what changes when you upgrade](comphost-docs/INSTALL.md#upgrading-from-before-028)
+first: admins need a second sign-in step, and a few defaults got stricter.
+
 ---
 
 ## Documentation
@@ -132,6 +167,7 @@ volume, not just the database).
 | [FEATURES.md](comphost-docs/FEATURES.md) | Everything CompHost adds, grouped by area |
 | [INSTALL.md](comphost-docs/INSTALL.md) | Installing on Docker or Ubuntu |
 | [MIGRATING-FROM-NPM.md](comphost-docs/MIGRATING-FROM-NPM.md) | Upgrading an existing NPM box |
+| [INSTALL.md → Upgrading](comphost-docs/INSTALL.md#upgrading-from-before-028) | What changes when an older CompHost is upgraded |
 
 ---
 
@@ -139,10 +175,8 @@ volume, not just the database).
 
 - **Docker is required.** There is no bare-metal install; upstream's runtime is
   container-coupled (hardcoded `/data`, a custom nginx build, s6, a certbot venv).
-- **Single host.** No multi-node support yet.
-- **Stored credentials are encoded, not encrypted.** Cloudflare tokens, registry
-  logins and generated SSH keys live in the database in the clear (masked in API
-  responses). Same posture as upstream.
+- **No cluster.** Servers pair with each other, but each runs its own stacks;
+  there's no shared storage, and a standby takes over only when you say so.
 - **amd64 only so far.** The Dockerfile is architecture-aware but arm64 hasn't
   been built.
 - **Based on upstream `develop`**, not a stable tag — because the stable 2.9.x

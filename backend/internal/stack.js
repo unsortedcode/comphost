@@ -4,7 +4,7 @@ import { isIP } from "node:net";
 import path from "node:path";
 import _ from "lodash";
 import errs from "../lib/error.js";
-import { isAdminAccess } from "../lib/nginx-input.js";
+import { checkHostInput, isAdminAccess } from "../lib/nginx-input.js";
 import utils from "../lib/utils.js";
 import stackModel from "../models/stack.js";
 import proxyHostModel from "../models/proxy_host.js";
@@ -18,6 +18,7 @@ import internalAuditLog from "./audit-log.js";
 import internalCertificate from "./certificate.js";
 import internalCloudflare from "./cloudflare.js";
 import internalComposePolicy from "./compose-policy.js";
+import internalHost from "./host.js";
 import internalProxyHost from "./proxy-host.js";
 import internalStackAccess from "./stack-access.js";
 import internalStream from "./stream.js";
@@ -914,6 +915,16 @@ const internalStack = {
 
 				const dir = stackPathOf(row);
 
+				// Everything that can refuse the host is checked before DNS is touched:
+				// a domain another host uses, or one this user may not publish, never
+				// gets repointed.
+				await access.can("proxy_hosts:create", { domain_names: data.domain_names });
+				await checkHostInput(access, "dead", { domain_names: data.domain_names });
+				for (const domain of data.domain_names) {
+					const taken = await internalHost.isHostnameTaken(domain);
+					if (taken.is_taken) throw new errs.ValidationError(`${domain} is already in use`);
+				}
+
 				// Alias precedence: explicit request > one the user declared for the
 				// comphost network in their compose > generated <stack>-<service>.
 				// Declaring aliases is optional; when present we keep ALL of them so a
@@ -934,15 +945,24 @@ const internalStack = {
 				progress(`Attaching ${data.service} to the ${COMPHOST_NETWORK} network as "${alias}"…`);
 				await orchestrator.connectContainerToNetwork(cid, COMPHOST_NETWORK, allAliases);
 
-				// Optional: point DNS at this server via Cloudflare (before the cert so
-				// the record can propagate while ACME validates).
+				// Optional: point DNS at this server via Cloudflare — before the
+				// certificate, and waiting until the names answer, so Let's Encrypt
+				// finds this server. Records pointing elsewhere only change for an
+				// admin (or CompHost itself, moving a stack here).
 				let dns = null;
 				if (data.cloudflare) {
-					for (const domain of data.domain_names) {
-						progress(`Pointing DNS for ${domain} at this server via Cloudflare…`);
-						dns = await internalCloudflare.pointDomain(domain);
-						progress(`  → A record ${dns.name} = ${dns.content} (zone ${dns.zone})`);
-					}
+					progress(`Pointing DNS for ${data.domain_names.join(", ")} at this server via Cloudflare…`);
+					dns = await internalCloudflare.prepareDns(data.domain_names, {
+						forCertificate: data.certificate === "new",
+						dnsChallenge: !!data.dns_challenge,
+						overwrite: await isAdminAccess(access),
+					});
+					const done = [...dns.created, ...dns.changed];
+					progress(
+						done.length
+							? `  → ${done.join(", ")} now point here${data.certificate === "new" && !data.dns_challenge ? " and answer" : ""}`
+							: "  → already pointing here",
+					);
 				}
 
 				// Optional: certificate — "new" requests a Let's Encrypt cert (HTTP-01,

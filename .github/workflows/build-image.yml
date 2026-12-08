@@ -159,7 +159,8 @@ jobs:
       # container: the first admin is held to a second factor, then signs in
       # with an authenticator code and a backup code; uploads and the API need
       # a token, no credentialed cross-origin access, a restricted
-      # user's privileged compose file is refused.
+      # user's privileged compose file is refused, an admin resets a user's
+      # second factor.
       - name: Smoke test
         run: |
           password="$(openssl rand -hex 16)"

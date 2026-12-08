@@ -758,6 +758,9 @@
 	"fleet.this": {
 		"defaultMessage": "this server"
 	},
+	"fleet.view-only": {
+		"defaultMessage": "{name} lets this server see its stacks but not run them. Its admin can allow that under Settings → Paired instances."
+	},
 	"fleet.volumes": {
 		"defaultMessage": "{size} in volumes"
 	},
@@ -1793,6 +1796,9 @@
 	"settings.secure-admin": {
 		"defaultMessage": "Secure admin panel"
 	},
+	"settings.secure-admin.cloudflare": {
+		"defaultMessage": "Point the domain at this server in Cloudflare first (it is checked to answer before the certificate is requested)"
+	},
 	"settings.secure-admin.domain": {
 		"defaultMessage": "Admin domain"
 	},
@@ -2608,6 +2614,12 @@
 	},
 	"user.nickname": {
 		"defaultMessage": "Nickname"
+	},
+	"user.reset-two-factor": {
+		"defaultMessage": "Reset two-factor"
+	},
+	"user.reset-two-factor-confirm": {
+		"defaultMessage": "Removes this user's authenticator app and passkeys and signs them out everywhere. They sign in with their password alone; an admin is asked to set up a new second step right away."
 	},
 	"user.set-password": {
 		"defaultMessage": "Set password"

@@ -2,7 +2,7 @@ import { IconSearch } from "@tabler/icons-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import Alert from "react-bootstrap/Alert";
-import { deleteUser, toggleUser } from "src/api/backend";
+import { deleteUser, resetUserTwoFactor, toggleUser } from "src/api/backend";
 import { Button, LoadingPage } from "src/components";
 import { useAuthState } from "src/context";
 import { useUser, useUsers } from "src/hooks";
@@ -105,6 +105,14 @@ export default function TableWrapper() {
 					onEditUser={(id: number) => showUserModal(id)}
 					onEditPermissions={(id: number) => showPermissionsModal(id)}
 					onSetPassword={(id: number) => showSetPasswordModal(id)}
+					onResetTwoFactor={(id: number) =>
+						showDeleteConfirmModal({
+							title: <T id="user.reset-two-factor" />,
+							onConfirm: () => resetUserTwoFactor(id).then(() => undefined),
+							invalidations: [["users"], ["user", id]],
+							children: <T id="user.reset-two-factor-confirm" />,
+						})
+					}
 					onDeleteUser={(id: number) =>
 						showDeleteConfirmModal({
 							title: <T id="object.delete" tData={{ object: "user" }} />,

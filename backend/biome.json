@@ -61,7 +61,8 @@
         "rules": {
             "recommended": true,
             "correctness": {
-                "useUniqueElementIds": "off"
+                "useUniqueElementIds": "off",
+                "noUndeclaredVariables": "error"
             },
             "suspicious": {
                 "noExplicitAny": "off"

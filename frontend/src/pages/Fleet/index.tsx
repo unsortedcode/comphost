@@ -33,6 +33,9 @@ const ACTIONS: FleetAction[] = ["deploy", "restart", "update", "stop", "down", "
 /** Asked twice: these change what's running. */
 const CONFIRM: FleetAction[] = ["deploy", "restart", "update", "stop", "down"];
 
+/** May this server do `scope` on that instance? This one, and older servers that don't say, yes. */
+const allows = (i: FleetInstance, scope: string) => i.self || !Array.isArray(i.granted) || i.granted.includes(scope);
+
 const pct = (used: number, total: number) => (total ? Math.round((used / total) * 100) : 0);
 
 function Bar({ label, value, detail }: { label: ReactNode; value: number; detail: string }) {
@@ -92,6 +95,7 @@ function StackRow({ instance, stack }: { instance: FleetInstance; stack: FleetSt
 	const [pending, setPending] = useState<FleetAction | null>(null);
 	const [busy, setBusy] = useState<FleetAction | null>(null);
 	const [logs, setLogs] = useState<string | null>(null);
+	const canManage = allows(instance, "fleet.manage");
 
 	const run = async (action: FleetAction) => {
 		setPending(null);
@@ -140,7 +144,7 @@ function StackRow({ instance, stack }: { instance: FleetInstance; stack: FleetSt
 				)}
 			</td>
 			<td className="text-end text-nowrap">
-				{pending ? (
+				{!canManage ? null : pending ? (
 					<>
 						<span className="small me-2">
 							<T
@@ -243,7 +247,7 @@ function InstanceCard({ instance }: { instance: FleetInstance }) {
 						{h?.docker ? ` · Docker ${h.docker.version}` : ""}
 					</div>
 				</div>
-				{!instance.self && (
+				{!instance.self && allows(instance, "login") && (
 					<div className="card-actions">
 						<button
 							type="button"
@@ -354,6 +358,11 @@ function InstanceCard({ instance }: { instance: FleetInstance }) {
 					</button>
 				)}
 			</div>
+			{open && stacks.length > 0 && !allows(instance, "fleet.manage") && (
+				<div className="card-body border-top py-2 small text-secondary">
+					<T id="fleet.view-only" data={{ name: instance.name }} />
+				</div>
+			)}
 			{open && stacks.length > 0 && (
 				<div className="table-responsive">
 					<table className="table table-vcenter card-table table-sm">

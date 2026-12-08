@@ -301,6 +301,14 @@ router
 		),
 	);
 
+/** POST /api/users/123/2fa/reset — an admin removes another user's authenticator app and passkeys */
+router
+	.route("/:user_id/2fa/reset")
+	.options((_, res) => res.sendStatus(204))
+	.all(jwtdecode())
+	.all(userIdFromMe)
+	.post(mfaAnswer((req, res) => internalMfa.resetFor(res.locals.access, Number(req.params.user_id))));
+
 router
 	.route("/:user_id/passkeys/options")
 	.options((_, res) => res.sendStatus(204))

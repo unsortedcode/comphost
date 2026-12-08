@@ -6,7 +6,7 @@ import { type ReactNode, useState } from "react";
 import { Alert } from "react-bootstrap";
 import Modal from "react-bootstrap/Modal";
 import { createCertificate, testHttpCertificate } from "src/api/backend";
-import { Button, DomainNamesField } from "src/components";
+import { Button, CloudflareDnsField, DomainNamesField } from "src/components";
 import { T, TError } from "src/locale";
 import { showObjectSuccess } from "src/notifications";
 
@@ -145,6 +145,9 @@ const HTTPCertificateModal = EasyModal.create(({ visible, remove }: InnerModalPr
 											setTestResults(null);
 										}}
 									/>
+									{/* Points the names at this server (and waits until they answer)
+									    before Let's Encrypt is asked. */}
+									<CloudflareDnsField />
 									<Field name="meta.keyType">
 										{({ field }: any) => (
 											<div className="mb-3">

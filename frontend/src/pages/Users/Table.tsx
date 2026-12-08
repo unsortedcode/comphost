@@ -1,12 +1,4 @@
-import {
-	IconDotsVertical,
-	IconEdit,
-	IconLock,
-	IconLogin2,
-	IconPower,
-	IconShield,
-	IconTrash,
-} from "@tabler/icons-react";
+import { IconDotsVertical, IconEdit, IconLock, IconLogin2, IconPower, IconShield, IconShieldOff, IconTrash } from "@tabler/icons-react";
 import { createColumnHelper, getCoreRowModel, useReactTable } from "@tanstack/react-table";
 import { useMemo } from "react";
 import type { User } from "src/api/backend";
@@ -30,6 +22,7 @@ interface Props {
 	onEditUser?: (id: number) => void;
 	onEditPermissions?: (id: number) => void;
 	onSetPassword?: (id: number) => void;
+	onResetTwoFactor?: (id: number) => void;
 	onDeleteUser?: (id: number) => void;
 	onDisableToggle?: (id: number, enabled: boolean) => void;
 	onNewUser?: () => void;
@@ -43,6 +36,7 @@ export default function Table({
 	onEditUser,
 	onEditPermissions,
 	onSetPassword,
+	onResetTwoFactor,
 	onDeleteUser,
 	onDisableToggle,
 	onNewUser,
@@ -161,6 +155,17 @@ export default function Table({
 											href="#"
 											onClick={(e) => {
 												e.preventDefault();
+												onResetTwoFactor?.(info.row.original.id);
+											}}
+										>
+											<IconShieldOff size={16} />
+											<T id="user.reset-two-factor" />
+										</a>
+										<a
+											className="dropdown-item"
+											href="#"
+											onClick={(e) => {
+												e.preventDefault();
 												onDisableToggle?.(info.row.original.id, info.row.original.isDisabled);
 											}}
 										>
@@ -216,6 +221,7 @@ export default function Table({
 			onDeleteUser,
 			onEditPermissions,
 			onSetPassword,
+			onResetTwoFactor,
 			onLoginAs,
 		],
 	);

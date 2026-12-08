@@ -184,6 +184,20 @@ const accepted = await call("POST", "/stacks", { token: user, body: { name: `smo
 check("a clean one is accepted", !!accepted.json?.id, why(accepted));
 if (accepted.json?.id) await call("DELETE", `/stacks/${accepted.json.id}`, { token: admin });
 
+// --- an admin resets someone's second factor ---------------------------------------
+if (user) {
+	await enableTotp(user);
+	const before = await call("GET", `/users/${userId}/mfa`, { token: admin });
+	check("the user has an authenticator app", before.json?.totp === true, why(before));
+	const self = await call("POST", `/users/${userId}/2fa/reset`, { token: user });
+	check("a user can't reset it themselves this way", self.status === 403 || self.status === 400, why(self));
+	const reset = await call("POST", `/users/${userId}/2fa/reset`, { token: admin });
+	check("an admin resets it", reset.json?.ok === true && reset.json?.removed_totp === true, why(reset));
+	const old = await call("GET", "/users/me", { token: user });
+	check("…which ends the user's sessions", [400, 401, 403].includes(old.status), why(old));
+	const plain = await signIn(userEmail, userPassword);
+	check("…and they sign in with the password alone", !!plain.token);
+}
 if (userId) await call("DELETE", `/users/${userId}`, { token: admin });
 
 console.log(failed ? `\n${failed} failed` : "\nall passed");

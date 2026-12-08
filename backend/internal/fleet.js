@@ -211,17 +211,37 @@ const internalFleet = {
 		const self = await internalFleet.summary();
 		const others = await Promise.all(
 			peers.map(async (p) => {
-				const base = { peer_id: p.id, url: p.url, role: p.role || "independent" };
-				try {
-					const s = await internalPeer.callOk(p, "GET", "/api/peer/fleet/summary", undefined, p.name, {
-						timeoutMs: PEER_TIMEOUT_MS,
-					});
-					// Our own fields last: a peer's summary can't pass itself off as
-					// this server (peer_id 0, self) or as another peer.
-					return { ...(s && typeof s === "object" ? s : {}), ...base, ok: true, self: false, name: p.name };
-				} catch (err) {
-					return { ...base, ok: false, name: p.name, error: err.message };
+				// What this server may do there, asked fresh alongside the summary
+				// (hello needs no permission), so the page offers only what will
+				// work. A server from before 0.24 doesn't say: null, all offered.
+				const opts = { timeoutMs: PEER_TIMEOUT_MS };
+				const [hello, summary] = await Promise.all([
+					internalPeer.callOk(p, "GET", "/api/peer/hello", undefined, p.name, opts).catch(() => null),
+					internalPeer
+						.callOk(p, "GET", "/api/peer/fleet/summary", undefined, p.name, opts)
+						.then((s) => ({ s }), (err) => ({ err })),
+				]);
+				const fresh = Array.isArray(hello?.scopes) ? hello.scopes : null;
+				if (fresh && JSON.stringify(fresh) !== JSON.stringify(p.meta?.granted ?? null)) {
+					await peerModel
+						.query()
+						.patch({ meta: { ...(p.meta || {}), granted: fresh } })
+						.where("id", p.id)
+						.catch(() => null);
 				}
+				const granted = fresh ?? p.meta?.granted ?? null;
+				const base = { peer_id: p.id, url: p.url, role: p.role || "independent", granted };
+				if (summary.err) {
+					const error =
+						granted && !granted.includes("fleet.view")
+							? `${p.name} doesn't share its status with this server`
+							: summary.err.message;
+					return { ...base, ok: false, name: p.name, error };
+				}
+				const s = summary.s;
+				// Our own fields last: a peer's summary can't pass itself off as
+				// this server (peer_id 0, self) or as another peer.
+				return { ...(s && typeof s === "object" ? s : {}), ...base, ok: true, self: false, name: p.name };
 			}),
 		);
 		return [{ peer_id: 0, url: null, self: true, ok: true, ...self }, ...others];

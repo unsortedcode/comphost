@@ -50,12 +50,17 @@ curl -fsSL -o docker-compose.yml \
   https://raw.githubusercontent.com/unsortedcode/comphost/develop/docker-compose.yml
 curl -fsSL -o .env \
   https://raw.githubusercontent.com/unsortedcode/comphost/develop/.env.example
-nano .env                                     # set the admin password at minimum
+nano .env                                     # the admin password, and COMPHOST_SECRET_KEY
 chmod 600 .env && mkdir -p /opt/stacks
 docker compose pull && docker compose up -d
 ```
 
-Admin UI on `http://<server-ip>:81`. Update later:
+`COMPHOST_SECRET_KEY` encrypts the passwords and tokens CompHost stores:
+`openssl rand -base64 32` makes one; keep a copy somewhere else. The
+installers write one for you.
+
+The admin UI is on port 81 of the server itself (`127.0.0.1:81`); reach it with
+`ssh -L 81:127.0.0.1:81 you@server`. Update later:
 `cd /opt/comphost && docker compose pull && docker compose up -d`.
 
 ## Option A — Build from source (Docker Compose)
@@ -125,13 +130,29 @@ Reproducing all of that directly on a host is fragile and unsupported upstream, 
 v1 standardises on "Docker on the VPS." A native systemd/nginx/certbot port is a
 possible future item, tracked in the roadmap.
 
+## First sign-in
+
+Sign in with the admin email and password from `.env` (the installers remove
+the password from `.env` once the admin exists). Admins must set up a second sign-in step
+before anything else: an authenticator app (with backup codes), or a passkey —
+a passkey works only on an `https://` domain or `localhost`, and only on the
+domain it was added on, so add another once the admin panel has its domain.
+
+Lost the phone and the backup codes? Another admin can reset it (Users → ⋮ →
+Reset two-factor). The only admin: set `COMPHOST_DISABLE_2FA=true` in `.env`,
+`docker compose up -d`, sign in, set up a new one, and remove the line again.
+`COMPHOST_ADMIN_2FA=optional` makes the second step optional for admins.
+
 ## Securing the admin panel with Let's Encrypt
 
 Once a domain points at the server and port 80 is reachable:
 
 1. **Settings → Secure admin panel** → enter the domain → **Request certificate & secure**.
    This requests an LE cert (HTTP-01) and creates a proxy host forwarding the
-   domain to `127.0.0.1:81` with SSL forced.
+   domain to `127.0.0.1:81` with SSL forced and HSTS on. With Cloudflare set up
+   (Settings → Cloudflare), leave "Point the domain at this server in
+   Cloudflare first" ticked: CompHost creates the DNS record (repointing one that points
+   elsewhere), waits until it answers, and only then asks Let's Encrypt.
 2. Verify `https://your-domain` serves the admin UI.
 3. Keep port **81** to the server itself: `COMPHOST_ADMIN_PORT=127.0.0.1:81` in
    `.env` (the default), then `docker compose up -d`. A firewall rule such as
@@ -162,3 +183,40 @@ docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
 ```
 
 Migrations run automatically on boot.
+
+## Upgrading from before 0.28
+
+Versions 0.20 to 0.28 tightened a number of defaults. Most need nothing from
+you; these are the ones you'll notice:
+
+- **Admins need a second sign-in step** (0.26). After the upgrade an admin
+  without an authenticator app or passkey sees only the page that sets one up.
+  `COMPHOST_ADMIN_2FA=optional` in `.env` turns that off. Users who aren't
+  admins can still add one, and aren't required to.
+- **Stored secrets are encrypted** (0.25). Without `COMPHOST_SECRET_KEY` in
+  `.env`, CompHost makes `/data/secret.key` and encrypts what's already stored
+  on the first start. Settings → General shows that key (after your password)
+  so you can move it into `.env`; then the file can go. Keep a copy: without it
+  the stored passwords and tokens can't be read back.
+- **Compose policy** (0.23). Users who aren't admins can no longer write
+  compose files that take over the host. Their existing stacks keep running
+  and redeploy unchanged; any change is checked. Mark a user *trusted with the
+  host* (Users → Permissions) to keep things as they were for them, or exempt
+  one stack (stack page, admins).
+- **Paired servers** (0.20, 0.24). Pairings must use `https://` addresses;
+  pairings made over plain http stop working until you pair again. Pairings
+  from before 0.24 keep everything they could do; new ones allow only the Fleet
+  view until an admin allows more (Settings → Paired instances).
+- **The admin UI listens on `127.0.0.1:81`** (0.19, 0.20) when `.env` doesn't
+  set `COMPHOST_ADMIN_PORT`. Use an SSH tunnel or the admin domain, or set
+  `COMPHOST_ADMIN_PORT=81` to open it to the network again.
+- **Client addresses behind another proxy** (0.21). nginx takes the client
+  address from `X-Real-IP` only from this server itself. If CompHost sits behind
+  another reverse proxy or load balancer, add its address with
+  `set_real_ip_from` in `/data/nginx/custom/http_top.conf`, or access lists and
+  the sign-in lockout see that proxy's address for everyone.
+- **Docker socket** (0.27). CompHost no longer changes the host socket's group.
+  If an older version did, the start log says so: restart the Docker daemon, or
+  run `chgrp docker /var/run/docker.sock` on the host.
+- **HSTS for the admin domain** (0.28). An admin domain secured with a Let's
+  Encrypt certificate before 0.21 gets HSTS on the first start, once.

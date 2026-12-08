@@ -151,6 +151,48 @@ const internalMfa = {
 		}
 	},
 
+	/**
+	 * An admin resets another user's second step: their authenticator app and
+	 * passkeys go, and every session of theirs ends. They sign in with the
+	 * password alone (an admin is then asked to set up a new second step).
+	 */
+	resetFor: async (access, userId) => {
+		const { isAdminAccess } = await import("../lib/nginx-input.js");
+		if (!(await isAdminAccess(access))) {
+			throw new errs.PermissionError("Only an admin can reset someone's second sign-in step");
+		}
+		const id = Number(userId);
+		if (access.token.getUserId(0) === id) {
+			throw new errs.ValidationError("Change your own second step in your user menu");
+		}
+		const { default: internalSyncGuard } = await import("./sync-guard.js");
+		await internalSyncGuard.assertNotManaged("users", id);
+		const user = await userModel.query().where("id", id).andWhere("is_deleted", 0).first();
+		if (!user) throw new errs.ItemNotFoundError(id);
+		const auth = await authModel.query().where("user_id", id).andWhere("type", "password").first();
+		const had = { totp: auth?.meta?.totp_enabled === true, passkeys: 0 };
+		if (auth) {
+			const meta = { ...(auth.meta || {}) };
+			for (const k of ["totp_secret", "totp_enabled", "totp_enabled_at", "backup_codes", "totp_pending_secret"]) {
+				delete meta[k];
+			}
+			await authModel.query().patch({ meta }).where("id", auth.id);
+		}
+		had.passkeys = await userPasskeyModel.query().delete().where("user_id", id);
+		await userModel
+			.query()
+			.patch({ sessions_since: Math.ceil(Date.now() / 1000) })
+			.where("id", id);
+		internalMfa.changed(id);
+		await internalAuditLog.add(access, {
+			action: "updated",
+			object_type: "user",
+			object_id: id,
+			meta: { name: user.name, two_factor_reset: true, removed_totp: had.totp, removed_passkeys: had.passkeys },
+		});
+		return { ok: true, removed_totp: had.totp, removed_passkeys: had.passkeys };
+	},
+
 	// --- passkeys: managing them ----------------------------------------------------
 
 	list: async (access, userId) => {

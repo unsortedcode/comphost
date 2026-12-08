@@ -1,8 +1,8 @@
 import { IconAlertTriangle, IconCheck, IconLock } from "@tabler/icons-react";
-import { useQueryClient } from "@tanstack/react-query";
-import { type ReactNode, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { type ReactNode, useEffect, useState } from "react";
 import { Alert } from "react-bootstrap";
-import { createCertificate, createProxyHost, testHttpCertificate } from "src/api/backend";
+import { createCertificate, createProxyHost, getCloudflare, testHttpCertificate } from "src/api/backend";
 import { Button } from "src/components";
 import { useProxyHosts } from "src/hooks";
 import { T } from "src/locale";
@@ -25,6 +25,14 @@ export default function SecureAdmin() {
 	const [testResult, setTestResult] = useState<ReactNode | null>(null);
 	const [errorMsg, setErrorMsg] = useState<ReactNode | null>(null);
 	const [done, setDone] = useState(false);
+	// With Cloudflare set up, the domain is pointed here (and checked to
+	// answer) before the certificate is requested, so the challenge reaches
+	// this server.
+	const cloudflare = useQuery({ queryKey: ["cloudflare-config"], queryFn: getCloudflare, staleTime: 60 * 1000 });
+	const [pointDns, setPointDns] = useState(false);
+	useEffect(() => {
+		if (cloudflare.data?.configured) setPointDns(true);
+	}, [cloudflare.data?.configured]);
 	const { data: proxyHosts } = useProxyHosts(["certificate"]);
 
 	// Detect an existing self-proxy (any host forwarding to 127.0.0.1).
@@ -63,11 +71,13 @@ export default function SecureAdmin() {
 		setBusy(true);
 		setErrorMsg(null);
 		try {
-			// 1. Let's Encrypt certificate (HTTP-01 challenge over port 80).
+			// 1. Let's Encrypt certificate (HTTP-01 challenge over port 80) — with
+			// Cloudflare, the DNS record first.
 			const cert = await createCertificate({
 				domainNames: [dom],
 				provider: "letsencrypt",
 				meta: { keyType: "ecdsa" },
+				...(pointDns ? { cloudflare: true } : {}),
 			} as any);
 
 			// 2. Proxy host: domain -> this container's own admin server block.
@@ -165,6 +175,19 @@ export default function SecureAdmin() {
 							/>
 						</div>
 					</div>
+					{cloudflare.data?.configured && (
+						<label className="form-check mb-3">
+							<input
+								type="checkbox"
+								className="form-check-input"
+								checked={pointDns}
+								onChange={(e) => setPointDns(e.target.checked)}
+							/>
+							<span className="form-check-label">
+								<T id="settings.secure-admin.cloudflare" />
+							</span>
+						</label>
+					)}
 					{testResult && <p>{testResult}</p>}
 					<div className="d-flex gap-2">
 						<Button onClick={handleTest} isLoading={testing} disabled={testing || !domain.trim()}>
