@@ -166,11 +166,15 @@ jobs:
           docker run -d --name comphost-smoke -p 127.0.0.1:8081:81 \
             -e INITIAL_ADMIN_EMAIL=smoke@example.com -e INITIAL_ADMIN_PASSWORD="$password" \
             -e COMPHOST_SECRET_KEY="$(openssl rand -hex 32)" \
-            -e COMPHOST_STACKS_DIR=/opt/stacks -e DISABLE_IPV6=true \
+            -e COMPHOST_STACKS_DIR=/opt/stacks -e DISABLE_IPV6=true -e IP_RANGES_FETCH_ENABLED=false \
             -v /var/run/docker.sock:/var/run/docker.sock -v /opt/stacks:/opt/stacks \
             --network comphost comphost:scan >/dev/null
           node backend/test/api/smoke.mjs http://127.0.0.1:8081 smoke@example.com "$password" || {
-            echo "::group::CompHost's log"; docker logs comphost-smoke 2>&1 | tail -150; echo "::endgroup::"
+            state="$(docker inspect -f '{{.State.Status}} (exit {{.State.ExitCode}})' comphost-smoke 2>&1)"
+            echo "::group::CompHost's log ($state)"; docker logs comphost-smoke 2>&1 | tail -150; echo "::endgroup::"
+            # The end of the log as an annotation too, readable without the log.
+            tail="$(docker logs comphost-smoke 2>&1 | tail -60 | awk 'BEGIN { ORS = "%0A" } { gsub(/%/, "%25"); print }')"
+            echo "::error title=CompHost's log ($state)::${tail}"
             exit 1
           }
           docker rm -f comphost-smoke >/dev/null

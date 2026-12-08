@@ -11,8 +11,16 @@ const [BASE = "http://127.0.0.1:81", EMAIL = "admin@example.com", PASSWORD = "ch
 const API = `${BASE.replace(/\/$/, "")}/api`;
 
 let failed = 0;
+// In GitHub Actions a failure is also an annotation: readable on the run's
+// page (and through the API) without opening the log.
+const annotate = (text) => {
+	if (process.env.GITHUB_ACTIONS) console.log(`::error title=Smoke test::${text.replace(/\r?\n/g, "%0A")}`);
+};
 const check = (name, ok, detail = "") => {
-	if (!ok) failed++;
+	if (!ok) {
+		failed++;
+		annotate(`${name}${detail ? ` — ${detail}` : ""}`);
+	}
 	console.log(`${ok ? "ok  " : "FAIL"}  ${name}${!ok && detail ? ` — ${detail}` : ""}`);
 };
 
@@ -73,11 +81,18 @@ const enableTotp = async (token) => {
 
 // --- up -------------------------------------------------------------------------
 const deadline = Date.now() + 180 * 1000;
+let last = "no answer";
 for (;;) {
-	const r = await call("GET", "/").catch(() => null);
+	const r = await call("GET", "/").catch((err) => {
+		last = err.cause?.code || err.message;
+		return null;
+	});
 	if (r?.status === 200 && r.json?.status === "OK") break;
+	if (r) last = why(r);
 	if (Date.now() > deadline) {
-		console.log(`FAIL  CompHost didn't answer on ${API} within 3 minutes`);
+		const text = `CompHost didn't answer on ${API} within 3 minutes (last: ${last})`;
+		annotate(text);
+		console.log(`FAIL  ${text}`);
 		process.exit(1);
 	}
 	await new Promise((ok) => setTimeout(ok, 2000));
