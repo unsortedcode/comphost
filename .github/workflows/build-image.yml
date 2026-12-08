@@ -154,7 +154,8 @@ jobs:
         with:
           node-version: 22
 
-      # The image started as an install starts it, then used from outside the
+      # The image started as an install starts it (/data and /etc/letsencrypt
+      # must be mounts, or it refuses to start), then used from outside the
       # container: the first admin is held to a second factor, then signs in
       # with an authenticator code and a backup code; uploads and the API need
       # a token, no credentialed cross-origin access, a restricted
@@ -168,6 +169,7 @@ jobs:
             -e COMPHOST_SECRET_KEY="$(openssl rand -hex 32)" \
             -e COMPHOST_STACKS_DIR=/opt/stacks -e DISABLE_IPV6=true -e IP_RANGES_FETCH_ENABLED=false \
             -v /var/run/docker.sock:/var/run/docker.sock -v /opt/stacks:/opt/stacks \
+            -v "$RUNNER_TEMP/smoke/data:/data" -v "$RUNNER_TEMP/smoke/letsencrypt:/etc/letsencrypt" \
             --network comphost comphost:scan >/dev/null
           node backend/test/api/smoke.mjs http://127.0.0.1:8081 smoke@example.com "$password" || {
             state="$(docker inspect -f '{{.State.Status}} (exit {{.State.ExitCode}})' comphost-smoke 2>&1)"
