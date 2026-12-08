@@ -120,7 +120,7 @@ router
 	 *
 	 * Do NOT set those env vars in a production environment!
 	 */
-	.delete(async (_, res, next) => {
+	.delete(async (req, res, next) => {
 		if (isCI()) {
 			try {
 				logger.warn("Deleting all users - CI environment detected, allowing this operation");

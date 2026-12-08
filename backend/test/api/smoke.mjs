@@ -1,0 +1,175 @@
+// Smoke test against a running CompHost, from outside its container (so the
+// calls aren't from loopback and every sign-in rule applies):
+//
+//   node test/api/smoke.mjs http://127.0.0.1:8081 admin@example.com 'the-password'
+//
+// The admin must be a fresh first admin without a second factor; the script
+// sets one up. Needs only Node 22 (fetch, crypto). Exits 1 on any failure.
+import crypto from "node:crypto";
+
+const [BASE = "http://127.0.0.1:81", EMAIL = "admin@example.com", PASSWORD = "changeme"] = process.argv.slice(2);
+const API = `${BASE.replace(/\/$/, "")}/api`;
+
+let failed = 0;
+const check = (name, ok, detail = "") => {
+	if (!ok) failed++;
+	console.log(`${ok ? "ok  " : "FAIL"}  ${name}${!ok && detail ? ` — ${detail}` : ""}`);
+};
+
+const call = async (method, path, opts = {}, tries = 0) => {
+	const { body, token, headers = {}, raw } = opts;
+	const res = await fetch(API + path, {
+		method,
+		headers: {
+			...(body !== undefined && !raw ? { "Content-Type": "application/json" } : {}),
+			...(token ? { Authorization: `Bearer ${token}` } : {}),
+			...headers,
+		},
+		body: raw ?? (body === undefined ? undefined : JSON.stringify(body)),
+		redirect: "manual",
+	});
+	// nginx lets through 10 sign-in calls a minute (5 at once): wait like a person would.
+	if (res.status === 429 && tries < 12) {
+		await res.text();
+		await new Promise((ok) => setTimeout(ok, 6500));
+		return call(method, path, opts, tries + 1);
+	}
+	const text = await res.text();
+	let json = text;
+	try {
+		json = JSON.parse(text);
+	} catch {}
+	return { status: res.status, json, headers: res.headers };
+};
+const why = (r) => `${r.status} ${r.json?.error?.message || (typeof r.json === "string" ? r.json.slice(0, 120) : "")}`;
+
+/** RFC 6238 code for a base32 secret, as an authenticator app shows it. */
+const totp = (secret, at = Date.now()) => {
+	const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+	let bits = "";
+	for (const c of secret.replace(/=+$/, "").toUpperCase()) bits += alphabet.indexOf(c).toString(2).padStart(5, "0");
+	const key = Buffer.from(bits.match(/.{8}/g).map((b) => Number.parseInt(b, 2)));
+	const counter = Buffer.alloc(8);
+	counter.writeBigUInt64BE(BigInt(Math.floor(at / 30000)));
+	const h = crypto.createHmac("sha1", key).update(counter).digest();
+	const o = h[h.length - 1] & 15;
+	return String((h.readUInt32BE(o) & 0x7fffffff) % 1e6).padStart(6, "0");
+};
+
+const signIn = async (identity, secret) => {
+	const r = await call("POST", "/tokens", { body: { identity, secret } });
+	if (r.json?.requires_2fa) return { challenge: r.json.challenge_token };
+	return { token: r.json?.token, r };
+};
+
+/** Turn on an authenticator app for the signed-in user; returns its secret and backup codes. */
+const enableTotp = async (token) => {
+	const setup = await call("POST", "/users/me/2fa", { token });
+	if (!setup.json?.secret) throw new Error(`2FA setup: ${why(setup)}`);
+	const on = await call("POST", "/users/me/2fa/enable", { token, body: { code: totp(setup.json.secret) } });
+	if (!on.json?.backup_codes) throw new Error(`2FA enable: ${why(on)}`);
+	return { secret: setup.json.secret, backupCodes: on.json.backup_codes };
+};
+
+// --- up -------------------------------------------------------------------------
+const deadline = Date.now() + 180 * 1000;
+for (;;) {
+	const r = await call("GET", "/").catch(() => null);
+	if (r?.status === 200 && r.json?.status === "OK") break;
+	if (Date.now() > deadline) {
+		console.log(`FAIL  CompHost didn't answer on ${API} within 3 minutes`);
+		process.exit(1);
+	}
+	await new Promise((ok) => setTimeout(ok, 2000));
+}
+check("API answers", true);
+
+// --- the admin: a second factor before anything else ------------------------------
+const first = await signIn(EMAIL, PASSWORD);
+check("admin signs in", !!first.token, first.r && why(first.r));
+let admin = first.token;
+const held = await call("GET", "/nginx/proxy-hosts", { token: admin });
+check("admin without a second factor is held to setting one up", held.status === 403, why(held));
+const mfa = await call("GET", "/users/me/mfa", { token: admin });
+check("…and is told so", mfa.json?.required === true, why(mfa));
+const { secret: adminSecret, backupCodes } = await enableTotp(admin);
+const after = await call("GET", "/nginx/proxy-hosts", { token: admin });
+check("with an authenticator app the admin gets in", after.status === 200, why(after));
+
+// a fresh sign-in now needs the code
+const again = await signIn(EMAIL, PASSWORD);
+check("sign-in asks for the code", !!again.challenge);
+const wrong = await call("POST", "/tokens/2fa", { body: { challenge_token: again.challenge, code: "000000" } });
+check("a wrong code is refused", wrong.status >= 400, why(wrong));
+const right = await call("POST", "/tokens/2fa", {
+	body: { challenge_token: again.challenge, code: totp(adminSecret) },
+});
+check("the right code signs in", !!right.json?.token, why(right));
+if (right.json?.token) admin = right.json.token;
+const viaBackup = await signIn(EMAIL, PASSWORD);
+const backup = await call("POST", "/tokens/2fa", {
+	body: { challenge_token: viaBackup.challenge, code: backupCodes[0] },
+});
+check("a backup code signs in", !!backup.json?.token, why(backup));
+const reused = await signIn(EMAIL, PASSWORD);
+const again2 = await call("POST", "/tokens/2fa", {
+	body: { challenge_token: reused.challenge, code: backupCodes[0] },
+});
+check("…once", again2.status >= 400, why(again2));
+
+// --- unauthenticated surface -------------------------------------------------------
+const upload = await call("POST", "/nginx/certificates/validate", {
+	raw: "--x\r\nContent-Disposition: form-data; name=\"certificate\"; filename=\"a.pem\"\r\n\r\nx\r\n--x--\r\n",
+	headers: { "Content-Type": "multipart/form-data; boundary=x" },
+});
+check("uploads need a signed-in user", upload.status === 401, why(upload));
+const cors = await call("GET", "/", { headers: { Origin: "https://elsewhere.example" } });
+check(
+	"no credentialed cross-origin access",
+	cors.headers.get("access-control-allow-credentials") !== "true" &&
+		cors.headers.get("access-control-allow-origin") !== "https://elsewhere.example",
+);
+const anon = await call("GET", "/users", {});
+check("the API needs a token", anon.status === 401 || anon.status === 403, why(anon));
+
+// --- a restricted user and the compose policy --------------------------------------
+const stamp = Date.now().toString(36);
+const userEmail = `smoke-${stamp}@example.com`;
+const userPassword = crypto.randomBytes(12).toString("base64url");
+const created = await call("POST", "/users", {
+	token: admin,
+	body: {
+		name: "Smoke Test",
+		nickname: "smoke",
+		email: userEmail,
+		roles: [],
+		is_disabled: false,
+		auth: { type: "password", secret: userPassword },
+	},
+});
+check("admin creates a user", !!created.json?.id, why(created));
+const userId = created.json?.id;
+const granted = await call("PUT", `/users/${userId}/permissions`, {
+	token: admin,
+	body: { stacks: "manage", stack_trusted: false },
+});
+check("…and lets them manage stacks", granted.status === 200, why(granted));
+const user = (await signIn(userEmail, userPassword)).token;
+check("the user signs in without a second factor", !!user);
+
+const privileged = "services:\n  app:\n    image: alpine:3.20\n    privileged: true\n    volumes: [/etc:/hostetc]\n";
+const clean = "services:\n  app:\n    image: alpine:3.20\n    command: [sleep, infinity]\n    volumes: [./data:/data]\n";
+const refused = await call("POST", "/stacks", { token: user, body: { name: `smoke${stamp}`, compose_content: privileged } });
+check(
+	"a privileged compose file is refused, naming the rule",
+	refused.status === 400 && /privileged/.test(refused.json?.error?.message || ""),
+	why(refused),
+);
+const accepted = await call("POST", "/stacks", { token: user, body: { name: `smoke${stamp}`, compose_content: clean } });
+check("a clean one is accepted", !!accepted.json?.id, why(accepted));
+if (accepted.json?.id) await call("DELETE", `/stacks/${accepted.json.id}`, { token: admin });
+
+if (userId) await call("DELETE", `/users/${userId}`, { token: admin });
+
+console.log(failed ? `\n${failed} failed` : "\nall passed");
+process.exit(failed ? 1 : 0);

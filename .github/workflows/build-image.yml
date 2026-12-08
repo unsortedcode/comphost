@@ -14,7 +14,8 @@
 # in the comment); downloads in the Dockerfile are checked against pinned
 # SHA256 sums; CompHost's own dependencies are scanned before the build (a
 # fixable critical vulnerability stops it), and the image is scanned and
-# reported before it's pushed.
+# reported before it's pushed. The compose policy fixtures and an API smoke
+# test run on that image before the push, too.
 name: build-image
 
 on:
@@ -133,6 +134,46 @@ jobs:
           severity: HIGH,CRITICAL
           ignore-unfixed: true
           exit-code: "0"
+
+      # The tests run on the image that is about to be pushed; a failure stops
+      # the release. Stacks live at the same path on both sides, as in a real
+      # install, because compose talks to the runner's Docker.
+      - name: Prepare the stacks folder
+        run: sudo mkdir -p /opt/stacks
+
+      # Every compose policy fixture is refused by its rule, and accepted fixed.
+      - name: Compose policy fixtures
+        run: |
+          docker run --rm \
+            -v /var/run/docker.sock:/var/run/docker.sock \
+            -v /opt/stacks:/opt/stacks -e COMPHOST_STACKS_DIR=/opt/stacks \
+            -w /app --entrypoint node comphost:scan test/compose-policy/run.js
+
+      - name: Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+
+      # The image started as an install starts it, then used from outside the
+      # container: the first admin is held to a second factor, then signs in
+      # with an authenticator code and a backup code; uploads and the API need
+      # a token, no credentialed cross-origin access, a restricted
+      # user's privileged compose file is refused.
+      - name: Smoke test
+        run: |
+          password="$(openssl rand -hex 16)"
+          docker network create comphost >/dev/null
+          docker run -d --name comphost-smoke -p 127.0.0.1:8081:81 \
+            -e INITIAL_ADMIN_EMAIL=smoke@example.com -e INITIAL_ADMIN_PASSWORD="$password" \
+            -e COMPHOST_SECRET_KEY="$(openssl rand -hex 32)" \
+            -e COMPHOST_STACKS_DIR=/opt/stacks -e DISABLE_IPV6=true \
+            -v /var/run/docker.sock:/var/run/docker.sock -v /opt/stacks:/opt/stacks \
+            --network comphost comphost:scan >/dev/null
+          node backend/test/api/smoke.mjs http://127.0.0.1:8081 smoke@example.com "$password" || {
+            echo "::group::CompHost's log"; docker logs comphost-smoke 2>&1 | tail -150; echo "::endgroup::"
+            exit 1
+          }
+          docker rm -f comphost-smoke >/dev/null
 
       - name: Build and push
         uses: docker/build-push-action@ca052bb54ab0790a636c9b5f226502c73d547a25 # v5

@@ -5,6 +5,7 @@ import { parseDatePeriod } from "../lib/helpers.js";
 import authModel from "../models/auth.js";
 import TokenModel from "../models/token.js";
 import userModel from "../models/user.js";
+import twoFactor from "./2fa.js";
 import loginGuard from "./login-guard.js";
 import internalMfa from "./mfa.js";
 
