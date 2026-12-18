@@ -1,13 +1,16 @@
 import {
-	IconActivity,
+	IconActivityHeartbeat,
 	IconArrowLeft,
-	IconArrowsLeftRight,
-	IconArrowUp,
-	IconEdit,
+	IconCloudDownload,
+	IconCloudSearch,
+	IconFileCode,
 	IconFileText,
+	IconPlayerPlay,
 	IconPlayerStop,
+	IconPlugConnected,
 	IconRefresh,
-	IconReload,
+	IconRotateClockwise,
+	IconSquareX,
 	IconTerminal2,
 	IconTransfer,
 	IconVariable,
@@ -22,11 +25,12 @@ import {
 	getMoveTargets,
 	getStackDrift,
 	getStackServices,
+	getStackUpdates,
 	getVolumes,
 	type StackAction,
 	startStackHereAgain,
 } from "src/api/backend";
-import { HasPermission, LoadingPage } from "src/components";
+import { HasPermission, IconButton, LoadingPage } from "src/components";
 import { useLocaleState } from "src/context";
 import { useStacks } from "src/hooks";
 import { formatDateTime, intl, T } from "src/locale";
@@ -164,15 +168,62 @@ function StackDetail() {
 			setBusy(false);
 			queryClient.invalidateQueries({ queryKey: ["stacks"] });
 			queryClient.invalidateQueries({ queryKey: ["stack", id] });
+			// The update badge comes from the last check: check again after an update.
+			if (action === "update") {
+				getStackUpdates(id)
+					.catch(() => null)
+					.then(() => queryClient.invalidateQueries({ queryKey: ["stacks"] }));
+			}
 		}
 	};
+	const showUpdates = () =>
+		showStackUpdatesModal(id).then((choice) => {
+			if (choice === "update") act("update");
+		});
 	const movedTo = stack.meta?.movedTo as { peerName: string; name: string; at: string } | undefined;
-	const btn = (label: string, icon: React.ReactNode, onClick: () => void, extra = "") => (
-		<button type="button" className={`btn btn-sm ${extra}`} disabled={busy} onClick={onClick}>
-			<span className="me-1 d-inline-flex">{icon}</span>
-			<T id={label} />
-		</button>
+	const tool = (label: string, Icon: typeof IconFileText, onClick: () => void, className?: string) => (
+		<IconButton
+			key={label}
+			label={label}
+			icon={<Icon size={18} />}
+			onClick={onClick}
+			disabled={busy}
+			className={className}
+		/>
 	);
+	// Only what this user's role on the stack (and their rights) allows, grouped:
+	// look at it, run it, configure it, publish or move it.
+	const toolGroups = [
+		[
+			tool("stack.action.logs", IconFileText, () => showStackLogsModal(id)),
+			can?.console && tool("stack.action.console", IconTerminal2, () => showStackConsoleModal(id)),
+		],
+		can?.operate
+			? [
+					tool("stack.action.deploy", IconPlayerPlay, () => act("deploy"), "btn-purple"),
+					tool("stack.action.restart", IconRotateClockwise, () => act("restart")),
+					tool("stack.action.stop", IconPlayerStop, () => act("stop")),
+					tool("stack.action.down", IconSquareX, () => act("down")),
+					tool("stack.action.update", IconCloudDownload, () => act("update")),
+					tool("stack.action.check-updates", IconCloudSearch, showUpdates),
+				]
+			: [],
+		can?.edit
+			? [
+					tool("stack.action.edit-compose", IconFileCode, () => navigate(`/stacks/${id}/compose`)),
+					tool("stack.action.env", IconVariable, () => navigate(`/stacks/${id}/env`)),
+					tool("stack.action.status-settings", IconActivityHeartbeat, () => showStackStatusModal(id)),
+				]
+			: [],
+		[
+			can?.expose && tool("stack.action.stream", IconPlugConnected, () => showStackStreamModal(id)),
+			!!moveTargets.data?.length &&
+				!movedTo &&
+				tool("move.action", IconTransfer, () => showMoveStackModal(id, stack.name, moveTargets.data || [])),
+		],
+	]
+		.map((group) => group.filter(Boolean))
+		.filter((group) => group.length);
 
 	return (
 		<div className="mt-4">
@@ -193,48 +244,19 @@ function StackDetail() {
 					<StackStatus status={stack.status} statusText={stack.statusText} />
 				)}
 				{(stack.updateCount ?? 0) > 0 && (
-					<button
-						type="button"
-						className="badge bg-yellow text-dark border-0"
-						onClick={() => showStackUpdatesModal(id)}
-					>
+					<button type="button" className="badge bg-yellow text-dark border-0" onClick={showUpdates}>
 						<IconRefresh size={11} className="me-1" />
 						{stack.updateCount}
 					</button>
 				)}
 			</div>
 
-			<div className="btn-list mb-4">
-				{/* Only what this user's role on the stack (and their rights) allows */}
-				{btn("stack.action.logs", <IconFileText size={16} />, () => showStackLogsModal(id))}
-				{can?.operate && (
-					<>
-						{btn("stack.action.deploy", <IconArrowUp size={16} />, () => act("deploy"), "btn-purple")}
-						{btn("stack.action.restart", <IconReload size={16} />, () => act("restart"))}
-						{btn("stack.action.stop", <IconPlayerStop size={16} />, () => act("stop"))}
-						{btn("stack.action.down", <IconPlayerStop size={16} />, () => act("down"))}
-						{btn("stack.action.update", <IconRefresh size={16} />, () => act("update"))}
-					</>
-				)}
-				{can?.edit && (
-					<>
-						{btn("action.edit", <IconEdit size={16} />, () => navigate(`/stacks/${id}/compose`))}
-						{btn("stack.action.env", <IconVariable size={16} />, () => navigate(`/stacks/${id}/env`))}
-					</>
-				)}
-				{can?.console &&
-					btn("stack.action.console", <IconTerminal2 size={16} />, () => showStackConsoleModal(id))}
-				{can?.expose &&
-					btn("stack.action.stream", <IconArrowsLeftRight size={16} />, () => showStackStreamModal(id))}
-				{can?.operate &&
-					btn("stack.action.check-updates", <IconRefresh size={16} />, () => showStackUpdatesModal(id))}
-				{can?.edit &&
-					btn("stack.action.status-settings", <IconActivity size={16} />, () => showStackStatusModal(id))}
-				{!!moveTargets.data?.length &&
-					!movedTo &&
-					btn("move.action", <IconTransfer size={16} />, () =>
-						showMoveStackModal(id, stack.name, moveTargets.data || []),
-					)}
+			<div className="d-flex flex-wrap align-items-center gap-3 mb-4" role="toolbar">
+				{toolGroups.map((group, i) => (
+					<div key={i} className={`d-flex gap-1${i ? " border-start ps-3" : ""}`}>
+						{group}
+					</div>
+				))}
 			</div>
 
 			{(() => {
@@ -365,7 +387,7 @@ function StackDetail() {
 
 			<BackupsCard key={id} stackId={id} stackName={stack.name} can={can} />
 
-			{!!moveTargets.data?.length && <StandbyCard stackId={id} peers={moveTargets.data} />}
+			{!!moveTargets.data?.length && <StandbyCard stackId={id} stackName={stack.name} peers={moveTargets.data} />}
 
 			<MailCard stackId={id} />
 

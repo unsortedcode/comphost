@@ -1,4 +1,4 @@
-import { IconCheck, IconRefresh } from "@tabler/icons-react";
+import { IconAlertTriangle, IconCheck, IconDownload, IconRefresh } from "@tabler/icons-react";
 import { useQueryClient } from "@tanstack/react-query";
 import EasyModal, { type InnerModalProps } from "ez-modal-react";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
@@ -9,9 +9,14 @@ import { Button, Loading } from "src/components";
 import { useStack } from "src/hooks";
 import { T } from "src/locale";
 
+/**
+ * Resolves "update" when the user confirmed Update now. The caller then runs the
+ * stack's Update action itself, so it streams in the usual action window and
+ * the caller's busy state and refreshes apply as for its own Update button.
+ */
 const showStackUpdatesModal = (id: number) => EasyModal.show(StackUpdatesModal, { id });
 
-interface Props extends InnerModalProps {
+interface Props extends InnerModalProps<"update" | undefined> {
 	id: number;
 }
 
@@ -28,11 +33,13 @@ const StackUpdatesModal = EasyModal.create(({ id, visible, remove, resolve }: Pr
 	const [rows, setRows] = useState<ServiceUpdate[] | null>(null);
 	const [count, setCount] = useState(0);
 	const [busy, setBusy] = useState(false);
+	const [confirming, setConfirming] = useState(false);
 	const [error, setError] = useState<ReactNode | null>(null);
 
 	const check = useCallback(() => {
 		setBusy(true);
 		setError(null);
+		setConfirming(false);
 		return getStackUpdates(id)
 			.then((r) => {
 				setRows(r.updates);
@@ -43,6 +50,7 @@ const StackUpdatesModal = EasyModal.create(({ id, visible, remove, resolve }: Pr
 			.catch((e) => {
 				setError(e.message);
 				setRows([]);
+				setCount(0);
 			})
 			.finally(() => setBusy(false));
 	}, [id, queryClient]);
@@ -52,9 +60,17 @@ const StackUpdatesModal = EasyModal.create(({ id, visible, remove, resolve }: Pr
 	}, [check]);
 
 	const close = () => {
-		resolve();
+		resolve(undefined);
 		remove();
 	};
+	const update = () => {
+		resolve("update");
+		remove();
+	};
+
+	// The backend checks this too; it only decides whether the button is offered.
+	const canUpdate = !!stack?.access?.operate && count > 0;
+	const outdated = (rows || []).filter((r) => r.updateAvailable).map((r) => r.service);
 
 	return (
 		<Modal show={visible} onHide={close} size="lg">
@@ -119,20 +135,49 @@ const StackUpdatesModal = EasyModal.create(({ id, visible, remove, resolve }: Pr
 						</tbody>
 					</table>
 				)}
-				{count > 0 && (
+				{count > 0 && !canUpdate && (
 					<small className="form-hint">
 						<T id="stack.updates.how-to-apply" />
 					</small>
 				)}
+				{confirming && (
+					<Alert variant="warning" className="mb-0">
+						<IconAlertTriangle size={16} className="me-1" />
+						<T
+							id="stack.updates.confirm"
+							data={{ count: outdated.length, services: outdated.join(", ") }}
+						/>
+					</Alert>
+				)}
 			</Modal.Body>
 			<Modal.Footer>
-				<Button onClick={check} isLoading={busy} disabled={busy}>
-					<IconRefresh size={14} className="me-1" />
-					<T id="stack.updates.recheck" />
-				</Button>
-				<Button className="ms-auto" onClick={close}>
-					<T id="action.close" />
-				</Button>
+				{confirming ? (
+					<>
+						<Button onClick={() => setConfirming(false)}>
+							<T id="cancel" />
+						</Button>
+						<Button className="ms-auto" color="yellow" onClick={update}>
+							<IconDownload size={14} className="me-1" />
+							<T id="stack.updates.update-now" />
+						</Button>
+					</>
+				) : (
+					<>
+						<Button onClick={check} isLoading={busy} disabled={busy}>
+							<IconRefresh size={14} className="me-1" />
+							<T id="stack.updates.recheck" />
+						</Button>
+						<Button className="ms-auto" onClick={close}>
+							<T id="action.close" />
+						</Button>
+						{canUpdate && (
+							<Button color="yellow" disabled={busy} onClick={() => setConfirming(true)}>
+								<IconDownload size={14} className="me-1" />
+								<T id="stack.updates.update-now" />
+							</Button>
+						)}
+					</>
+				)}
 			</Modal.Footer>
 		</Modal>
 	);

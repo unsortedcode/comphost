@@ -134,3 +134,138 @@ label.row {
     margin-left: 0;
   }
 }
+
+/*
+ * Readable colours (WCAG AA, 4.5:1 for text). Tabler uses each theme colour
+ * as-is for text, for the text of tinted (-lt) badges and, in the dark theme,
+ * for links: blue, green, red and orange then read at 2.5 to 4.3:1 on the
+ * dark cards, and green, yellow and orange on white too. The same hue,
+ * lightened on dark and darkened on light, keeps the look and the contrast.
+ */
+:root {
+	--ch-ink: black;
+	--ch-ink-amount: 40%;
+	/* Text on solid buttons in the light colours: white on them reads at 2 to 3:1. */
+	--tblr-green-fg: #111827;
+	--tblr-success-fg: #111827;
+	--tblr-lime-fg: #111827;
+	--tblr-yellow-fg: #111827;
+	--tblr-warning-fg: #111827;
+	--tblr-orange-fg: #111827;
+	--tblr-teal-fg: #111827;
+	--tblr-cyan-fg: #111827;
+	--tblr-azure-fg: #111827;
+	--tblr-info-fg: #111827;
+}
+[data-bs-theme="dark"] {
+	--ch-ink: white;
+	--ch-ink-amount: 40%;
+	--tblr-link-color: #6aa9e3;
+	--tblr-link-color-rgb: 106, 169, 227;
+	--tblr-link-hover-color: #8ab9e8;
+	--tblr-link-hover-color-rgb: 138, 185, 232;
+	/* Muted text (empty states, hints): gray-500 reads at 3:1 on the dark cards. */
+	--tblr-muted: var(--tblr-gray-400);
+}
+.text-blue,
+.bg-blue-lt {
+	color: color-mix(in srgb, var(--tblr-blue), var(--ch-ink) var(--ch-ink-amount)) !important;
+}
+.text-azure,
+.bg-azure-lt {
+	color: color-mix(in srgb, var(--tblr-azure), var(--ch-ink) var(--ch-ink-amount)) !important;
+}
+.text-indigo,
+.bg-indigo-lt {
+	color: color-mix(in srgb, var(--tblr-indigo), var(--ch-ink) var(--ch-ink-amount)) !important;
+}
+.text-purple,
+.bg-purple-lt {
+	color: color-mix(in srgb, var(--tblr-purple), var(--ch-ink) var(--ch-ink-amount)) !important;
+}
+.text-pink,
+.bg-pink-lt {
+	color: color-mix(in srgb, var(--tblr-pink), var(--ch-ink) var(--ch-ink-amount)) !important;
+}
+.text-red,
+.bg-red-lt {
+	color: color-mix(in srgb, var(--tblr-red), var(--ch-ink) var(--ch-ink-amount)) !important;
+}
+.text-orange,
+.bg-orange-lt {
+	color: color-mix(in srgb, var(--tblr-orange), var(--ch-ink) var(--ch-ink-amount)) !important;
+}
+.text-yellow,
+.bg-yellow-lt {
+	color: color-mix(in srgb, var(--tblr-yellow), var(--ch-ink) var(--ch-ink-amount)) !important;
+}
+.text-lime,
+.bg-lime-lt {
+	color: color-mix(in srgb, var(--tblr-lime), var(--ch-ink) var(--ch-ink-amount)) !important;
+}
+.text-green,
+.bg-green-lt {
+	color: color-mix(in srgb, var(--tblr-green), var(--ch-ink) var(--ch-ink-amount)) !important;
+}
+.text-teal,
+.bg-teal-lt {
+	color: color-mix(in srgb, var(--tblr-teal), var(--ch-ink) var(--ch-ink-amount)) !important;
+}
+.text-cyan,
+.bg-cyan-lt {
+	color: color-mix(in srgb, var(--tblr-cyan), var(--ch-ink) var(--ch-ink-amount)) !important;
+}
+.text-primary,
+.bg-primary-lt {
+	color: color-mix(in srgb, var(--tblr-primary), var(--ch-ink) var(--ch-ink-amount)) !important;
+}
+.text-success,
+.bg-success-lt {
+	color: color-mix(in srgb, var(--tblr-success), var(--ch-ink) var(--ch-ink-amount)) !important;
+}
+.text-info,
+.bg-info-lt {
+	color: color-mix(in srgb, var(--tblr-info), var(--ch-ink) var(--ch-ink-amount)) !important;
+}
+.text-warning,
+.bg-warning-lt {
+	color: color-mix(in srgb, var(--tblr-warning), var(--ch-ink) var(--ch-ink-amount)) !important;
+}
+.text-danger,
+.bg-danger-lt {
+	color: color-mix(in srgb, var(--tblr-danger), var(--ch-ink) var(--ch-ink-amount)) !important;
+}
+
+.bg-secondary-lt {
+	color: color-mix(in srgb, var(--tblr-secondary), var(--ch-ink) var(--ch-ink-amount)) !important;
+}
+
+/* Solid badges on the light colours: dark text, as white on them reads at 2 to 3:1. */
+.badge:is(.bg-green, .bg-success, .bg-yellow, .bg-warning, .bg-orange, .bg-lime, .bg-teal, .bg-cyan, .bg-azure, .bg-info) {
+	color: #111827 !important;
+}
+[data-bs-theme="dark"] .badge.bg-secondary {
+	color: #111827 !important;
+}
+
+[data-bs-theme="dark"] .footer {
+	color: var(--tblr-gray-400);
+}
+
+/* Tabler gives link-style buttons a fixed blue of their own, below 4.5:1 in both themes. */
+.btn-link {
+	color: var(--tblr-link-color);
+}
+.btn-link:hover {
+	color: var(--tblr-link-hover-color);
+}
+
+/* Status labels (e.g. a certificate's "Not used") colour their text the same way. */
+.status {
+	color: color-mix(in srgb, var(--tblr-status-color), var(--ch-ink) var(--ch-ink-amount));
+}
+
+/* White on Tabler's pink reads at 4.4:1: a shade darker clears 4.5. */
+.btn-pink {
+	--tblr-btn-bg: color-mix(in srgb, var(--tblr-pink), black 12%);
+}

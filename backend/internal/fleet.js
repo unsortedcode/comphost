@@ -22,7 +22,7 @@ import userModel from "../models/user.js";
 import pjson from "../package.json" with { type: "json" };
 import internalAuditLog from "./audit-log.js";
 import internalDrift from "./drift.js";
-import internalPeer from "./peer.js";
+import internalPeer, { cleanPeerName } from "./peer.js";
 import internalSnapshot from "./snapshot.js";
 import internalStack from "./stack.js";
 import internalVolumes from "./volumes.js";
@@ -230,18 +230,24 @@ const internalFleet = {
 						.catch(() => null);
 				}
 				const granted = fresh ?? p.meta?.granted ?? null;
-				const base = { peer_id: p.id, url: p.url, role: p.role || "independent", granted };
+				// The name its admin gave it there, as a connection test takes it: a
+				// server named after pairing would otherwise keep showing its address.
+				const name = hello?.name ? cleanPeerName(hello.name) : p.name;
+				if (name !== p.name) {
+					await peerModel.query().patch({ name }).where("id", p.id).catch(() => null);
+				}
+				const base = { peer_id: p.id, url: p.url, role: p.role || "independent", granted, name };
 				if (summary.err) {
 					const error =
 						granted && !granted.includes("fleet.view")
-							? `${p.name} doesn't share its status with this server`
+							? `${name} doesn't share its status with this server`
 							: summary.err.message;
-					return { ...base, ok: false, name: p.name, error };
+					return { ...base, ok: false, error };
 				}
 				const s = summary.s;
 				// Our own fields last: a peer's summary can't pass itself off as
 				// this server (peer_id 0, self) or as another peer.
-				return { ...(s && typeof s === "object" ? s : {}), ...base, ok: true, self: false, name: p.name };
+				return { ...(s && typeof s === "object" ? s : {}), ...base, ok: true, self: false };
 			}),
 		);
 		return [{ peer_id: 0, url: null, self: true, ok: true, ...self }, ...others];

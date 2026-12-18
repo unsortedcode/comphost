@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import Alert from "react-bootstrap/Alert";
 import { useNavigate } from "react-router-dom";
-import { deleteStack, type StackAction } from "src/api/backend";
+import { deleteStack, getStackUpdates, type StackAction } from "src/api/backend";
 import { Button, HasPermission, LoadingPage } from "src/components";
 import { useStacks, useUser } from "src/hooks";
 import { T } from "src/locale";
@@ -61,6 +61,12 @@ export default function TableWrapper() {
 		} finally {
 			setBusyId(0);
 			invalidate(id);
+			// The update badge comes from the last check: check again after an update.
+			if (action === "update") {
+				getStackUpdates(id)
+					.catch(() => null)
+					.then(() => invalidate(id));
+			}
 		}
 	};
 
@@ -148,7 +154,11 @@ export default function TableWrapper() {
 					onExpose={(id: number) => showStackExposeModal(id)}
 					onEnv={(id: number) => navigate(`/stacks/${id}/env`)}
 					onStream={(id: number) => showStackStreamModal(id)}
-					onUpdates={(id: number) => showStackUpdatesModal(id)}
+					onUpdates={(id: number) =>
+						showStackUpdatesModal(id).then((choice) => {
+							if (choice === "update") handleAction(id, "update");
+						})
+					}
 					onStatusSettings={(id: number) => showStackStatusModal(id)}
 					onDelete={(id: number) =>
 						showDeleteConfirmModal({

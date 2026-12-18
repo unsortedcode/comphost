@@ -1,59 +1,105 @@
-import { IconShieldCheck } from "@tabler/icons-react";
+import { IconPencil, IconPlus, IconRefresh, IconShieldCheck, IconTrash } from "@tabler/icons-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useState } from "react";
 import Alert from "react-bootstrap/Alert";
-import {
-	getStackStandby,
-	type MoveTarget,
-	removeStackStandby,
-	saveStackStandby,
-	syncStackStandby,
-} from "src/api/backend";
-import { Button } from "src/components";
-import { T } from "src/locale";
+import { getStackStandby, type MoveTarget, removeStackStandby, syncStackStandby } from "src/api/backend";
+import { Button, IconButton } from "src/components";
+import { useLocaleState } from "src/context";
+import { formatDateTime, T } from "src/locale";
+import { showDeleteConfirmModal, showStandbyModal } from "src/modals";
 
 /**
  * A warm standby of this stack on a paired server: refreshed every few
  * minutes, watched from there, started there by hand if this server fails.
+ * Listed like any other item; set up and changed in a dialog. One per stack.
  */
-export default function StandbyCard({ stackId, peers }: { stackId: number; peers: MoveTarget[] }) {
+export default function StandbyCard({
+	stackId,
+	stackName,
+	peers,
+}: {
+	stackId: number;
+	stackName: string;
+	peers: MoveTarget[];
+}) {
 	const queryClient = useQueryClient();
-	const standby = useQuery({ queryKey: ["stack", stackId, "standby"], queryFn: () => getStackStandby(stackId) });
-	const [peerId, setPeerId] = useState(peers[0]?.id || 0);
-	const [interval, setIntervalMinutes] = useState(15);
-	const [enabled, setEnabled] = useState(true);
-	const [exposures, setExposures] = useState(true);
-	const [cloudflare, setCloudflare] = useState(false);
-	const [busy, setBusy] = useState(false);
+	const { locale } = useLocaleState();
+	const queryKey = ["stack", stackId, "standby"];
+	const standby = useQuery({ queryKey, queryFn: () => getStackStandby(stackId) });
+	const [syncing, setSyncing] = useState(false);
 	const [progress, setProgress] = useState<string[]>([]);
 	const [error, setError] = useState<ReactNode | null>(null);
 	const [notice, setNotice] = useState<ReactNode | null>(null);
 
-	useEffect(() => {
-		const s = standby.data;
-		if (!s) return;
-		setPeerId(s.peerId);
-		setIntervalMinutes(s.intervalMinutes);
-		setEnabled(!!s.enabled);
-		setExposures(!!s.exposures);
-		setCloudflare(!!s.cloudflare);
-	}, [standby.data]);
+	const s = standby.data;
+	const refresh = () => queryClient.invalidateQueries({ queryKey });
 
-	const run = async (fn: () => Promise<unknown>, done?: ReactNode) => {
+	const edit = () =>
+		showStandbyModal({ stackId, stackName, peers, standby: s }).then((saved) => {
+			if (saved) {
+				setNotice(<T id="standby.saved" />);
+				refresh();
+			}
+		});
+
+	const syncNow = async () => {
 		setError(null);
 		setNotice(null);
-		setBusy(true);
+		setProgress([]);
+		setSyncing(true);
 		try {
-			await fn();
-			if (done) setNotice(done);
+			await syncStackStandby(stackId, (line) => setProgress((p) => [...p, line]));
+			setNotice(<T id="standby.synced" />);
 		} catch (e: any) {
 			setError(e.message);
 		}
-		setBusy(false);
-		queryClient.invalidateQueries({ queryKey: ["stack", stackId, "standby"] });
+		setSyncing(false);
+		refresh();
 	};
 
-	const s = standby.data;
+	const removeIt = () =>
+		s &&
+		showDeleteConfirmModal({
+			tTitle: "standby.remove",
+			children: <T id="standby.remove-confirm" data={{ peer: s.peerName ?? "", stack: stackName }} />,
+			onConfirm: async () => {
+				await removeStackStandby(stackId);
+				setNotice(null);
+				setProgress([]);
+			},
+			invalidations: [queryKey],
+		});
+
+	const status = (() => {
+		if (!s) return null;
+		if (s.lastStatus === "failed") {
+			return (
+				<span className="badge bg-red-lt">
+					<T id="standby.status.failed" data={{ at: formatDateTime(s.lastSync ?? "", locale) }} />
+				</span>
+			);
+		}
+		if (!s.enabled) {
+			return (
+				<span className="badge bg-secondary-lt">
+					<T id="standby.paused" />
+				</span>
+			);
+		}
+		if (!s.lastSync) {
+			return (
+				<span className="text-secondary">
+					<T id="standby.status.never" />
+				</span>
+			);
+		}
+		return (
+			<span className="text-secondary">
+				<T id="standby.status.at" data={{ at: formatDateTime(s.lastSync, locale) }} />
+			</span>
+		);
+	})();
+
 	return (
 		<div className="card mb-4">
 			<div className="card-header">
@@ -61,146 +107,97 @@ export default function StandbyCard({ stackId, peers }: { stackId: number; peers
 					<IconShieldCheck size={18} className="me-1" />
 					<T id="standby.title" />
 				</h3>
-				{s && (
-					<div className="card-actions small">
-						{s.lastStatus === "failed" ? (
-							<span className="badge bg-red-lt">
-								<T id="standby.status.failed" data={{ at: s.lastSync ?? "" }} />
-							</span>
-						) : s.lastSync ? (
-							<span className="text-secondary">
-								<T id="standby.status.ok" data={{ at: s.lastSync ?? "", peer: s.peerName ?? "" }} />
-							</span>
-						) : null}
+				{standby.isSuccess && !s && (
+					<div className="card-actions">
+						<Button size="sm" actionType="primary" onClick={edit}>
+							<IconPlus size={14} className="me-1" />
+							<T id="standby.add" />
+						</Button>
 					</div>
 				)}
 			</div>
-			<div className="card-body">
-				<Alert variant="danger" show={!!error} onClose={() => setError(null)} dismissible>
-					{error}
-				</Alert>
-				<Alert variant="success" show={!!notice} onClose={() => setNotice(null)} dismissible>
-					{notice}
-				</Alert>
-				{s?.error && s.lastStatus === "failed" && <div className="text-red small mb-2">{s.error}</div>}
-				<p className="text-secondary small">
-					<T id="standby.help" />
-				</p>
-				<div className="row g-2 align-items-end mb-2">
-					<div className="col-md-5">
-						<label className="form-label" htmlFor="standby-peer">
-							<T id="standby.on" />
-						</label>
-						<select
-							id="standby-peer"
-							className="form-select"
-							value={peerId}
-							disabled={busy}
-							onChange={(e) => setPeerId(Number(e.target.value))}
-						>
-							{peers.map((p) => (
-								<option key={p.id} value={p.id}>
-									{p.name}
-								</option>
-							))}
-						</select>
-					</div>
-					<div className="col-md-3">
-						<label className="form-label" htmlFor="standby-interval">
-							<T id="standby.every" />
-						</label>
-						<div className="input-group">
-							<input
-								id="standby-interval"
-								type="number"
-								min={1}
-								max={1440}
-								className="form-control"
-								value={interval}
-								disabled={busy}
-								onChange={(e) => setIntervalMinutes(Number(e.target.value) || 15)}
-							/>
-							<span className="input-group-text">
-								<T id="standby.minutes" />
-							</span>
-						</div>
-					</div>
+			<Alert variant="danger" show={!!error} onClose={() => setError(null)} dismissible className="m-3 mb-0">
+				{error}
+			</Alert>
+			<Alert variant="success" show={!!notice} onClose={() => setNotice(null)} dismissible className="m-3 mb-0">
+				{notice}
+			</Alert>
+			{standby.isLoading && (
+				<div className="card-body">
+					<span className="spinner-border spinner-border-sm" role="status" />
 				</div>
-				{[
-					["standby.enabled", enabled, setEnabled],
-					["standby.exposures", exposures, setExposures],
-					["standby.cloudflare", cloudflare, setCloudflare],
-				].map(([label, value, set]) => (
-					<label key={label as string} className="form-check">
-						<input
-							type="checkbox"
-							className="form-check-input"
-							checked={value as boolean}
-							disabled={busy}
-							onChange={(e) => (set as (v: boolean) => void)(e.target.checked)}
-						/>
-						<span className="form-check-label">
-							<T id={label as string} />
-						</span>
-					</label>
-				))}
-				<p className="small text-secondary mt-2">
-					<T id="standby.loss" data={{ minutes: interval }} />
-				</p>
-				<div className="d-flex gap-2">
-					<Button
-						size="sm"
-						actionType="primary"
-						disabled={busy || !peerId}
-						onClick={() =>
-							run(
-								() =>
-									saveStackStandby(stackId, {
-										peerId,
-										intervalMinutes: interval,
-										enabled,
-										exposures,
-										cloudflare,
-									}),
-								<T id="standby.saved" />,
-							)
-						}
-					>
-						<T id="save" />
-					</Button>
-					{s && (
-						<>
-							<Button
-								size="sm"
-								disabled={busy}
-								isLoading={busy && progress.length > 0}
-								onClick={() =>
-									run(
-										async () => {
-											setProgress([]);
-											await syncStackStandby(stackId, (line) => setProgress((p) => [...p, line]));
-										},
-										<T id="standby.synced" />,
-									)
-								}
-							>
-								<T id="standby.sync-now" />
-							</Button>
-							<Button size="sm" disabled={busy} onClick={() => run(() => removeStackStandby(stackId))}>
-								<T id="standby.remove" />
-							</Button>
-						</>
-					)}
+			)}
+			{standby.isSuccess && !s && (
+				<div className="card-body text-secondary">
+					<T id="standby.none" />
 				</div>
-				{progress.length > 0 && (
-					<pre
-						className="small bg-dark text-light p-2 mt-3 mb-0"
-						style={{ maxHeight: 200, overflow: "auto" }}
-					>
-						{progress.join("\n")}
-					</pre>
-				)}
-			</div>
+			)}
+			{s && (
+				<div className="table-responsive">
+					<table className="table table-vcenter card-table">
+						<thead>
+							<tr>
+								<th>
+									<T id="standby.server" />
+								</th>
+								<th>
+									<T id="standby.every" />
+								</th>
+								<th>
+									<T id="column.status" />
+								</th>
+								<th className="w-1" />
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td className="fw-medium">{s.peerName ?? "—"}</td>
+								<td>
+									<T id="standby.every-n" data={{ minutes: s.intervalMinutes }} />
+								</td>
+								<td>
+									{status}
+									{s.error && s.lastStatus === "failed" && (
+										<div className="text-red small mt-1">{s.error}</div>
+									)}
+								</td>
+								<td className="text-nowrap">
+									<div className="d-flex gap-1">
+										{syncing ? (
+											<span className="btn btn-icon disabled">
+												<span className="spinner-border spinner-border-sm" role="status" />
+											</span>
+										) : (
+											<IconButton
+												label="standby.sync-now"
+												icon={<IconRefresh size={18} />}
+												onClick={syncNow}
+											/>
+										)}
+										<IconButton
+											label="standby.edit"
+											icon={<IconPencil size={18} />}
+											onClick={edit}
+											disabled={syncing}
+										/>
+										<IconButton
+											label="standby.remove"
+											icon={<IconTrash size={18} />}
+											onClick={removeIt}
+											disabled={syncing}
+										/>
+									</div>
+								</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			)}
+			{progress.length > 0 && (
+				<pre className="small bg-dark text-light p-2 m-3" style={{ maxHeight: 200, overflow: "auto" }}>
+					{progress.join("\n")}
+				</pre>
+			)}
 		</div>
 	);
 }

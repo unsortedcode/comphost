@@ -2048,6 +2048,9 @@
 	"stack.action.down": {
 		"defaultMessage": "Down (remove)"
 	},
+	"stack.action.edit-compose": {
+		"defaultMessage": "Edit compose file"
+	},
 	"stack.action.env": {
 		"defaultMessage": "Environment (.env)"
 	},
@@ -2399,6 +2402,9 @@
 	"stack.updates.available": {
 		"defaultMessage": "update available"
 	},
+	"stack.updates.confirm": {
+		"defaultMessage": "Pull the new {count, plural, one {image} other {images}} and recreate {services}? Recreated containers are unavailable for a moment, and lose any files not kept in a volume or bind mount."
+	},
 	"stack.updates.how-to-apply": {
 		"defaultMessage": "Use the Update action to pull the new images and redeploy."
 	},
@@ -2423,17 +2429,29 @@
 	"stack.updates.up-to-date": {
 		"defaultMessage": "All images are up to date."
 	},
+	"stack.updates.update-now": {
+		"defaultMessage": "Update now"
+	},
 	"stacks": {
 		"defaultMessage": "Stacks"
 	},
+	"standby.add": {
+		"defaultMessage": "Add standby"
+	},
 	"standby.cloudflare": {
 		"defaultMessage": "On failover, point the domains at that server through Cloudflare"
+	},
+	"standby.edit": {
+		"defaultMessage": "Edit standby"
 	},
 	"standby.enabled": {
 		"defaultMessage": "Refresh on schedule"
 	},
 	"standby.every": {
 		"defaultMessage": "Refresh every"
+	},
+	"standby.every-n": {
+		"defaultMessage": "every {minutes, plural, one {minute} other {# minutes}}"
 	},
 	"standby.exposures": {
 		"defaultMessage": "On failover, publish its domains and ports there"
@@ -2462,14 +2480,29 @@
 	"standby.minutes": {
 		"defaultMessage": "minutes"
 	},
+	"standby.none": {
+		"defaultMessage": "No standby yet. Add one to keep a ready copy of this stack on a paired server."
+	},
 	"standby.on": {
 		"defaultMessage": "Standby on"
+	},
+	"standby.paused": {
+		"defaultMessage": "paused"
 	},
 	"standby.remove": {
 		"defaultMessage": "Remove standby"
 	},
+	"standby.remove-confirm": {
+		"defaultMessage": "Remove the standby of {stack} on {peer}? {peer} forgets its copy and stops watching this stack, so it can no longer take it over."
+	},
 	"standby.saved": {
 		"defaultMessage": "Standby saved."
+	},
+	"standby.server": {
+		"defaultMessage": "Server"
+	},
+	"standby.server-fixed": {
+		"defaultMessage": "The copy is kept on this server. To keep it on another one, remove this standby and add a new one."
 	},
 	"standby.state.alerted": {
 		"defaultMessage": "primary down"
@@ -2480,11 +2513,14 @@
 	"standby.state.watching": {
 		"defaultMessage": "ready"
 	},
+	"standby.status.at": {
+		"defaultMessage": "refreshed {at}"
+	},
 	"standby.status.failed": {
 		"defaultMessage": "last refresh failed {at}"
 	},
-	"standby.status.ok": {
-		"defaultMessage": "refreshed on {peer} {at}"
+	"standby.status.never": {
+		"defaultMessage": "not refreshed yet"
 	},
 	"standby.sync-now": {
 		"defaultMessage": "Refresh now"

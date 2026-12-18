@@ -402,7 +402,7 @@ update or restore they start, is checked first:
   are created with a random password, shown once; passwords and two-factor
   setups aren't copied, and nobody loses admin rights through an import.
 - **Fleet** (shown once this server is paired) — every paired server on one
-  page: disk, memory and load, Docker and CompHost versions, its stacks with
+  page, under the name its admin gave it there (else its address): disk, memory and load, Docker and CompHost versions, its stacks with
   status, update, drift and backup badges, and what needs a look (unreachable,
   failed backups, stacks down, certificates expiring within 14 days). Deploy,
   restart, update, stop, take down, check for updates and read logs on any
@@ -424,8 +424,8 @@ update or restore they start, is checked first:
   its last admin is never removed. One master per kind of setting; a failing
   sync is mailed to the admins. Stopping leaves everything as it is, editable
   again.
-- **Warm standby** (stack page → Standby) — keep a copy of a stack on a paired
-  server, refreshed every few minutes (only changes travel; images are pulled
+- **Warm standby** (stack page → Standby → Add standby) — keep a copy of a
+  stack on a paired server, refreshed every few minutes (only changes travel; images are pulled
   there ahead of time). That server watches this one: when the stack isn't
   running here, or this server can't be reached, for five minutes, its admins
   get an email (again every six hours while it lasts, and once it's back), and
@@ -435,7 +435,9 @@ update or restore they start, is checked first:
   to stop its own copy — or this server stops it as soon as it's back.
   Failover is never automatic, so a broken link between the servers can't
   start a second live copy; what changed since the last refresh isn't in the
-  copy. Move the stack back to fail back.
+  copy. Move the stack back to fail back. A stack has at most one standby; it
+  is listed with its last refresh, and refreshed, changed or removed from its
+  row. To keep it on another server, remove it and add a new one.
 - **Move or copy a stack** (stack page) — with its files, volumes and
   databases, to a paired instance, under the same or another name. The other
   side first says whether it fits (name, container names, ports, domains). A
@@ -461,7 +463,11 @@ update or restore they start, is checked first:
 - **Image update checking** — compares local image digests against the registry
   and badges stacks that have updates. The count is cached on the row so the list
   doesn't make a per-stack registry round trip; a modal shows per-service local
-  vs registry digests with a re-check button.
+  vs registry digests with a re-check button, and **Update now** (after a
+  confirmation naming the services) pulls the new images and recreates them,
+  with the live output as for the Update action.
+- **Stack page toolbar** — the stack's actions as icons, grouped (look, run,
+  configure, publish or move); each names itself on hover.
 - **Private registry logins** — validated via `docker login` and persisted to a
   shared `DOCKER_CONFIG`, so stack pulls and update checks authenticate.
 - **Audit log** — stack lifecycle, expose, backup, shell and log-view events with

@@ -13,7 +13,8 @@ const int = (v) => Number.parseInt(v, 10) || 0;
 
 const answer = (fn) => async (req, res, next) => {
 	try {
-		res.status(200).send(await fn(req, res));
+		// JSON even for "none": an empty body is not JSON (null is).
+		res.status(200).json((await fn(req, res)) ?? null);
 	} catch (err) {
 		debug(logger, `${req.method.toUpperCase()} ${req.path}: ${err}`);
 		next(err);
