@@ -1343,6 +1343,9 @@
 	"password.show": {
 		"defaultMessage": "Show password"
 	},
+	"peer": {
+		"defaultMessage": "Paired instance"
+	},
 	"peers.allowed": {
 		"defaultMessage": "allowed"
 	},
@@ -2941,6 +2944,9 @@
 	},
 	"users": {
 		"defaultMessage": "Users"
+	},
+	"volume": {
+		"defaultMessage": "Volume"
 	},
 	"volumes.all-stacks": {
 		"defaultMessage": "All stacks"

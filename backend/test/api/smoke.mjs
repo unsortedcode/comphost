@@ -14,15 +14,31 @@ let failed = 0;
 // In GitHub Actions a failure is also an annotation: readable on the run's
 // page (and through the API) without opening the log.
 const annotate = (text) => {
-	if (process.env.GITHUB_ACTIONS) console.log(`::error title=Smoke test::${text.replace(/\r?\n/g, "%0A")}`);
+	if (!process.env.GITHUB_ACTIONS) return;
+	const escaped = text.replace(/%/g, "%25").replace(/\r/g, "%0D").replace(/\n/g, "%0A");
+	console.log(`::error title=Smoke test::${escaped}`);
 };
+let lastCheck = "";
 const check = (name, ok, detail = "") => {
+	lastCheck = name;
 	if (!ok) {
 		failed++;
 		annotate(`${name}${detail ? ` — ${detail}` : ""}`);
 	}
 	console.log(`${ok ? "ok  " : "FAIL"}  ${name}${!ok && detail ? ` — ${detail}` : ""}`);
 };
+// A crash (a thrown error, a call that got no answer) fails the run too, saying
+// where it happened and why, rather than leaving a bare exit code.
+const crashed = (err) => {
+	const where = lastCheck ? `after "${lastCheck}"` : "before the first check";
+	const cause = err?.cause ? `\ncause: ${err.cause.stack || err.cause.code || err.cause}` : "";
+	const text = `crashed ${where}: ${err?.stack || err}${cause}`;
+	annotate(text);
+	console.log(`FAIL  ${text}`);
+	process.exit(1);
+};
+process.on("uncaughtException", crashed);
+process.on("unhandledRejection", crashed);
 
 const call = async (method, path, opts = {}, tries = 0) => {
 	const { body, token, headers = {}, raw } = opts;

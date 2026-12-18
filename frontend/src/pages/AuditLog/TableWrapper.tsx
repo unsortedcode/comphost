@@ -8,11 +8,14 @@ import { intl, T } from "src/locale";
 import { showEventDetailsModal } from "src/modals";
 import Table from "./Table";
 
-/** Turn "proxy-host" / "viewed-logs" into "Proxy host" / "Viewed logs". */
+/** Turn "proxy-host" / "api-restart" into "Proxy host" / "API restart". */
 const humanize = (value: string) => {
-	const spaced = value.replace(/[-_]/g, " ");
+	const spaced = value.replace(/[-_]/g, " ").replace(/\bapi\b/g, "API");
 	return spaced.charAt(0).toUpperCase() + spaced.slice(1);
 };
+
+/** An object type's own label ("Paired instance") where there is one. */
+const objectLabel = (type: string) => (intl.messages[type] ? intl.formatMessage({ id: type }) : humanize(type));
 
 export default function TableWrapper() {
 	const [filters, setFilters] = useState<AuditLogFilters>({});
@@ -73,7 +76,7 @@ export default function TableWrapper() {
 							<option value="">{intl.formatMessage({ id: "auditlog.filter.all-objects" })}</option>
 							{options?.objectTypes.map((t) => (
 								<option key={t} value={t}>
-									{humanize(t)}
+									{objectLabel(t)}
 								</option>
 							))}
 						</select>
