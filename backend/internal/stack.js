@@ -1511,6 +1511,16 @@ const internalStack = {
 			"restarted",
 			onData,
 		),
+	pause: (access, data, onData) =>
+		internalStack.runLifecycle(access, data.id, (dir, o) => orchestrator.pause(dir, undefined, o), "paused", onData),
+	unpause: (access, data, onData) =>
+		internalStack.runLifecycle(
+			access,
+			data.id,
+			(dir, o) => orchestrator.unpause(dir, undefined, o),
+			"resumed",
+			onData,
+		),
 
 	/**
 	 * Pull latest images, then (re)deploy.

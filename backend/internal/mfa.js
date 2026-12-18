@@ -131,7 +131,9 @@ const internalMfa = {
 		return {
 			totp: f.totp,
 			passkeys: f.passkeys,
-			required: ADMIN_REQUIRED && (await internalMfa.needsSetup(Number(userId))),
+			required:
+				ADMIN_REQUIRED && !access.token.get("attrs")?.sso && (await internalMfa.needsSetup(Number(userId))),
+			sso: !!access.token.get("attrs")?.sso,
 			admins_required: ADMIN_REQUIRED,
 			disabled: MFA_OFF,
 		};
@@ -414,6 +416,8 @@ export const mfaGuard = () => async (req, res, next) => {
 	try {
 		const data = await TokenModel().load(res.locals.token);
 		if ((data.scope || []).includes("2fa-challenge")) return next();
+		// Signed in through SSO: the identity provider's two-factor rules apply.
+		if (data.attrs?.sso) return next();
 		userId = Number(data.attrs?.id) || 0;
 	} catch {
 		return next(); // an invalid token is the routes' business

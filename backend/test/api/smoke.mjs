@@ -184,6 +184,34 @@ const accepted = await call("POST", "/stacks", { token: user, body: { name: `smo
 check("a clean one is accepted", !!accepted.json?.id, why(accepted));
 if (accepted.json?.id) await call("DELETE", `/stacks/${accepted.json.id}`, { token: admin });
 
+// --- API keys (/api/v1) and the SSO logo --------------------------------------------
+const logo = await fetch(`${BASE.replace(/\/$/, "")}/logo.svg`);
+check("/logo.svg is served", logo.status === 200 && /svg/.test(logo.headers.get("content-type") || ""), `${logo.status}`);
+const health = await call("GET", "/", {});
+check("SSO is off until set up", health.json?.sso === null, JSON.stringify(health.json?.sso));
+const keyMade = await call("POST", "/api-keys", { token: admin, body: { name: "smoke", level: "read", stacks: null } });
+const key = keyMade.json?.key;
+check("an admin makes a read-only API key", /^chk_/.test(key || ""), why(keyMade));
+const keyList = await call("GET", "/api-keys", { token: admin });
+check(
+	"…and the list never shows the key",
+	Array.isArray(keyList.json) && keyList.json.length > 0 && !JSON.stringify(keyList.json).includes(key || "chk_"),
+	why(keyList),
+);
+const noKey = await call("GET", "/v1/stacks", {});
+check("/api/v1 needs a key", noKey.status === 401, why(noKey));
+const listed = await call("GET", "/v1/stacks", { headers: { "X-API-Key": key || "" } });
+check("a read-only key lists the stacks", Array.isArray(listed.json?.stacks), why(listed));
+const about = await call("GET", "/v1", { token: key });
+check("…and the server's health", typeof about.json?.host?.cpus === "number", why(about));
+const readAct = await call("POST", "/v1/stacks/1/restart", { token: key });
+check("…but runs nothing", readAct.status === 403, why(readAct));
+const notAdmin = await call("GET", "/api-keys", { token: key });
+check("an API key isn't a session", notAdmin.status === 401 || notAdmin.status === 403, why(notAdmin));
+if (keyMade.json?.id) await call("DELETE", `/api-keys/${keyMade.json.id}`, { token: admin });
+const revoked = await call("GET", "/v1/stacks", { token: key });
+check("a revoked key is refused", revoked.status === 401, why(revoked));
+
 // --- an admin resets someone's second factor ---------------------------------------
 if (user) {
 	await enableTotp(user);

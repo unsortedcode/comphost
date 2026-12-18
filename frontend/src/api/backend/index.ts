@@ -1,3 +1,4 @@
+export * from "./apiKeys";
 export * from "./checkVersion";
 export * from "./comphost";
 export * from "./composerizeStack";
@@ -54,6 +55,7 @@ export * from "./linkDomainHost";
 export * from "./loginAsUser";
 export * from "./mfa";
 export * from "./models";
+export * from "./oidc";
 export * from "./peers";
 export * from "./refreshToken";
 export * from "./renewCertificate";

@@ -251,6 +251,18 @@ update or restore they start, is checked first:
   setup) aren't held to this. `COMPHOST_ADMIN_2FA=optional` in `.env` drops the
   requirement; `COMPHOST_DISABLE_2FA=true` turns the second step off for
   everyone — the way back in after losing phone and backup codes.
+- **Single sign-on** (Settings → Single sign-on) — sign in through an OpenID
+  Connect provider (Authentik, Authelia, Keycloak, Pocket ID, Zitadel, …) with
+  the authorization code flow and PKCE; the ID token's signature is checked
+  against the provider's published keys. Only people who already have an
+  account here sign in this way, matched by the email address the provider
+  marks as verified: signing in never creates an account, and a disabled
+  account stays out. The provider's two-factor rules apply to these sessions,
+  so CompHost asks for no code of its own after it, admins included. Signing
+  in with a password keeps working, and the sign-in page offers both. The
+  settings tab shows the redirect URI to register at the provider and a logo
+  for its app tile (`/logo.svg`). The client secret is stored encrypted and
+  never shown again.
 - **Resetting someone else's sign-in:** an admin can give a user a new
   password (Users → ⋮ → Set password, with Generate) or remove their second
   step (Users → ⋮ → Reset two-factor: their authenticator app and passkeys go).
@@ -467,7 +479,27 @@ update or restore they start, is checked first:
   confirmation naming the services) pulls the new images and recreates them,
   with the live output as for the Update action.
 - **Stack page toolbar** — the stack's actions as icons, grouped (look, run,
-  configure, publish or move); each names itself on hover.
+  configure, publish or move); each names itself on hover. **Pause** freezes a
+  stack's containers in place (`docker compose pause`; the list shows it as
+  Paused) and **Resume** carries on where they were.
+- **API keys** (Settings → API keys) — for scripts and dashboards, on
+  `/api/v1` with `Authorization: Bearer <key>` or `X-API-Key: <key>`. Each key
+  either reads or also operates, all stacks or the ones chosen for it, and
+  can expire (30, 90 or 365 days, or never). A key is shown once when it is
+  made; CompHost keeps only its SHA-256 and the first characters to tell keys
+  apart, with when and from where each was last used. Revoking one takes
+  effect at once.
+  - `GET /api/v1` — this server's name, version and health (load, memory,
+    disk, Docker), and what the key may do.
+  - `GET /api/v1/stacks`, `GET /api/v1/stacks/<id>` — each stack's status,
+    image updates (count, last check), open drift, last backup, domains and
+    published ports, storage (its volumes and folders, as last measured), and
+    per container its state, CPU and memory.
+  - Keys that may operate: `POST /api/v1/stacks/<id>/<action>` with `deploy`,
+    `restart`, `stop`, `down`, `pause`, `resume`, `update` or
+    `check-updates` (answers the output's last lines and the stack after it),
+    and `GET /api/v1/stacks/<id>/logs?tail=200`. Actions are in the audit log
+    with the key's name.
 - **Private registry logins** — validated via `docker login` and persisted to a
   shared `DOCKER_CONFIG`, so stack pulls and update checks authenticate.
 - **Audit log** — stack lifecycle, expose, backup, shell and log-view events with

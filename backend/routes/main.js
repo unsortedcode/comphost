@@ -1,10 +1,12 @@
 import express from "express";
 import internalComphostSetting from "../internal/comphost-setting.js";
+import internalOidc from "../internal/oidc.js";
 import { isCI } from "../lib/config.js";
 import errs from "../lib/error.js";
 import logRequest from "../lib/express/log-request.js";
 import pjson from "../package.json" with { type: "json" };
 import { isSetup } from "../setup.js";
+import apiKeysRoutes from "./api-keys.js";
 import auditLogRoutes from "./audit-log.js";
 import ciRoutes from "./ci.js";
 import comphostRoutes from "./comphost.js";
@@ -16,6 +18,7 @@ import deadHostsRoutes from "./nginx/dead_hosts.js";
 import proxyHostsRoutes from "./nginx/proxy_hosts.js";
 import redirectionHostsRoutes from "./nginx/redirection_hosts.js";
 import streamsRoutes from "./nginx/streams.js";
+import oidcRoutes from "./oidc.js";
 import peerRoutes from "./peer.js";
 import peersRoutes from "./peers.js";
 import reportsRoutes from "./reports.js";
@@ -25,6 +28,7 @@ import stacksRoutes from "./stacks.js";
 import standbyRoutes from "./standby.js";
 import tokensRoutes from "./tokens.js";
 import usersRoutes from "./users.js";
+import v1Routes from "./v1.js";
 import versionRoutes from "./version.js";
 import volumesRoutes from "./volumes.js";
 
@@ -47,11 +51,14 @@ router.get("/", async (_, res /*, next*/) => {
 	// The name an admin gave this server (Settings → General), shown in place of
 	// "CompHost" — on the login page too, so it's part of this public answer.
 	const name = (await internalComphostSetting.getRaw("instance").catch(() => null))?.name || "";
+	// The sign-in page's SSO button, when SSO is set up.
+	const sso = setup ? await internalOidc.publicInfo() : null;
 
 	res.status(200).send({
 		status: "OK",
 		setup,
 		name,
+		sso,
 		version: {
 			major: Number.parseInt(version.shift(), 10),
 			minor: Number.parseInt(version.shift(), 10),
@@ -62,6 +69,9 @@ router.get("/", async (_, res /*, next*/) => {
 
 router.use("/schema", schemaRoutes);
 router.use("/tokens", tokensRoutes);
+router.use("/oidc", oidcRoutes);
+router.use("/v1", v1Routes);
+router.use("/api-keys", apiKeysRoutes);
 router.use("/users", usersRoutes);
 router.use("/audit-log", auditLogRoutes);
 router.use("/reports", reportsRoutes);

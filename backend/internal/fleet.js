@@ -51,18 +51,12 @@ const internalFleet = {
 	/** Let another module add to every summary: fn() → object merged in. */
 	addSummarySection: (fn) => extras.push(fn),
 
-	/** This instance, as the fleet view shows it. */
-	summary: async () => {
-		const access = await internalAccess();
-		const [stacks, backups, docker, certs] = await Promise.all([
-			internalStack.getAll(access, ["owner"], null),
-			internalSnapshot.statusByStack(),
-			orchestrator
-				.run(["info", "--format", "json"])
-				.then((r) => (r.exitCode === 0 ? JSON.parse(r.stdout) : null))
-				.catch(() => null),
-			certificateModel.query().where("is_deleted", 0).whereNotNull("expires_on"),
-		]);
+	/** This host's load, memory, disk and Docker, as the fleet view and the API show them. */
+	host: async () => {
+		const docker = await orchestrator
+			.run(["info", "--format", "json"])
+			.then((r) => (r.exitCode === 0 ? JSON.parse(r.stdout) : null))
+			.catch(() => null);
 		let disk = null;
 		try {
 			const st = fs.statfsSync("/data");
@@ -70,6 +64,33 @@ const internalFleet = {
 		} catch {
 			disk = null;
 		}
+		return {
+			load: os.loadavg(),
+			cpus: os.cpus().length,
+			memory: { total: os.totalmem(), free: os.freemem() },
+			uptime: os.uptime(),
+			disk,
+			docker: docker
+				? {
+						version: docker.ServerVersion,
+						containers: docker.Containers,
+						running: docker.ContainersRunning,
+						stopped: docker.ContainersStopped,
+						root: docker.DockerRootDir,
+					}
+				: null,
+		};
+	},
+
+	/** This instance, as the fleet view shows it. */
+	summary: async () => {
+		const access = await internalAccess();
+		const [stacks, backups, host, certs] = await Promise.all([
+			internalStack.getAll(access, ["owner"], null),
+			internalSnapshot.statusByStack(),
+			internalFleet.host(),
+			certificateModel.query().where("is_deleted", 0).whereNotNull("expires_on"),
+		]);
 		const soon = Date.now() + 14 * 24 * 3600 * 1000;
 		const expiring = certs
 			.filter((c) => new Date(String(c.expires_on).replace(" ", "T")).getTime() < soon)
@@ -83,22 +104,7 @@ const internalFleet = {
 		const out = {
 			name: (await internalPeer.selfName()) || os.hostname(),
 			version: pjson.version,
-			host: {
-				load: os.loadavg(),
-				cpus: os.cpus().length,
-				memory: { total: os.totalmem(), free: os.freemem() },
-				uptime: os.uptime(),
-				disk,
-				docker: docker
-					? {
-							version: docker.ServerVersion,
-							containers: docker.Containers,
-							running: docker.ContainersRunning,
-							stopped: docker.ContainersStopped,
-							root: docker.DockerRootDir,
-						}
-					: null,
-			},
+			host,
 			stacks: stacks.map((s) => ({
 				id: s.id,
 				name: s.name,
@@ -217,9 +223,10 @@ const internalFleet = {
 				const opts = { timeoutMs: PEER_TIMEOUT_MS };
 				const [hello, summary] = await Promise.all([
 					internalPeer.callOk(p, "GET", "/api/peer/hello", undefined, p.name, opts).catch(() => null),
-					internalPeer
-						.callOk(p, "GET", "/api/peer/fleet/summary", undefined, p.name, opts)
-						.then((s) => ({ s }), (err) => ({ err })),
+					internalPeer.callOk(p, "GET", "/api/peer/fleet/summary", undefined, p.name, opts).then(
+						(s) => ({ s }),
+						(err) => ({ err }),
+					),
 				]);
 				const fresh = Array.isArray(hello?.scopes) ? hello.scopes : null;
 				if (fresh && JSON.stringify(fresh) !== JSON.stringify(p.meta?.granted ?? null)) {
@@ -234,7 +241,11 @@ const internalFleet = {
 				// server named after pairing would otherwise keep showing its address.
 				const name = hello?.name ? cleanPeerName(hello.name) : p.name;
 				if (name !== p.name) {
-					await peerModel.query().patch({ name }).where("id", p.id).catch(() => null);
+					await peerModel
+						.query()
+						.patch({ name })
+						.where("id", p.id)
+						.catch(() => null);
 				}
 				const base = { peer_id: p.id, url: p.url, role: p.role || "independent", granted, name };
 				if (summary.err) {

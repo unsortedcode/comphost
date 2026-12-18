@@ -1257,6 +1257,8 @@ const lifecycleActions = {
 	down: internalStack.down,
 	stop: internalStack.stop,
 	restart: internalStack.restart,
+	pause: internalStack.pause,
+	unpause: internalStack.unpause,
 	update: internalStack.updateStack,
 };
 

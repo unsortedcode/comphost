@@ -55,7 +55,7 @@ export const parseCookies = (req) => {
  * @param   {Object} req
  * @returns {boolean}
  */
-const isSecure = (req) =>
+export const isSecure = (req) =>
 	req.secure ||
 	String(req.headers["x-forwarded-proto"] || "")
 		.split(",")[0]

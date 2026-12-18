@@ -6,6 +6,8 @@ export interface HealthResponse {
 	setup: boolean;
 	/** the server's name (Settings → General); empty when not set */
 	name?: string;
+	/** the sign-in page's SSO button, when single sign-on is set up */
+	sso?: { label: string; start: string } | null;
 }
 
 export interface TokenResponse {

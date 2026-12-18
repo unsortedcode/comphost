@@ -5,8 +5,10 @@ import {
 	IconCloudSearch,
 	IconFileCode,
 	IconFileText,
+	IconPlayerPause,
 	IconPlayerPlay,
 	IconPlayerStop,
+	IconPlayerTrackNext,
 	IconPlugConnected,
 	IconRefresh,
 	IconRotateClockwise,
@@ -202,6 +204,9 @@ function StackDetail() {
 			? [
 					tool("stack.action.deploy", IconPlayerPlay, () => act("deploy"), "btn-purple"),
 					tool("stack.action.restart", IconRotateClockwise, () => act("restart")),
+					stack.status === 6
+						? tool("stack.action.resume", IconPlayerTrackNext, () => act("unpause"))
+						: tool("stack.action.pause", IconPlayerPause, () => act("pause")),
 					tool("stack.action.stop", IconPlayerStop, () => act("stop")),
 					tool("stack.action.down", IconSquareX, () => act("down")),
 					tool("stack.action.update", IconCloudDownload, () => act("update")),

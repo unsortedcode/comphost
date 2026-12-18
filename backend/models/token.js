@@ -68,8 +68,14 @@ export default () => {
 								if (err) {
 									if (err.name === "TokenExpiredError") {
 										reject(new errs.AuthError("Token has expired", err));
+									} else if (String(token).startsWith("chk_")) {
+										// An API key sent to the session API.
+										reject(
+											new errs.AuthenticationRequiredError("API keys work on /api/v1 only", err),
+										);
 									} else {
-										reject(err);
+										// Malformed or not ours: the caller isn't signed in (a 401, not a 500).
+										reject(new errs.AuthenticationRequiredError("Invalid token", err));
 									}
 								} else {
 									tokenData = result;

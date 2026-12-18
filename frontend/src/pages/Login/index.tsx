@@ -1,3 +1,4 @@
+import { IconLogin } from "@tabler/icons-react";
 import { Field, Form, Formik } from "formik";
 import { useEffect, useRef, useState } from "react";
 import Alert from "react-bootstrap/Alert";
@@ -114,10 +115,51 @@ function TwoFactorForm() {
 	);
 }
 
+/** Why an SSO sign-in came back refused (/login?sso=code), read once from the address. */
+const SSO_ERRORS = [
+	"off",
+	"busy",
+	"unreachable",
+	"expired",
+	"denied",
+	"failed",
+	"no-email",
+	"unverified",
+	"no-user",
+	"disabled",
+];
+function takeSsoError(): string | null {
+	const params = new URLSearchParams(window.location.search);
+	const code = params.get("sso");
+	if (!code) return null;
+	params.delete("sso");
+	const rest = params.toString();
+	window.history.replaceState(null, "", `${window.location.pathname}${rest ? `?${rest}` : ""}`);
+	return SSO_ERRORS.includes(code) ? code : "failed";
+}
+
+function SsoButton({ label, start }: { label: string; start: string }) {
+	// Back to this page's path after signing in (the provider sends the browser to /api/oidc/callback).
+	const to = window.location.pathname.startsWith("/login") ? "/" : window.location.pathname;
+	return (
+		<>
+			<a className="btn btn-azure w-100" href={`${start}?to=${encodeURIComponent(to)}`}>
+				<IconLogin size={18} className="me-2" />
+				{label ? <T id="login.sso" data={{ provider: label }} /> : <T id="login.sso.default-label" />}
+			</a>
+			<div className="hr-text my-4">
+				<T id="login.sso.or" />
+			</div>
+		</>
+	);
+}
+
 function LoginForm() {
 	const emailRef = useRef<HTMLInputElement>(null);
 	const [formErr, setFormErr] = useState("");
+	const [ssoErr] = useState(takeSsoError);
 	const { login } = useAuthState();
+	const sso = useHealth().data?.sso;
 
 	const onSubmit = async (values: any, { setSubmitting }: any) => {
 		setFormErr("");
@@ -132,15 +174,22 @@ function LoginForm() {
 	};
 
 	useEffect(() => {
-		emailRef.current?.focus();
-	}, []);
+		// With SSO, the provider's button comes first: don't jump past it.
+		if (!sso) emailRef.current?.focus();
+	}, [sso]);
 
 	return (
 		<>
 			<h2 className="h2 text-center mb-4">
 				<T id="login.title" />
 			</h2>
+			{ssoErr && (
+				<Alert variant="danger">
+					<T id={`login.sso-error.${ssoErr}`} />
+				</Alert>
+			)}
 			{formErr !== "" && <Alert variant="danger">{formErr}</Alert>}
+			{sso && <SsoButton label={sso.label} start={sso.start} />}
 			<Formik
 				initialValues={
 					{

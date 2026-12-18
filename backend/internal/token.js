@@ -154,6 +154,8 @@ export default {
 			const token_attrs = {
 				id: access.token.getUserId(0),
 			};
+			// A refreshed SSO session stays one (see getTokenFromUser).
+			if (access.token.get("attrs")?.sso) token_attrs.sso = true;
 
 			// Only admins can request otherwise scoped tokens
 			let scope = access.token.get("scope");
@@ -279,10 +281,14 @@ export default {
 	},
 
 	/**
+	 * A session for a user who proved who they are some other way (a fleet
+	 * ticket, SSO). `extra.sso` marks a session the identity provider vouched
+	 * for: its two-factor rules apply instead of CompHost's.
 	 * @param   {Object} user
+	 * @param   {Object} [extra]  { sso }
 	 * @returns {Promise}
 	 */
-	getTokenFromUser: async (user) => {
+	getTokenFromUser: async (user, extra = {}) => {
 		const expire = "1d";
 		const Token = TokenModel();
 		const expiry = parseDatePeriod(expire);
@@ -291,6 +297,7 @@ export default {
 			iss: "api",
 			attrs: {
 				id: user.id,
+				...(extra.sso ? { sso: true } : {}),
 			},
 			scope: ["user"],
 			expiresIn: expire,

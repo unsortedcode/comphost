@@ -533,6 +533,8 @@ export const downRemoveOrphans = lifecycle("down", "--remove-orphans");
 export const stop = lifecycle("stop");
 export const restart = lifecycle("restart");
 export const pull = lifecycle("pull");
+export const pause = lifecycle("pause");
+export const unpause = lifecycle("unpause");
 
 export default {
 	getStacksDir,
@@ -561,4 +563,6 @@ export default {
 	stop,
 	restart,
 	pull,
+	pause,
+	unpause,
 };

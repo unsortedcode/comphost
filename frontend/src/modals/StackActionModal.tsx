@@ -38,11 +38,19 @@ const StackActionModal = EasyModal.create(({ params, visible, remove, resolve }:
 	const [exitCode, setExitCode] = useState<number | null>(null);
 	const abortRef = useRef<AbortController | null>(null);
 
+	const termRef = useRef<Terminal | null>(null);
+	const startedRef = useRef(false);
+	const write = (line: string) => termRef.current?.writeln(line);
+
 	const onReady = (term: Terminal) => {
+		termRef.current = term;
+		term.writeln(`\x1b[90m${stackActionLabels[action]}…\x1b[0m`);
+		// React mounts the terminal twice in development: run the action once (a
+		// second pause or update would fail or repeat), into whichever terminal is current.
+		if (startedRef.current) return;
+		startedRef.current = true;
 		const controller = new AbortController();
 		abortRef.current = controller;
-
-		term.writeln(`\x1b[90m${stackActionLabels[action]}…\x1b[0m`);
 
 		fetch(`/api/stacks/${id}/stream/${action}`, {
 			method: "POST",
@@ -51,7 +59,7 @@ const StackActionModal = EasyModal.create(({ params, visible, remove, resolve }:
 		})
 			.then(async (res) => {
 				if (!res.ok || !res.body) {
-					term.writeln(`\x1b[31mFailed to start (HTTP ${res.status})\x1b[0m`);
+					write(`\x1b[31mFailed to start (HTTP ${res.status})\x1b[0m`);
 					setRunning(false);
 					return;
 				}
@@ -75,7 +83,7 @@ const StackActionModal = EasyModal.create(({ params, visible, remove, resolve }:
 								try {
 									const { exitCode: code } = JSON.parse(payload);
 									setExitCode(code);
-									term.writeln(
+									write(
 										code === 0
 											? "\x1b[32m✓ completed successfully\x1b[0m"
 											: `\x1b[31m✗ exited with code ${code}\x1b[0m`,
@@ -86,14 +94,14 @@ const StackActionModal = EasyModal.create(({ params, visible, remove, resolve }:
 								event = "";
 							} else if (event === "error") {
 								try {
-									term.writeln(`\x1b[31m${JSON.parse(payload).message}\x1b[0m`);
+									write(`\x1b[31m${JSON.parse(payload).message}\x1b[0m`);
 								} catch {
-									term.writeln(`\x1b[31m${payload}\x1b[0m`);
+									write(`\x1b[31m${payload}\x1b[0m`);
 								}
 								setExitCode(-1);
 								event = "";
 							} else {
-								term.writeln(payload);
+								write(payload);
 							}
 						}
 					}
@@ -104,12 +112,10 @@ const StackActionModal = EasyModal.create(({ params, visible, remove, resolve }:
 			})
 			.catch((err) => {
 				if (err.name !== "AbortError") {
-					term.writeln(`\x1b[31m${err.message}\x1b[0m`);
+					write(`\x1b[31m${err.message}\x1b[0m`);
 				}
 				setRunning(false);
 			});
-
-		return () => controller.abort();
 	};
 
 	const close = () => {

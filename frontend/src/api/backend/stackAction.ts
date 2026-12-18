@@ -1,7 +1,7 @@
 import * as api from "./base";
 import type { Stack } from "./models";
 
-export type StackAction = "deploy" | "down" | "stop" | "restart" | "update";
+export type StackAction = "deploy" | "down" | "stop" | "restart" | "pause" | "unpause" | "update";
 
 export interface StackActionResult {
 	exitCode: number;
@@ -12,7 +12,7 @@ export interface StackActionResult {
 
 /**
  * Run a compose lifecycle action against a stack.
- * POST /api/stacks/:id/{deploy|down|stop|restart|update}
+ * POST /api/stacks/:id/{deploy|down|stop|restart|pause|unpause|update}
  */
 export async function stackAction(id: number, action: StackAction): Promise<StackActionResult> {
 	return await api.post({
@@ -26,5 +26,7 @@ export const stackActionLabels: Record<StackAction, string> = {
 	down: "Stopping & removing",
 	stop: "Stopping",
 	restart: "Restarting",
+	pause: "Pausing",
+	unpause: "Resuming",
 	update: "Updating (pull & up)",
 };

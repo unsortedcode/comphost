@@ -4,6 +4,7 @@ import internalMfa from "../internal/mfa.js";
 import internalToken from "../internal/token.js";
 import { clearSessionCookie, setSessionCookie } from "../lib/express/cookies.js";
 import jwtdecode from "../lib/express/jwt-decode.js";
+import { sendSessionPage } from "../lib/express/session-page.js";
 import apiValidator from "../lib/validator/api.js";
 import { debug, express as logger } from "../logger.js";
 import { getValidationSchema } from "../schema/index.js";
@@ -129,16 +130,6 @@ router.route("/").delete((req, res) => {
  * session cookie, then a tiny page records the session for the app (it keeps
  * the expiry in localStorage) and goes on to `to`.
  */
-/** Only a plain path on this site, e.g. "/stacks/12": no host, scheme or control characters. */
-const SAFE_PATH = /^\/(?:[A-Za-z0-9_.~-]+(?:\/[A-Za-z0-9_.~-]+)*\/?)?$/;
-
-/** For HTML attributes. */
-const escapeHtml = (value) =>
-	String(value).replace(
-		/[&<>"']/g,
-		(c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
-	);
-
 router.get("/ticket", async (req, res) => {
 	const fail = () => res.redirect(302, "/login");
 	try {
@@ -146,15 +137,7 @@ router.get("/ticket", async (req, res) => {
 		if (!user) return fail();
 		const data = await internalToken.getTokenFromUser(user);
 		setSessionCookie(req, res, data);
-		const to = SAFE_PATH.test(String(req.query.to || "")) ? String(req.query.to) : "/";
-		// No inline script (the admin CSP only allows scripts from this site): the
-		// values ride in attributes, read by /api/tokens/ticket.js.
-		res.setHeader("Cache-Control", "no-store");
-		res.status(200)
-			.type("html")
-			.send(
-				`<!doctype html><html data-expires="${escapeHtml(data.expires)}" data-to="${escapeHtml(to)}"><meta charset="utf-8"><title>Signing in…</title><script src="/api/tokens/ticket.js"></script></html>`,
-			);
+		sendSessionPage(res, data, req.query.to);
 	} catch (err) {
 		debug(logger, `GET /tokens/ticket: ${err}`);
 		fail();

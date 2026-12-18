@@ -11,6 +11,8 @@ export const EXITED = 4;
 // Our own addition (Dockge stops at 4): some services up, some not. Very common
 // with one-shot init/migration containers that exit 0 by design.
 export const PARTIAL = 5;
+// Also ours: every container paused (`compose pause`), none stopped.
+export const PAUSED = 6;
 
 export const statusName = (status) => {
 	switch (status) {
@@ -24,6 +26,8 @@ export const statusName = (status) => {
 			return "exited";
 		case PARTIAL:
 			return "partial";
+		case PAUSED:
+			return "paused";
 		default:
 			return "unknown";
 	}
@@ -71,6 +75,9 @@ const statusFromCounts = (counts) => {
 	}
 	if (counts.created && notRunning === counts.created) {
 		return CREATED_STACK;
+	}
+	if (counts.paused && notRunning === counts.paused) {
+		return PAUSED;
 	}
 	return notRunning > 0 ? EXITED : UNKNOWN;
 };
@@ -192,6 +199,7 @@ export default {
 	RUNNING,
 	EXITED,
 	PARTIAL,
+	PAUSED,
 	statusName,
 	statusConvert,
 	statusFromStates,

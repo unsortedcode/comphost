@@ -1,19 +1,19 @@
 import {
+	IconActivity,
 	IconAlertTriangle,
+	IconArrowsLeftRight,
 	IconArrowUp,
 	IconDotsVertical,
 	IconEdit,
-	IconLock,
-	IconActivity,
-	IconArrowsLeftRight,
-	IconVariable,
 	IconFileText,
-	IconWorld,
+	IconLock,
 	IconPlayerStop,
 	IconRefresh,
 	IconReload,
 	IconTerminal2,
 	IconTrash,
+	IconVariable,
+	IconWorld,
 } from "@tabler/icons-react";
 import {
 	createColumnHelper,
@@ -48,6 +48,7 @@ const STATUS_META: Record<number, { label: string; color: string }> = {
 	3: { label: "stack.status.running", color: "bg-green" },
 	4: { label: "stack.status.exited", color: "bg-red" },
 	5: { label: "stack.status.partial", color: "bg-orange" },
+	6: { label: "stack.status.paused", color: "bg-azure" },
 };
 
 export function StackStatus({ status, statusText }: { status: number; statusText?: string | null }) {

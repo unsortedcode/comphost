@@ -254,6 +254,22 @@ const internalVolumes = {
 		return cache ? { ...cache.data.totals, at: new Date(cache.at).toISOString() } : null;
 	},
 
+	/**
+	 * Every row as last measured, folder sizes included — never waits, like
+	 * cachedTotals: null until the first measurement is done.
+	 */
+	cachedRows: () => {
+		if (!cache || Date.now() - cache.at >= CACHE_MS) load(false).catch(() => null);
+		if (!cache) return null;
+		return {
+			at: new Date(cache.at).toISOString(),
+			rows: cache.data.rows.map((r) => {
+				const known = r.kind === "bind" ? bindSizes.get(r.name) : null;
+				return known ? { ...r, size: known.bytes } : r;
+			}),
+		};
+	},
+
 	/** Delete a volume nothing uses (admin). */
 	removeOrphan: async (access, name) => {
 		await access.can("settings:update");

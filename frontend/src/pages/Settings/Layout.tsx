@@ -1,6 +1,7 @@
 import cn from "classnames";
 import { useState } from "react";
 import { T } from "src/locale";
+import ApiKeysSettings from "./ApiKeysSettings";
 import BackupSettings from "./BackupSettings";
 import CloudflareSettings from "./CloudflareSettings";
 import DefaultSite from "./DefaultSite";
@@ -9,11 +10,14 @@ import PeersSettings from "./PeersSettings";
 import RegistriesSettings from "./RegistriesSettings";
 import SecureAdmin from "./SecureAdmin";
 import SmtpSettings from "./SmtpSettings";
+import SsoSettings from "./SsoSettings";
 
 const TABS = [
 	{ key: "general", label: "settings.general", Component: GeneralSettings },
 	{ key: "default-site", label: "settings.default-site", Component: DefaultSite },
 	{ key: "secure-admin", label: "settings.secure-admin", Component: SecureAdmin },
+	{ key: "sso", label: "settings.sso", Component: SsoSettings },
+	{ key: "api-keys", label: "settings.api-keys", Component: ApiKeysSettings },
 	{ key: "cloudflare", label: "settings.cloudflare", Component: CloudflareSettings },
 	{ key: "registries", label: "settings.registries", Component: RegistriesSettings },
 	{ key: "smtp", label: "settings.smtp", Component: SmtpSettings },

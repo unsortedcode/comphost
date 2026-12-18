@@ -131,6 +131,102 @@
 	"action.view-details": {
 		"defaultMessage": "View details"
 	},
+	"api-key": {
+		"defaultMessage": "API key"
+	},
+	"api-keys.add": {
+		"defaultMessage": "Add API key"
+	},
+	"api-keys.copied": {
+		"defaultMessage": "Copied"
+	},
+	"api-keys.copy": {
+		"defaultMessage": "Copy"
+	},
+	"api-keys.copy-now": {
+		"defaultMessage": "Copy the key now: it isn't shown again. CompHost keeps only a fingerprint of it."
+	},
+	"api-keys.create": {
+		"defaultMessage": "Create key"
+	},
+	"api-keys.created": {
+		"defaultMessage": "API key created"
+	},
+	"api-keys.done": {
+		"defaultMessage": "Done"
+	},
+	"api-keys.expired": {
+		"defaultMessage": "expired"
+	},
+	"api-keys.expires": {
+		"defaultMessage": "Expires"
+	},
+	"api-keys.expires.days": {
+		"defaultMessage": "in {days} days"
+	},
+	"api-keys.expires.never": {
+		"defaultMessage": "Never"
+	},
+	"api-keys.help": {
+		"defaultMessage": "Keys for scripts and dashboards. With any key, /api/v1/stacks lists stacks with their status, updates, storage, CPU and memory, and domains; keys that may operate can also run them. Send the key in the Authorization header as Bearer, or in X-API-Key."
+	},
+	"api-keys.how-to-use": {
+		"defaultMessage": "Send it in the Authorization header as Bearer (or in X-API-Key), e.g. to /api/v1/stacks."
+	},
+	"api-keys.key": {
+		"defaultMessage": "API key"
+	},
+	"api-keys.last-used": {
+		"defaultMessage": "Last used"
+	},
+	"api-keys.level": {
+		"defaultMessage": "Can"
+	},
+	"api-keys.level.operate": {
+		"defaultMessage": "Operate"
+	},
+	"api-keys.level.operate.help": {
+		"defaultMessage": "Also deploy, restart, stop, pause, resume, update and take down stacks, check for updates, and read logs."
+	},
+	"api-keys.level.read": {
+		"defaultMessage": "Read"
+	},
+	"api-keys.level.read.help": {
+		"defaultMessage": "List stacks with their status, updates, storage, CPU and memory, and domains."
+	},
+	"api-keys.name": {
+		"defaultMessage": "Name"
+	},
+	"api-keys.name-placeholder": {
+		"defaultMessage": "Dashboard"
+	},
+	"api-keys.never-used": {
+		"defaultMessage": "never"
+	},
+	"api-keys.none": {
+		"defaultMessage": "No API keys yet."
+	},
+	"api-keys.revoke": {
+		"defaultMessage": "Revoke key"
+	},
+	"api-keys.revoke-confirm": {
+		"defaultMessage": "Revoke {name}? Scripts and dashboards using it stop working at once."
+	},
+	"api-keys.stacks": {
+		"defaultMessage": "Stacks"
+	},
+	"api-keys.stacks.all": {
+		"defaultMessage": "All stacks"
+	},
+	"api-keys.stacks.chosen": {
+		"defaultMessage": "Chosen stacks"
+	},
+	"api-keys.stacks.count": {
+		"defaultMessage": "{count, plural, one {# stack} other {# stacks}}"
+	},
+	"api-keys.stacks.none": {
+		"defaultMessage": "No stacks yet."
+	},
 	"auditlog.filter.action": {
 		"defaultMessage": "Event"
 	},
@@ -845,6 +941,45 @@
 	"login.passkey-or-code": {
 		"defaultMessage": "or enter the code from your authenticator app"
 	},
+	"login.sso": {
+		"defaultMessage": "Sign in with {provider}"
+	},
+	"login.sso-error.busy": {
+		"defaultMessage": "Too many sign-ins are under way. Try again in a minute."
+	},
+	"login.sso-error.denied": {
+		"defaultMessage": "The identity provider didn't sign you in."
+	},
+	"login.sso-error.disabled": {
+		"defaultMessage": "Your account here is disabled."
+	},
+	"login.sso-error.expired": {
+		"defaultMessage": "The sign-in took too long, or was started in another browser. Try again."
+	},
+	"login.sso-error.failed": {
+		"defaultMessage": "Single sign-on didn't work. The server's log says why."
+	},
+	"login.sso-error.no-email": {
+		"defaultMessage": "The identity provider didn't send an email address. Allow the email scope for CompHost there."
+	},
+	"login.sso-error.no-user": {
+		"defaultMessage": "There's no account here for your email address. An admin can add one."
+	},
+	"login.sso-error.off": {
+		"defaultMessage": "Single sign-on isn't set up here."
+	},
+	"login.sso-error.unreachable": {
+		"defaultMessage": "The identity provider couldn't be reached. Try again, or sign in with your password."
+	},
+	"login.sso-error.unverified": {
+		"defaultMessage": "The identity provider doesn't vouch for your email address, so it can't be matched to an account here."
+	},
+	"login.sso.default-label": {
+		"defaultMessage": "Sign in with single sign-on"
+	},
+	"login.sso.or": {
+		"defaultMessage": "or with a password"
+	},
 	"login.title": {
 		"defaultMessage": "Login to your account"
 	},
@@ -995,6 +1130,30 @@
 	"object.event.access-revoked": {
 		"defaultMessage": "Removed access to {object}"
 	},
+	"object.event.api-check-updates": {
+		"defaultMessage": "Checked {object} for updates through the API"
+	},
+	"object.event.api-deploy": {
+		"defaultMessage": "Deployed {object} through the API"
+	},
+	"object.event.api-down": {
+		"defaultMessage": "Took down {object} through the API"
+	},
+	"object.event.api-pause": {
+		"defaultMessage": "Paused {object} through the API"
+	},
+	"object.event.api-restart": {
+		"defaultMessage": "Restarted {object} through the API"
+	},
+	"object.event.api-resume": {
+		"defaultMessage": "Resumed {object} through the API"
+	},
+	"object.event.api-stop": {
+		"defaultMessage": "Stopped {object} through the API"
+	},
+	"object.event.api-update": {
+		"defaultMessage": "Updated {object} through the API"
+	},
 	"object.event.backed-up": {
 		"defaultMessage": "Backed up {object}"
 	},
@@ -1076,6 +1235,9 @@
 	"object.event.paired": {
 		"defaultMessage": "Paired with {object}"
 	},
+	"object.event.paused": {
+		"defaultMessage": "Paused {object}"
+	},
 	"object.event.received-copy": {
 		"defaultMessage": "Received a copy: {object}"
 	},
@@ -1091,11 +1253,17 @@
 	"object.event.restored": {
 		"defaultMessage": "Restored {object}"
 	},
+	"object.event.resumed": {
+		"defaultMessage": "Resumed {object}"
+	},
 	"object.event.sent-settings": {
 		"defaultMessage": "Settings sent to {object}"
 	},
 	"object.event.signed-in-from-fleet": {
 		"defaultMessage": "{object} signed in from the fleet view"
+	},
+	"object.event.signed-in-sso": {
+		"defaultMessage": "{object} signed in with single sign-on"
 	},
 	"object.event.standby-created": {
 		"defaultMessage": "Set up a standby for {object}"
@@ -1574,6 +1742,9 @@
 	"settings": {
 		"defaultMessage": "Settings"
 	},
+	"settings.api-keys": {
+		"defaultMessage": "API keys"
+	},
 	"settings.backup": {
 		"defaultMessage": "Backup"
 	},
@@ -1958,6 +2129,9 @@
 	"settings.smtp.who-help": {
 		"defaultMessage": "Each stack needs an admin's go-ahead on its page (Mail card). CompHost tells stacks apart by their container's address on the comphost network."
 	},
+	"settings.sso": {
+		"defaultMessage": "Single sign-on"
+	},
 	"setup.preamble": {
 		"defaultMessage": "Get started by creating your admin account."
 	},
@@ -1993,6 +2167,57 @@
 	},
 	"ssl-state.valid": {
 		"defaultMessage": "Valid · {days}d"
+	},
+	"sso.accept-unverified": {
+		"defaultMessage": "Accept email addresses the provider doesn't mark as verified"
+	},
+	"sso.accept-unverified.help": {
+		"defaultMessage": "Only if people can't change their own email address at the provider: otherwise anyone with an account there could sign in here as anyone, admins included."
+	},
+	"sso.at-provider": {
+		"defaultMessage": "At your provider, create an OpenID Connect client (confidential, authorization code flow) with:"
+	},
+	"sso.base-url": {
+		"defaultMessage": "This server's address"
+	},
+	"sso.base-url.help": {
+		"defaultMessage": "The address people open CompHost on. The redirect URI above is built from it, and signing in starts there."
+	},
+	"sso.client-id": {
+		"defaultMessage": "Client ID"
+	},
+	"sso.client-secret": {
+		"defaultMessage": "Client secret"
+	},
+	"sso.client-secret.kept": {
+		"defaultMessage": "Saved: leave empty to keep it"
+	},
+	"sso.enabled": {
+		"defaultMessage": "Offer single sign-on on the sign-in page"
+	},
+	"sso.help": {
+		"defaultMessage": "Let people who already have an account here sign in through your identity provider (any OpenID Connect provider, e.g. Authentik, Authelia, Keycloak, Pocket ID or Zitadel). They are matched by email address: signing in never creates an account. Signing in with a password keeps working."
+	},
+	"sso.issuer": {
+		"defaultMessage": "Issuer URL"
+	},
+	"sso.label": {
+		"defaultMessage": "Button label (the provider's name)"
+	},
+	"sso.logo-url": {
+		"defaultMessage": "Logo for the app tile"
+	},
+	"sso.redirect-uri": {
+		"defaultMessage": "Redirect URI"
+	},
+	"sso.saved": {
+		"defaultMessage": "Single sign-on settings saved."
+	},
+	"sso.scopes": {
+		"defaultMessage": "Scopes"
+	},
+	"sso.two-factor": {
+		"defaultMessage": "Two-factor sign-in for these sessions is up to the provider: CompHost doesn't ask for its own code after single sign-on."
 	},
 	"stack": {
 		"defaultMessage": "Stack"
@@ -2063,8 +2288,14 @@
 	"stack.action.mounts": {
 		"defaultMessage": "Backup settings"
 	},
+	"stack.action.pause": {
+		"defaultMessage": "Pause"
+	},
 	"stack.action.restart": {
 		"defaultMessage": "Restart"
+	},
+	"stack.action.resume": {
+		"defaultMessage": "Resume"
 	},
 	"stack.action.running": {
 		"defaultMessage": "Working…"
@@ -2377,6 +2608,9 @@
 	},
 	"stack.status.partial": {
 		"defaultMessage": "Partial"
+	},
+	"stack.status.paused": {
+		"defaultMessage": "Paused"
 	},
 	"stack.status.running": {
 		"defaultMessage": "Running"

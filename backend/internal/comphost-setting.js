@@ -2,7 +2,7 @@ import { openPaths, sealPaths } from "../lib/secrets.js";
 import comphostSettingModel from "../models/comphost_setting.js";
 
 /** Settings holding secrets, and where: sealed in the database (lib/secrets.js). */
-const SEALED = { cloudflare: ["apiToken"] };
+const SEALED = { cloudflare: ["apiToken"], oidc: ["clientSecret"] };
 
 /**
  * Generic CompHost settings store (admin-only via the routes). Values are JSON.
