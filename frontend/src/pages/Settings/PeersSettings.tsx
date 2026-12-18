@@ -1,24 +1,32 @@
-import { IconCopy, IconLink, IconPlugConnected, IconRefresh, IconTransfer, IconTrash } from "@tabler/icons-react";
+import {
+	IconCopy,
+	IconLink,
+	IconPlugConnected,
+	IconRefresh,
+	IconRefreshOff,
+	IconTransfer,
+	IconTrash,
+} from "@tabler/icons-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useState } from "react";
 import { Alert } from "react-bootstrap";
 import {
 	createPairingCode,
 	getPeers,
+	type Peer,
 	type PeerScope,
 	pairWith,
 	setInstanceName,
-	setPeerScopes,
 	stopFollowing,
 	testPeer,
 	unpair,
 } from "src/api/backend";
-import { Button } from "src/components";
+import { Button, IconButton } from "src/components";
 import { useLocaleState } from "src/context";
 import { formatDateTime, intl, T } from "src/locale";
-import { showCopySettingsModal, showDeleteConfirmModal, showPeerSyncModal } from "src/modals";
+import { showCopySettingsModal, showDeleteConfirmModal, showPeerScopesModal, showPeerSyncModal } from "src/modals";
 import PeerGroup from "./PeerGroup";
-import { ScopeBadges, ScopePicker } from "./PeerScopes";
+import { PermissionSummary, ScopePicker } from "./PeerScopes";
 
 /**
  * Pairing with other CompHost instances: one makes a code, the other pastes
@@ -36,8 +44,6 @@ export default function PeersSettings() {
 	// What the other server may do here: for a code this server makes, and for one it uses.
 	const [inviteScopes, setInviteScopes] = useState<PeerScope[]>(["fleet.view"]);
 	const [pairScopes, setPairScopes] = useState<PeerScope[]>(["fleet.view"]);
-	const [editing, setEditing] = useState(0);
-	const [editScopes, setEditScopes] = useState<PeerScope[]>([]);
 	const [busy, setBusy] = useState("");
 	const [error, setError] = useState<ReactNode | null>(null);
 	const [notice, setNotice] = useState<ReactNode | null>(null);
@@ -61,6 +67,17 @@ export default function PeersSettings() {
 	};
 
 	const origin = window.location.origin;
+	const self = peers.data?.self || window.location.hostname;
+
+	const changeScopes = (p: Peer) =>
+		showPeerScopesModal({ self, peer: p }).then((saved) => {
+			if (!saved) return;
+			setError(null);
+			setNotice(
+				<T id={saved.told ? "peers.scopes-saved" : "peers.scopes-saved-untold"} data={{ name: p.name }} />,
+			);
+			queryClient.invalidateQueries({ queryKey: ["peers"] });
+		});
 
 	return (
 		<div className="card-body">
@@ -107,32 +124,31 @@ export default function PeersSettings() {
 			</div>
 
 			{peers.data?.peers.length ? (
-				<table className="table table-sm mb-4">
-					<thead>
-						<tr>
-							<th>
-								<T id="settings.peers.instance" />
-							</th>
-							<th>
-								<T id="settings.peers.last-seen" />
-							</th>
-							<th />
-						</tr>
-					</thead>
-					<tbody>
-						{peers.data.peers.map((p) => (
-							<tr key={p.id}>
-								<td>
-									<div>{p.name}</div>
+				<div className="mb-4">
+					{peers.data.peers.map((p) => (
+						<div key={p.id} className="border rounded p-3 mb-3">
+							<div className="d-flex align-items-start gap-2 mb-2">
+								<div className="flex-fill">
+									<div className="fw-bold">{p.name}</div>
 									<div className="small text-secondary">
 										{p.url}
 										{p.meta?.version ? ` · ${p.meta.version}` : ""}
+										{" · "}
+										<T
+											id="settings.peers.seen"
+											data={{ at: p.lastSeen ? formatDateTime(p.lastSeen, locale) : "—" }}
+										/>
 										{p.pinned && (
 											<span className="badge bg-yellow-lt ms-1">
 												<T id="settings.peers.pinned" />
 											</span>
 										)}
 									</div>
+									{p.meta?.introducedBy ? (
+										<div className="small text-secondary">
+											<T id="peers.introduced" />
+										</div>
+									) : null}
 									{p.role !== "independent" && (
 										<div className="small mt-1">
 											<span className="badge bg-purple-lt me-1">
@@ -163,90 +179,12 @@ export default function PeersSettings() {
 											)}
 										</div>
 									)}
-									<div className="small mt-1">
-										<span className="text-secondary me-1">
-											<T id="peers.may-here" data={{ name: p.name }} />
-										</span>
-										<ScopeBadges scopes={p.scopes} />
-										<a
-											href="#"
-											className="ms-1"
-											onClick={(e) => {
-												e.preventDefault();
-												setEditing(editing === p.id ? 0 : p.id);
-												setEditScopes(p.scopes);
-											}}
-										>
-											<T id="peers.change" />
-										</a>
-									</div>
-									<div className="small mt-1">
-										<span className="text-secondary me-1">
-											<T id="peers.may-there" data={{ name: p.name }} />
-										</span>
-										{p.granted ? (
-											<ScopeBadges scopes={p.granted} />
-										) : (
-											<span className="text-secondary">
-												<T id="peers.may-there.unknown" />
-											</span>
-										)}
-									</div>
-									{p.meta?.introducedBy ? (
-										<div className="small text-secondary mt-1">
-											<T id="peers.introduced" />
-										</div>
-									) : null}
-									{editing === p.id && (
-										<div className="border rounded p-2 mt-2">
-											<div className="small fw-bold mb-1">
-												<T id="peers.may-here" data={{ name: p.name }} />
-											</div>
-											<ScopePicker
-												value={editScopes}
-												onChange={setEditScopes}
-												disabled={!!busy}
-											/>
-											<div className="d-flex gap-2 mt-1">
-												<Button
-													size="sm"
-													actionType="primary"
-													disabled={!!busy}
-													isLoading={busy === `scopes-${p.id}`}
-													onClick={() =>
-														run(`scopes-${p.id}`, async () => {
-															const r = await setPeerScopes(p.id, editScopes);
-															setEditing(0);
-															return (
-																<T
-																	id={
-																		r.told
-																			? "peers.scopes-saved"
-																			: "peers.scopes-saved-untold"
-																	}
-																	data={{ name: p.name }}
-																/>
-															);
-														})
-													}
-												>
-													<T id="save" />
-												</Button>
-												<Button size="sm" disabled={!!busy} onClick={() => setEditing(0)}>
-													<T id="cancel" />
-												</Button>
-											</div>
-										</div>
-									)}
-								</td>
-								<td className="small text-nowrap">
-									{p.lastSeen ? formatDateTime(p.lastSeen, locale) : "—"}
-								</td>
-								<td className="text-end text-nowrap">
-									<Button
-										size="sm"
+								</div>
+								<div className="d-flex gap-1" role="toolbar">
+									<IconButton
+										label="settings.peers.test"
+										icon={<IconPlugConnected size={18} />}
 										disabled={!!busy}
-										isLoading={busy === `test-${p.id}`}
 										onClick={() =>
 											run(`test-${p.id}`, async () => {
 												const r = await testPeer(p.id);
@@ -258,55 +196,44 @@ export default function PeersSettings() {
 												);
 											})
 										}
-									>
-										<IconPlugConnected size={14} className="me-1" />
-										<T id="settings.peers.test" />
-									</Button>{" "}
-									<Button size="sm" disabled={!!busy} onClick={() => showCopySettingsModal(p)}>
-										<IconTransfer size={14} className="me-1" />
-										<T id="settings.peers.copy-settings" />
-									</Button>{" "}
-									{p.role === "follower" && (
-										<>
-											<Button
-												size="sm"
-												disabled={!!busy}
-												onClick={() =>
-													showDeleteConfirmModal({
-														title: <T id="sync.stop-following" />,
-														onConfirm: () => stopFollowing(p.id).then(() => undefined),
-														invalidations: [["peers"]],
-														children: (
-															<T
-																id="sync.stop-following-confirm"
-																data={{ name: p.name }}
-															/>
-														),
-													})
-												}
-											>
-												<T id="sync.stop-following" />
-											</Button>{" "}
-										</>
+									/>
+									<IconButton
+										label="settings.peers.copy-settings"
+										icon={<IconTransfer size={18} />}
+										disabled={!!busy}
+										onClick={() => showCopySettingsModal(p)}
+									/>
+									{p.role === "follower" ? (
+										<IconButton
+											label="sync.stop-following"
+											icon={<IconRefreshOff size={18} />}
+											disabled={!!busy}
+											onClick={() =>
+												showDeleteConfirmModal({
+													title: <T id="sync.stop-following" />,
+													onConfirm: () => stopFollowing(p.id).then(() => undefined),
+													invalidations: [["peers"]],
+													children: (
+														<T id="sync.stop-following-confirm" data={{ name: p.name }} />
+													),
+												})
+											}
+										/>
+									) : (
+										<IconButton
+											label="sync.action"
+											icon={<IconRefresh size={18} />}
+											disabled={!!busy}
+											onClick={() =>
+												showPeerSyncModal(p).then(() =>
+													queryClient.invalidateQueries({ queryKey: ["peers"] }),
+												)
+											}
+										/>
 									)}
-									{p.role !== "follower" && (
-										<>
-											<Button
-												size="sm"
-												disabled={!!busy}
-												onClick={() =>
-													showPeerSyncModal(p).then(() =>
-														queryClient.invalidateQueries({ queryKey: ["peers"] }),
-													)
-												}
-											>
-												<IconRefresh size={14} className="me-1" />
-												<T id="sync.action" />
-											</Button>{" "}
-										</>
-									)}
-									<Button
-										size="sm"
+									<IconButton
+										label="settings.peers.unpair"
+										icon={<IconTrash size={18} />}
 										disabled={!!busy}
 										onClick={() =>
 											showDeleteConfirmModal({
@@ -318,21 +245,20 @@ export default function PeersSettings() {
 												),
 											})
 										}
-									>
-										<IconTrash size={14} />
-									</Button>
-								</td>
-							</tr>
-						))}
-					</tbody>
-				</table>
+									/>
+								</div>
+							</div>
+							<PermissionSummary self={self} peer={p} onChange={() => changeScopes(p)} />
+						</div>
+					))}
+				</div>
 			) : peers.data ? (
 				<p className="text-secondary small mb-4">
 					<T id="settings.peers.none" />
 				</p>
 			) : null}
 
-			{peers.data?.peers.length ? <PeerGroup peers={peers.data.peers} run={run} busy={busy} /> : null}
+			{peers.data?.peers.length ? <PeerGroup self={self} peers={peers.data.peers} run={run} busy={busy} /> : null}
 
 			<div className="row g-4">
 				<div className="col-md-6">
@@ -344,10 +270,12 @@ export default function PeersSettings() {
 					</p>
 					{!code && (
 						<div className="mb-2">
-							<div className="small fw-bold mb-1">
-								<T id="peers.pair-scopes" />
-							</div>
-							<ScopePicker value={inviteScopes} onChange={setInviteScopes} disabled={!!busy} />
+							<ScopePicker
+								heading={<T id="peers.pair-scopes" data={{ self }} />}
+								value={inviteScopes}
+								onChange={setInviteScopes}
+								disabled={!!busy}
+							/>
 						</div>
 					)}
 					{code ? (
@@ -395,10 +323,12 @@ export default function PeersSettings() {
 						onChange={(e) => setPaste(e.target.value.trim())}
 					/>
 					<div className="mb-2">
-						<div className="small fw-bold mb-1">
-							<T id="peers.pair-scopes" />
-						</div>
-						<ScopePicker value={pairScopes} onChange={setPairScopes} disabled={!!busy} />
+						<ScopePicker
+							heading={<T id="peers.pair-scopes" data={{ self }} />}
+							value={pairScopes}
+							onChange={setPairScopes}
+							disabled={!!busy}
+						/>
 					</div>
 					<label className="form-check mb-2">
 						<input

@@ -1343,6 +1343,24 @@
 	"password.show": {
 		"defaultMessage": "Show password"
 	},
+	"peers.allowed": {
+		"defaultMessage": "allowed"
+	},
+	"peers.area.fleet": {
+		"defaultMessage": "Fleet"
+	},
+	"peers.area.group": {
+		"defaultMessage": "Group"
+	},
+	"peers.area.settings": {
+		"defaultMessage": "Settings"
+	},
+	"peers.area.stacks": {
+		"defaultMessage": "Stacks"
+	},
+	"peers.area.trust": {
+		"defaultMessage": "Only for servers you run: these include passwords and keys"
+	},
 	"peers.category.access-lists": {
 		"defaultMessage": "Access lists"
 	},
@@ -1368,7 +1386,7 @@
 		"defaultMessage": "Users"
 	},
 	"peers.change": {
-		"defaultMessage": "change"
+		"defaultMessage": "Change"
 	},
 	"peers.choice.create": {
 		"defaultMessage": "Create"
@@ -1409,6 +1427,12 @@
 	"peers.copy.users-created": {
 		"defaultMessage": "These users were created with a random password. Pass them on or set new ones now — they aren't shown again."
 	},
+	"peers.decides.them": {
+		"defaultMessage": "{name}'s admin decides"
+	},
+	"peers.decides.you": {
+		"defaultMessage": "you decide"
+	},
 	"peers.group": {
 		"defaultMessage": "Group"
 	},
@@ -1416,13 +1440,13 @@
 		"defaultMessage": "Connect members"
 	},
 	"peers.group.help": {
-		"defaultMessage": "With this server as master, the members get paired with each other directly: each can see and run the others even while this server is down. A server becomes a member once its own admin allowed this server the group permission."
+		"defaultMessage": "With {self} as master, the members get paired with each other directly, so each can see and run the others even while {self} is down. A server can join once its admin has allowed {self} to pair members (Group, in its permissions)."
 	},
 	"peers.group.member-scopes": {
-		"defaultMessage": "What members may do on each other"
+		"defaultMessage": "What each member may do on the others"
 	},
 	"peers.group.no-consent": {
-		"defaultMessage": "({name} hasn't allowed this server to manage its group membership)"
+		"defaultMessage": "(hasn't allowed {self} to pair it with members yet)"
 	},
 	"peers.group.result.failed": {
 		"defaultMessage": "failed"
@@ -1445,59 +1469,56 @@
 	"peers.introduced": {
 		"defaultMessage": "Paired by its group master"
 	},
-	"peers.may-here": {
-		"defaultMessage": "{name} may here:"
-	},
-	"peers.may-there": {
-		"defaultMessage": "This server may on {name}:"
-	},
-	"peers.may-there.unknown": {
-		"defaultMessage": "not known yet (Test)"
+	"peers.not-allowed": {
+		"defaultMessage": "not allowed"
 	},
 	"peers.pair-scopes": {
-		"defaultMessage": "What the other server may do here"
+		"defaultMessage": "What the other server may do on {self}"
+	},
+	"peers.permissions.help": {
+		"defaultMessage": "Each server decides what the other may do on it. You set what {name} may do on {self}; {name}'s admin sets the other column, shown as {name} last said."
+	},
+	"peers.permissions.title": {
+		"defaultMessage": "Permissions between {self} and {name}"
 	},
 	"peers.scope.fleet.manage": {
-		"defaultMessage": "Run, stop, update and redeploy its stacks, and read their logs"
+		"defaultMessage": "Start, stop, update and redeploy the stacks, and read their logs"
 	},
 	"peers.scope.fleet.view": {
-		"defaultMessage": "See this server's health and stacks (Fleet)"
+		"defaultMessage": "See the health and stacks (Fleet page)"
 	},
 	"peers.scope.group": {
-		"defaultMessage": "Introduce this server to the other members of its group, and set what they may do here"
+		"defaultMessage": "Pair with the other members of its own group, and set what they may do"
 	},
 	"peers.scope.login": {
-		"defaultMessage": "Sign in here as an admin (Open on the Fleet page)"
-	},
-	"peers.scope.none": {
-		"defaultMessage": "nothing"
+		"defaultMessage": "Sign in as an admin, without a password (Open, on the Fleet page)"
 	},
 	"peers.scope.settings.read": {
-		"defaultMessage": "Copy this server's settings (Cloudflare, mail relay, users and more)"
+		"defaultMessage": "Read the settings, to copy them"
 	},
 	"peers.scope.settings.write": {
-		"defaultMessage": "Copy its settings to this server"
+		"defaultMessage": "Copy its own settings in, over the ones there"
 	},
 	"peers.scope.short.fleet.manage": {
-		"defaultMessage": "manage stacks"
+		"defaultMessage": "run"
 	},
 	"peers.scope.short.fleet.view": {
-		"defaultMessage": "fleet"
+		"defaultMessage": "see"
 	},
 	"peers.scope.short.group": {
-		"defaultMessage": "group"
+		"defaultMessage": "pair members"
 	},
 	"peers.scope.short.login": {
 		"defaultMessage": "sign in"
 	},
 	"peers.scope.short.settings.read": {
-		"defaultMessage": "read settings"
+		"defaultMessage": "read"
 	},
 	"peers.scope.short.settings.write": {
-		"defaultMessage": "write settings"
+		"defaultMessage": "write"
 	},
 	"peers.scope.short.stacks.receive": {
-		"defaultMessage": "receive stacks"
+		"defaultMessage": "move in"
 	},
 	"peers.scope.short.standby": {
 		"defaultMessage": "standby"
@@ -1506,13 +1527,13 @@
 		"defaultMessage": "sync"
 	},
 	"peers.scope.stacks.receive": {
-		"defaultMessage": "Move and copy stacks here, and keep their backups here"
+		"defaultMessage": "Move and copy its own stacks in, with their backups"
 	},
 	"peers.scope.standby": {
-		"defaultMessage": "Keep warm standby copies of its stacks here"
+		"defaultMessage": "Keep warm standby copies of its own stacks"
 	},
 	"peers.scope.sync": {
-		"defaultMessage": "Keep this server's settings in sync, as its master"
+		"defaultMessage": "Keep the settings in sync with its own, as master"
 	},
 	"peers.scopes-saved": {
 		"defaultMessage": "Saved. {name} was told."
@@ -1528,6 +1549,12 @@
 	},
 	"peers.status.same": {
 		"defaultMessage": "same"
+	},
+	"peers.unknown": {
+		"defaultMessage": "Not known yet: Test asks {name}"
+	},
+	"peers.who-where": {
+		"defaultMessage": "Who → where"
 	},
 	"permissions.hidden": {
 		"defaultMessage": "Hidden"
@@ -1877,12 +1904,6 @@
 	"settings.peers.help": {
 		"defaultMessage": "Pair this CompHost with another one to see and run both from one place, copy settings and move or copy stacks with their data. Each side decides what the other may do on it; a new pairing shares only the Fleet view until you allow more. Reading settings includes their secrets — allow that only to servers you run."
 	},
-	"settings.peers.instance": {
-		"defaultMessage": "Instance"
-	},
-	"settings.peers.last-seen": {
-		"defaultMessage": "Last seen"
-	},
 	"settings.peers.make-code": {
 		"defaultMessage": "Create a pairing code"
 	},
@@ -1900,6 +1921,9 @@
 	},
 	"settings.peers.pinned": {
 		"defaultMessage": "certificate pinned"
+	},
+	"settings.peers.seen": {
+		"defaultMessage": "last seen {at}"
 	},
 	"settings.peers.self-name": {
 		"defaultMessage": "This instance's name (as the others show it)"

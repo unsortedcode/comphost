@@ -21,10 +21,13 @@ type Results = Awaited<ReturnType<typeof connectPeerGroup>>["results"];
  * seeing and running each other when this server is gone.
  */
 export default function PeerGroup({
+	self,
 	peers,
 	run,
 	busy,
 }: {
+	/** this server's name */
+	self: string;
 	peers: Peer[];
 	run: (key: string, fn: () => Promise<ReactNode | undefined>) => Promise<void>;
 	busy: string;
@@ -48,7 +51,7 @@ export default function PeerGroup({
 				<T id="peers.group" />
 			</h4>
 			<p className="text-secondary small">
-				<T id="peers.group.help" />
+				<T id="peers.group.help" data={{ self }} />
 			</p>
 			<div className="mb-3">
 				{peers.map((p) => {
@@ -72,7 +75,7 @@ export default function PeerGroup({
 								{p.name}
 								{!consents && (
 									<span className="text-secondary ms-1">
-										<T id="peers.group.no-consent" data={{ name: p.name }} />
+										<T id="peers.group.no-consent" data={{ self }} />
 									</span>
 								)}
 							</span>
@@ -80,10 +83,13 @@ export default function PeerGroup({
 					);
 				})}
 			</div>
-			<div className="small fw-bold mb-1">
-				<T id="peers.group.member-scopes" />
-			</div>
-			<ScopePicker value={scopes} onChange={setScopes} disabled={!!busy} without={["group"]} />
+			<ScopePicker
+				heading={<T id="peers.group.member-scopes" />}
+				value={scopes}
+				onChange={setScopes}
+				disabled={!!busy}
+				without={["group"]}
+			/>
 			<div className="d-flex gap-2 mt-2">
 				<Button
 					size="sm"

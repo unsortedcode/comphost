@@ -11,6 +11,7 @@ export * from "./HelpModal";
 export * from "./HTTPCertificateModal";
 export * from "./MoveStackModal";
 export * from "./PasskeysModal";
+export * from "./PeerScopesModal";
 export * from "./PeerSyncModal";
 export * from "./PermissionsModal";
 export * from "./ProxyHostModal";

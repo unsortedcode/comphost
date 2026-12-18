@@ -397,8 +397,12 @@ update or restore they start, is checked first:
   settings (secrets included); write settings to it; keep its settings in sync
   as its master; manage its group membership. Both pairing forms ask what the
   other may do; a new pairing allows only the Fleet view, and pairings from
-  before 0.24 keep everything they could do. Each server's page also shows what
-  it may do on the other, and a refusal names the permission that's missing.
+  before 0.24 keep everything they could do. The permissions come in four
+  areas (Fleet, Stacks, Settings, Group). Each paired server shows both
+  directions in a short table by area ("bravo → alpha", "alpha → bravo") and
+  says who decides each; **Change** opens both directions side by side, one
+  line per permission, with this server's side to tick. A refusal names the
+  permission that's missing.
 - **Groups** — a server can act as master for others that allowed it the group
   permission: "Connect members" pairs every member with every other one
   directly (the master vouches for their pinned certificates) with the
