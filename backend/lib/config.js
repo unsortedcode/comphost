@@ -33,6 +33,11 @@ const configure = () => {
 			if (configData.database.engine === "mysql") {
 				configData.database.engine = mysqlEngine;
 			}
+			// Old config files name the sqlite3 package, which isn't shipped any
+			// more: better-sqlite3 opens the same file.
+			if (configData.database.knex?.client === legacySqliteClientName) {
+				configData.database.knex.client = sqliteClientName;
+			}
 
 			instance = configData;
 			instance.keys = getKeys();
@@ -187,7 +192,7 @@ const configGet = (key) => {
  */
 const isSqlite = () => {
 	instance === null && configure();
-	return instance.database.knex && [sqliteClientName, legacySqliteClientName].includes(instance.database.knex.client);
+	return instance.database.knex && instance.database.knex.client === sqliteClientName;
 };
 
 /**

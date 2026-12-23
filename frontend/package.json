@@ -1,6 +1,6 @@
 {
 	"name": "nginx-proxy-manager",
-	"version": "1.1.0",
+	"version": "1.1.1",
 	"type": "module",
 	"author": "Jamie Curnow <jc@jc21.com>",
 	"license": "MIT",
@@ -58,14 +58,14 @@
 		"@types/react-dom": "^19.2.3",
 		"@types/react-table": "^7.7.20",
 		"@vitejs/plugin-react": "^6.0.2",
-		"happy-dom": "^20.9.0",
-		"postcss": "^8.5.15",
+		"happy-dom": "^21.0.4",
+		"postcss": "^8.5.35",
 		"postcss-simple-vars": "^7.0.1",
 		"sass": "^1.100.0",
 		"tmp": "^0.2.7",
 		"typescript": "6.0.3",
-		"vite": "^8.0.16",
+		"vite": "^8.4.5",
 		"vite-plugin-checker": "^0.14.1",
-		"vitest": "^4.1.8"
+		"vitest": "^4.1.12"
 	}
 }
