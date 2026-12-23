@@ -449,7 +449,7 @@ const internalAccessList = {
 						if (item.password?.length) {
 							logger.info(`Adding: ${item.username}`);
 
-							utils.execFile('openssl', ['passwd', '-apr1', item.password])
+							utils.execFile('openssl', ['passwd', '-apr1', '--', item.password])
 								.then((res) => {
 									try {
 										fs.appendFileSync(htpasswdFile, `${item.username}:${res}\n`, {encoding: 'utf8'});

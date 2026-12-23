@@ -9,6 +9,7 @@ import internalRegistry from "./internal/registry.js";
 import internalSecrets from "./internal/secrets.js";
 import internalSettingsSync from "./internal/settings-sync.js";
 import internalSmtpRelay from "./internal/smtp-relay.js";
+import internalSocketHosts from "./internal/socket-hosts.js";
 import internalStandby from "./internal/standby.js";
 import { attachStackTerminal } from "./lib/ws/stack-terminal.js";
 import { global as logger } from "./logger.js";
@@ -18,6 +19,12 @@ import setup from "./setup.js";
 import internalAdminHsts from "./internal/admin-hsts.js";
 
 const IP_RANGES_FETCH_ENABLED = process.env.IP_RANGES_FETCH_ENABLED !== "false";
+
+// A promise nobody waits for must not take the service down: without this, one
+// failed request in the wrong place ends the process for everyone.
+process.on("unhandledRejection", (err) => {
+	logger.error(`Unhandled rejection: ${err?.stack || err}`);
+});
 
 async function appStart() {
 	return migrateUp()
@@ -44,6 +51,7 @@ async function appStart() {
 			});
 		})
 		.then(() => {
+			internalSocketHosts.close().catch((err) => logger.error(`Socket hosts: ${err.message}`));
 			internalCertificate.initTimer();
 			internalIpRanges.initTimer();
 			internalBackup.initTimer();

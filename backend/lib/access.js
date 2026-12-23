@@ -18,6 +18,7 @@ import userModel from "../models/user.js";
 import permsSchema from "./access/permissions.json" with { type: "json" };
 import roleSchema from "./access/roles.json" with { type: "json" };
 import errs from "./error.js";
+import { sessionEnded } from "./session.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -68,7 +69,7 @@ export default function (tokenString) {
 			if (user) {
 				// "Sign out everywhere" (or an admin's password reset) ended every
 				// session issued before then.
-				if (user.sessions_since && (Number(tokenData.iat) || 0) < user.sessions_since) {
+				if (sessionEnded(user, tokenData.iat)) {
 					throw new errs.AuthError("This session was signed out");
 				}
 				// make sure user has all scopes of the token

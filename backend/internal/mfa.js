@@ -14,6 +14,7 @@ import {
 	verifyRegistrationResponse,
 } from "@simplewebauthn/server";
 import errs from "../lib/error.js";
+import { sessionEnded } from "../lib/session.js";
 import { global as logger } from "../logger.js";
 import authModel from "../models/auth.js";
 import now from "../models/now_helper.js";
@@ -313,7 +314,8 @@ const internalMfa = {
 			.andWhere("is_deleted", 0)
 			.andWhere("is_disabled", 0)
 			.first();
-		if (!user) throw new errs.AuthError("Invalid challenge token");
+		// The password it was issued for may have been reset since.
+		if (!user || sessionEnded(user, data.iat)) throw new errs.AuthError("Invalid challenge token");
 		return user;
 	},
 

@@ -21,12 +21,17 @@ import { consumeTicket } from "./ticket.js";
 
 // Backend path AFTER nginx strips /api. Frontend connects to /api/stacks/terminal.
 const WS_PATH = "/stacks/terminal";
+/** Keystrokes, pastes and window sizes: nothing a terminal sends is bigger. */
+const MAX_MESSAGE_BYTES = 1024 * 1024;
 
 export function attachStackTerminal(server) {
-	const wss = new WebSocketServer({ server, path: WS_PATH });
+	const wss = new WebSocketServer({ server, path: WS_PATH, maxPayload: MAX_MESSAGE_BYTES });
 
 	wss.on("connection", async (ws, req) => {
 		let terminal = null;
+		// Before anything else, for refused connections too: an "error" nobody
+		// listens for ends the process, and any malformed frame raises one.
+		ws.on("error", () => terminal?.kill());
 		try {
 			const url = new URL(req.url, "http://localhost");
 			// Authorisation happened when the ticket was issued; redeeming it here
@@ -62,15 +67,14 @@ export function attachStackTerminal(server) {
 				} catch {
 					return;
 				}
-				if (msg.type === "input") {
-					terminal.write(msg.data);
-				} else if (msg.type === "resize") {
+				if (msg?.type === "input") {
+					if (typeof msg.data === "string") terminal.write(msg.data);
+				} else if (msg?.type === "resize") {
 					terminal.resize(msg.cols, msg.rows);
 				}
 			});
 
 			ws.on("close", () => terminal?.kill());
-			ws.on("error", () => terminal?.kill());
 		} catch (err) {
 			logger.error(`Stack terminal WS error: ${err.message}`);
 			try {

@@ -944,9 +944,6 @@
 	"login.sso": {
 		"defaultMessage": "Sign in with {provider}"
 	},
-	"login.sso-error.busy": {
-		"defaultMessage": "Too many sign-ins are under way. Try again in a minute."
-	},
 	"login.sso-error.denied": {
 		"defaultMessage": "The identity provider didn't sign you in."
 	},

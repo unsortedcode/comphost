@@ -1008,7 +1008,7 @@ router
 					additionalProperties: false,
 					required: ["service"],
 					properties: {
-						service: { type: "string", minLength: 1, maxLength: 255 },
+						service: { type: "string", maxLength: 255, pattern: "^[a-zA-Z0-9_][a-zA-Z0-9._-]*$" },
 						shell: { type: "string", enum: ["sh", "bash"] },
 					},
 				},

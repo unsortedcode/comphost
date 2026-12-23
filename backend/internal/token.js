@@ -1,7 +1,9 @@
 import crypto from "node:crypto";
+import bcrypt from "bcrypt";
 import _ from "lodash";
 import errs from "../lib/error.js";
 import { parseDatePeriod } from "../lib/helpers.js";
+import { sessionEnded } from "../lib/session.js";
 import authModel from "../models/auth.js";
 import TokenModel from "../models/token.js";
 import userModel from "../models/user.js";
@@ -25,6 +27,12 @@ const cappedExpiry = (expiry) => {
 	return until.valueOf() - Date.now() > MAX_TOKEN_MS ? "7d" : wanted;
 };
 
+/**
+ * Compared against when there is no such account, so both answers take as long:
+ * the hash of random bytes nobody kept, at the cost models/auth.js uses.
+ */
+const NO_ACCOUNT_HASH = "$2b$13$koZ9NzwqZFJhaTif3JL.guWPMAYWBzqKtoTW/CzNAasBi36HCzmXW";
+
 export default {
 	/**
 	 * @param   {Object} data
@@ -43,9 +51,11 @@ export default {
 		data.expiry = cappedExpiry(data.expiry);
 
 		loginGuard.check(data.identity, source);
-		const refuse = (message, i18n) => {
+		// One answer for a wrong password and for an account that doesn't exist:
+		// which addresses have an account here is nobody's business.
+		const refuse = () => {
 			loginGuard.failed(data.identity, source);
-			return new errs.AuthError(message, i18n);
+			return new errs.AuthError(ERROR_MESSAGE_INVALID_AUTH, ERROR_MESSAGE_INVALID_AUTH_I18N);
 		};
 
 		const user = await userModel
@@ -55,19 +65,17 @@ export default {
 			.andWhere("is_disabled", 0)
 			.first();
 
-		if (!user) {
-			throw refuse(ERROR_MESSAGE_INVALID_AUTH);
-		}
-
-		const auth = await authModel.query().where("user_id", "=", user.id).where("type", "=", "password").first();
-
+		const auth = user
+			? await authModel.query().where("user_id", "=", user.id).where("type", "=", "password").first()
+			: null;
 		if (!auth) {
-			throw refuse(ERROR_MESSAGE_INVALID_AUTH);
+			await bcrypt.compare(String(data.secret), NO_ACCOUNT_HASH);
+			throw refuse();
 		}
 
 		const valid = await auth.verifyPassword(data.secret);
 		if (!valid) {
-			throw refuse(ERROR_MESSAGE_INVALID_AUTH, ERROR_MESSAGE_INVALID_AUTH_I18N);
+			throw refuse();
 		}
 
 		if (data.scope !== "user" && _.indexOf(user.roles, data.scope) === -1) {
@@ -144,7 +152,12 @@ export default {
 				.andWhere("is_deleted", 0)
 				.andWhere("is_disabled", 0)
 				.first();
-			if (!current) throw new errs.AuthError("This account is no longer active");
+			// 401: the app goes to the sign-in page.
+			if (!current) throw new errs.AuthenticationRequiredError("This account is no longer active");
+			// Nor is a session that was signed out: it would come back as a new one.
+			if (sessionEnded(current, access.token.get("iat"))) {
+				throw new errs.AuthenticationRequiredError("This session was signed out");
+			}
 			// Create a moment of the expiry expression
 			const expiry = parseDatePeriod(thisData.expiry);
 			if (expiry === null) {
@@ -223,7 +236,7 @@ export default {
 			.andWhere("is_deleted", 0)
 			.andWhere("is_disabled", 0)
 			.first();
-		if (!user) {
+		if (!user || sessionEnded(user, tokenData.iat)) {
 			throw new errs.AuthError("Invalid challenge token");
 		}
 		loginGuard.check(user.email, source);

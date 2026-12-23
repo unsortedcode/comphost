@@ -118,7 +118,6 @@ function TwoFactorForm() {
 /** Why an SSO sign-in came back refused (/login?sso=code), read once from the address. */
 const SSO_ERRORS = [
 	"off",
-	"busy",
 	"unreachable",
 	"expired",
 	"denied",

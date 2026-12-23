@@ -29,6 +29,24 @@ const token = (what, value, { optional = false } = {}) => {
 	if (String(value).length > 2048 || !TOKEN.test(String(value))) fail(what, value);
 };
 
+/** nginx takes `unix:/path` where a host name goes, whatever its case. */
+const isSocket = (value) => /^\s*unix:/i.test(String(value ?? ""));
+
+/** Does a proxy host send any of its traffic to a unix socket on this server? */
+export const socketTargetsOf = (host) =>
+	[host?.forward_host, ...(host?.locations || []).map((l) => l?.forward_host)].filter(isSocket).map(String);
+
+/**
+ * A host forwards to a machine, never to a socket: Docker's is within nginx's
+ * reach, and whoever can talk to that owns the server. Not for admins either —
+ * they have the custom nginx configuration if they really mean it.
+ */
+export const refuseSocketTargets = (host) => {
+	if (socketTargetsOf(host).length) {
+		throw new errs.ValidationError("Forward host must be a host name or an IP address, not a unix socket");
+	}
+};
+
 const port = (what, value) => {
 	if (value === undefined || value === null) return;
 	const n = Number(value);
@@ -65,6 +83,7 @@ const MODELS = { proxy: proxyHostModel, redirection: redirectionHostModel, dead:
 export const checkHostInput = async (access, kind, data) => {
 	const d = data || {};
 	if (kind === "stream") {
+		refuseSocketTargets({ forward_host: d.forwarding_host });
 		token("Forward host", d.forwarding_host, { optional: d.forwarding_host === undefined });
 		port("Forward port", d.forwarding_port);
 		port("Incoming port", d.incoming_port);
@@ -72,6 +91,7 @@ export const checkHostInput = async (access, kind, data) => {
 	}
 	domains(d.domain_names);
 	if (kind === "proxy") {
+		refuseSocketTargets(d);
 		token("Forward host", d.forward_host, { optional: d.forward_host === undefined });
 		port("Forward port", d.forward_port);
 		scheme(d.forward_scheme);

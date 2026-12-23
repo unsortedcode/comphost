@@ -113,7 +113,11 @@ const sendFile = async (req, res, file) => {
 		res.end();
 		return;
 	}
-	fs.createReadStream(file, { start, end }).pipe(res);
+	// The file may go while it's being sent (restic prunes), or the caller hang up.
+	await pipeline(fs.createReadStream(file, { start, end }), res).catch((err) => {
+		debug(logger, `peer repo ${req.path}: ${err.message}`);
+		res.destroy();
+	});
 };
 
 /** Write the request body to `file`, atomically (temp file + rename), within the limits. */

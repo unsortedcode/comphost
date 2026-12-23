@@ -1,7 +1,7 @@
 import _ from "lodash";
 import errs from "../lib/error.js";
 import { castJsonIfNeed } from "../lib/helpers.js";
-import { checkHostInput } from "../lib/nginx-input.js";
+import { checkHostInput, refuseSocketTargets } from "../lib/nginx-input.js";
 import utils from "../lib/utils.js";
 import proxyHostModel from "../models/proxy_host.js";
 import internalAuditLog from "./audit-log.js";
@@ -344,6 +344,8 @@ const internalProxyHost = {
 				if (row.enabled) {
 					throw new errs.ValidationError("Host is already enabled");
 				}
+				// One made before 1.1.2 may still point at a socket.
+				refuseSocketTargets(row);
 
 				row.enabled = 1;
 

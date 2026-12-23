@@ -6,6 +6,7 @@
 // The admin must be a fresh first admin without a second factor; the script
 // sets one up. Needs only Node 22 (fetch, crypto). Exits 1 on any failure.
 import crypto from "node:crypto";
+import net from "node:net";
 
 const [BASE = "http://127.0.0.1:81", EMAIL = "admin@example.com", PASSWORD = "changeme"] = process.argv.slice(2);
 const API = `${BASE.replace(/\/$/, "")}/api`;
@@ -163,6 +164,67 @@ check(
 const anon = await call("GET", "/users", {});
 check("the API needs a token", anon.status === 401 || anon.status === 403, why(anon));
 
+const unknown = await call("POST", "/tokens", { body: { identity: "nobody@example.com", secret: "not-it" } });
+const known = await call("POST", "/tokens", { body: { identity: EMAIL, secret: "not-it" } });
+check(
+	"a failed sign-in doesn't say whether the account exists",
+	unknown.status === known.status && JSON.stringify(unknown.json?.error) === JSON.stringify(known.json?.error),
+	`${why(unknown)} / ${why(known)}`,
+);
+
+// --- one bad request doesn't stop the service ----------------------------------------
+/** The API answers now, and still does a moment later. */
+const stillUp = async () => {
+	await new Promise((ok) => setTimeout(ok, 700));
+	return (await call("GET", "/").catch(() => null))?.status === 200;
+};
+for (const kind of ["proxy-hosts", "redirection-hosts", "dead-hosts", "streams"]) {
+	for (const action of ["enable", "disable"]) {
+		const r = await call("POST", `/nginx/${kind}/1/${action}`);
+		check(`${kind} ${action} needs a signed-in user`, r.status === 401 || r.status === 403, why(r));
+	}
+}
+check("…and refusing it leaves the service up", await stillUp());
+const badCookie = await call("GET", "/", { headers: { Cookie: "a=%E0%A4%A" } });
+check("a malformed cookie is no error", badCookie.status === 200, why(badCookie));
+/** Open the terminal WebSocket without a ticket and send a frame that isn't one. */
+const badFrame = await new Promise((done) => {
+	const { hostname, port, host } = new URL(BASE);
+	let answer = "";
+	const socket = net.connect(Number(port) || 80, hostname, () =>
+		socket.write(
+			`GET /api/stacks/terminal?ticket=none HTTP/1.1\r\nHost: ${host}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: ${crypto.randomBytes(16).toString("base64")}\r\nSec-WebSocket-Version: 13\r\n\r\n`,
+		),
+	);
+	socket.on("data", (d) => {
+		if (!answer) socket.write(Buffer.from([0xff, 0xff, 0, 0, 0, 0]));
+		answer += d.toString("latin1");
+	});
+	socket.on("error", () => null);
+	setTimeout(() => {
+		socket.destroy();
+		done(answer.split("\r\n")[0]);
+	}, 1000);
+});
+check("the terminal's WebSocket answers", badFrame.includes("101"), badFrame);
+check("…and a malformed frame leaves the service up", await stillUp());
+
+// --- hosts can't lead to the server itself -------------------------------------------
+const socketHost = await call("POST", "/nginx/proxy-hosts", {
+	token: admin,
+	body: {
+		domain_names: ["smoke-socket.invalid"],
+		forward_scheme: "http",
+		forward_host: "unix:/var/run/docker.sock:/version?x=",
+		forward_port: 80,
+	},
+});
+check(
+	"a proxy host can't forward to a unix socket",
+	socketHost.status === 400 && /socket/.test(socketHost.json?.error?.message || ""),
+	why(socketHost),
+);
+
 // --- a restricted user and the compose policy --------------------------------------
 const stamp = Date.now().toString(36);
 const userEmail = `smoke-${stamp}@example.com`;
@@ -239,6 +301,8 @@ if (user) {
 	check("an admin resets it", reset.json?.ok === true && reset.json?.removed_totp === true, why(reset));
 	const old = await call("GET", "/users/me", { token: user });
 	check("…which ends the user's sessions", [400, 401, 403].includes(old.status), why(old));
+	const renewed = await call("GET", "/tokens", { token: user });
+	check("…and they can't be renewed", renewed.status === 401, why(renewed));
 	const plain = await signIn(userEmail, userPassword);
 	check("…and they sign in with the password alone", !!plain.token);
 }

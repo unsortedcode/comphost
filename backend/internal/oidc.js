@@ -25,8 +25,25 @@ export class OidcError extends Error {
 	}
 }
 
-/** state → { nonce, verifier, to, at } */
+/** state → { nonce, verifier, to, at, source }, oldest first */
 const pending = new Map();
+/** Sign-ins one address may have open, and all of them together. */
+const MAX_PER_SOURCE = 20;
+const MAX_PENDING = 20000;
+
+/** Forget what expired, and the oldest ones over the limits: never refuse a new one. */
+const makeRoom = (source) => {
+	const mine = [];
+	for (const [k, v] of pending) {
+		if (Date.now() - v.at > STATE_MS) pending.delete(k);
+		else if (v.source === source) mine.push(k);
+	}
+	for (const k of mine.slice(0, Math.max(0, mine.length - MAX_PER_SOURCE + 1))) pending.delete(k);
+	for (const k of pending.keys()) {
+		if (pending.size < MAX_PENDING) break;
+		pending.delete(k);
+	}
+};
 /** issuer → { at, doc, jwks } */
 const discovered = new Map();
 
@@ -183,17 +200,20 @@ const internalOidc = {
 		return { label: c.label || "", start: `${trimSlash(c.baseUrl)}/api/oidc/start` };
 	},
 
-	/** Where to send the browser to sign in, and the state its cookie keeps. */
-	start: async (to) => {
+	/**
+	 * Where to send the browser to sign in, and the state its cookie keeps.
+	 * @param {string} to        where to go afterwards
+	 * @param {string} [source]  the browser's address
+	 */
+	start: async (to, source = "") => {
 		const c = await config();
 		if (!ready(c)) throw new OidcError("off");
 		const { doc } = await discover(c.issuer);
-		for (const [k, v] of pending) if (Date.now() - v.at > STATE_MS) pending.delete(k);
-		if (pending.size > 1000) throw new OidcError("busy");
+		makeRoom(source);
 		const state = b64url(randomBytes(24));
 		const nonce = b64url(randomBytes(24));
 		const verifier = b64url(randomBytes(48));
-		pending.set(state, { nonce, verifier, to, at: Date.now() });
+		pending.set(state, { nonce, verifier, to, at: Date.now(), source });
 		const url = new URL(doc.authorization_endpoint);
 		url.searchParams.set("response_type", "code");
 		url.searchParams.set("client_id", c.clientId);

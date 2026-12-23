@@ -78,7 +78,7 @@ emails when the original is down and fails over when you say so.
   socket, host networking, …); each refusal names its rule.
 - **Secrets encrypted at rest** with `COMPHOST_SECRET_KEY`.
 - The admin UI listens on `127.0.0.1:81` by default, the backend only on
-  loopback, and only the backend process can use the Docker socket.
+  loopback, and no host or stream can forward to the Docker socket.
 
 See [FEATURES.md](comphost-docs/FEATURES.md#hardening-notes) for the details.
 

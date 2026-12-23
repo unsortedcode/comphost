@@ -29,7 +29,7 @@ const toLogin = (res, code) => res.redirect(302, `/login?sso=${encodeURIComponen
 
 router.get("/start", async (req, res) => {
 	try {
-		const { url, state, secure } = await internalOidc.start(safePath(req.query.to));
+		const { url, state, secure } = await internalOidc.start(safePath(req.query.to), req.ip);
 		res.setHeader("Cache-Control", "no-store");
 		res.setHeader("Set-Cookie", stateCookie(state, secure || isSecure(req), 600));
 		res.redirect(302, url);

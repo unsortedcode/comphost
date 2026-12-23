@@ -287,8 +287,12 @@ update or restore they start, is checked first:
   so a container can't pose as another address to get past access lists. Behind
   another reverse proxy, add its address with `set_real_ip_from` in
   `/data/nginx/custom/http_top.conf`.
-- **Docker socket:** only the backend process can use it: it gets the socket's
-  group as a supplementary group, and nginx runs in a group of its own. CompHost
+- **Docker socket:** the backend gets the socket's group as a supplementary
+  group, and nginx runs in a group of its own. With `PUID`/`PGID` unset both run
+  as root, though, and nginx could open the socket too. So hosts and streams
+  can't forward to a unix socket (`unix:/…`), whoever sets them up, and one made
+  before 1.1.2 that leads to the Docker socket is disabled at start, with a line
+  in the log and the audit log. Only admins can write custom nginx config. CompHost
   no longer changes the host socket's group (which handed Docker to every host
   account in that group); a socket an older version changed is reported at
   start, with how to give it back.
@@ -561,3 +565,5 @@ update or restore they start, is checked first:
 - **Hardened admin surface** — CSP and security headers on the admin interface
   only, login rate limiting, single-use tickets for the terminal WebSocket
   instead of a token in the URL, and TOTP QR codes generated in the browser.
+  A failed sign-in gives the same answer whether or not the account exists, and
+  a session that was signed out can't be renewed.

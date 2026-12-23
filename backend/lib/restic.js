@@ -162,7 +162,12 @@ const run = (target, args, o = {}) => {
 			stderr += d.toString();
 			if (stderr.length > 64 * 1024) stderr = stderr.slice(-32 * 1024);
 		});
-		if (o.stdin) o.stdin.pipe(child.stdin);
+		if (o.stdin) {
+			// restic may exit early and say why; a broken pipe is no reason to crash.
+			child.stdin.on("error", () => null);
+			o.stdin.on("error", () => child.stdin.destroy());
+			o.stdin.pipe(child.stdin);
+		}
 		let timedOut = false;
 		const timer = o.timeoutMs
 			? setTimeout(() => {

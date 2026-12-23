@@ -550,6 +550,7 @@ const internalCertificate = {
 				return true;
 			});
 			archive.on("error", (err) => reject(err)).pipe(stream);
+			stream.on("error", reject);
 			stream.on("close", () => resolve());
 			archive.finalize();
 		});

@@ -25,6 +25,15 @@ export const CSRF_COOKIE = "comphost_csrf";
 
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
+/** A cookie's value; one that isn't valid percent-encoding is taken as it is. */
+const decode = (value) => {
+	try {
+		return decodeURIComponent(value);
+	} catch {
+		return value;
+	}
+};
+
 /**
  * Minimal cookie-header parser — avoids a dependency for one header.
  * @param   {Object} req
@@ -43,7 +52,7 @@ export const parseCookies = (req) => {
 		}
 		const name = part.slice(0, eq).trim();
 		if (name) {
-			out[name] = decodeURIComponent(part.slice(eq + 1).trim());
+			out[name] = decode(part.slice(eq + 1).trim());
 		}
 	}
 	return out;

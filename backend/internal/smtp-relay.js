@@ -9,7 +9,7 @@
 // "allow_other_containers".
 //
 //   service ──25/587──▶ nginx stream (comphost subnet only, PROXY protocol)
-//           ──▶ 127.0.0.1:2525 smtp-server (this file) ──▶ upstream via nodemailer
+//           ──▶ a unix socket, smtp-server (this file) ──▶ upstream via nodemailer
 //
 // nginx fronts the listener because the backend runs unprivileged and can't
 // bind 25. Delivery is pass-through: DATA is answered only once the upstream
@@ -18,6 +18,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import nodemailer from "nodemailer";
+import addressparser from "nodemailer/lib/addressparser";
 import { SMTPServer } from "smtp-server";
 import orchestrator from "../lib/compose/orchestrator.js";
 import errs from "../lib/error.js";
@@ -34,7 +35,12 @@ import internalSyncGuard from "./sync-guard.js";
 
 const SETTING_KEY = "smtp_relay";
 const COMPHOST_NETWORK = process.env.COMPHOST_NETWORK || "comphost";
-const LISTEN_PORT = 2525;
+/**
+ * Where nginx hands connections over. A socket, not a port: whoever connects is
+ * believed about the client's address (PROXY protocol), and a port on 127.0.0.1
+ * is within reach of any stream or proxy host someone sets up here.
+ */
+const LISTEN_SOCKET = "/tmp/comphost-smtp.sock";
 export const RELAY_PORTS = [25, 587];
 const ALIAS = "smtp";
 const NGINX_CONF = "/data/nginx/stream/comphost-smtp-relay.conf";
@@ -54,11 +60,10 @@ const recent = [];
 /** "Name <a@b>" → { name, address }; a bare address has no name. */
 const parseMailbox = (value) => {
 	const v = String(value || "").trim();
-	const m = v.match(/^(.*?)<([^>]*)>\s*$/);
-	if (m) {
-		return { name: m[1].trim(), address: m[2].trim() };
-	}
-	return { name: "", address: v };
+	// By index, not with a pattern: a sender could make one take hours.
+	const open = v.endsWith(">") ? v.indexOf("<", v.lastIndexOf(">", v.length - 2) + 1) : -1;
+	if (open < 0) return { name: "", address: v };
+	return { name: v.slice(0, open).trim(), address: v.slice(open + 1, -1).trim() };
 };
 
 /** How specific a route's match is: exact address, then @domain, then *. */
@@ -125,6 +130,27 @@ const rewriteSender = (raw, rewriteFrom, keepReplyTo) => {
 	}
 	const head = [...added, ...kept.flatMap((f) => f.lines)].join("\r\n");
 	return { raw: Buffer.from(head + (rest || "\r\n\r\n"), "latin1"), original };
+};
+
+/** A From: line longer than this isn't one. */
+const MAX_FROM_LENGTH = 4096;
+
+/**
+ * Every address a message shows as its sender: all From: lines, and all the
+ * addresses in each. Checking only the first would let a stack that may send as
+ * one address put another next to it. Null when a From: line is absurdly long.
+ * @param   {Buffer} raw  the message as received
+ * @returns {string[]|null}
+ */
+export const shownSenders = (raw) => {
+	const lines = splitMessage(raw)
+		.fields.filter((f) => f.name === "from")
+		.map(fieldValue);
+	if (lines.some((l) => l.length > MAX_FROM_LENGTH)) return null;
+	return lines
+		.flatMap((l) => addressparser(l, { flatten: true }))
+		.map((a) => a.address)
+		.filter(Boolean);
 };
 
 // --- network ------------------------------------------------------------------
@@ -258,9 +284,9 @@ const startServer = async (maxBytes) => {
 		banner: "CompHost SMTP relay",
 		authOptional: true,
 		disabledCommands: ["AUTH", "STARTTLS"],
-		// Only the local nginx front may send a PROXY header; it carries the
-		// real client address used for the subnet check below.
-		useProxy: ["127.0.0.1"],
+		// Only the local nginx front can reach the socket; its PROXY header
+		// carries the real client address used for the subnet check below.
+		useProxy: true,
 		size: maxBytes,
 		rejectOversized: true,
 		onConnect(session, callback) {
@@ -301,11 +327,14 @@ const startServer = async (maxBytes) => {
 				const to = session.envelope.rcptTo.map((r) => r.address);
 				const raw = Buffer.concat(chunks);
 				const who = session.comphost?.who || null;
-				// The From: line must be an allowed sender too, not just the envelope.
-				const headerFrom = splitMessage(raw).fields.find((f) => f.name === "from");
-				const shownFrom = headerFrom ? parseMailbox(fieldValue(headerFrom)).address : "";
-				if (session.comphost && shownFrom && !senderAllowed(session.comphost.senders, shownFrom)) {
-					const err = smtpError(550, `${who} may not send as ${shownFrom}`);
+				// What the From: line shows must be allowed too, not just the envelope.
+				const shown = shownSenders(raw);
+				const refused = shown?.find((a) => session.comphost && !senderAllowed(session.comphost.senders, a));
+				if (!shown || refused) {
+					const err = smtpError(
+						550,
+						shown ? `${who} may not send as ${refused}` : "The From: line is too long",
+					);
 					remember({ from, to: to.length, ok: false, stack: who, error: `550 ${err.message}` });
 					callback(err);
 					return;
@@ -336,9 +365,12 @@ const startServer = async (maxBytes) => {
 		status.error = err.message;
 		logger.error(`SMTP relay: ${err.message}`);
 	});
+	// One left behind by a process that was killed would be "in use".
+	fs.rmSync(LISTEN_SOCKET, { force: true });
 	await new Promise((resolve, reject) => {
-		server.listen(LISTEN_PORT, "127.0.0.1", resolve).once("error", reject);
+		server.listen(LISTEN_SOCKET, resolve).once("error", reject);
 	});
+	fs.chmodSync(LISTEN_SOCKET, 0o600);
 	status.listening = true;
 };
 
@@ -359,7 +391,7 @@ server {
 ${listen}
 	allow ${subnet};
 	deny all;
-	proxy_pass 127.0.0.1:${LISTEN_PORT};
+	proxy_pass unix:${LISTEN_SOCKET};
 	proxy_protocol on;
 }
 `,

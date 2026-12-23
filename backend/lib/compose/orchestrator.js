@@ -170,11 +170,15 @@ export const watchEvents = (onEvent) => {
  * @param   {...string} extra
  * @returns {import("node:child_process").ChildProcess}
  */
-export const spawnCompose = (stackPath, stacksDir, command, ...extra) =>
-	spawn("docker", getComposeOptions(stackPath, stacksDir, command, ...extra), {
+export const spawnCompose = (stackPath, stacksDir, command, ...extra) => {
+	const child = spawn("docker", getComposeOptions(stackPath, stacksDir, command, ...extra), {
 		cwd: stackPath,
 		env: childEnv(),
 	});
+	// If it can't start, "close" follows and ends the stream for the caller.
+	child.on("error", () => null);
+	return child;
+};
 
 /**
  * Tolerant parse of docker's `--format json` output, which is a JSON array in
