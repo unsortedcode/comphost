@@ -7,6 +7,7 @@ import Select, { type ActionMeta } from "react-select";
 import { type DNSProvider, getCloudflare } from "src/api/backend";
 import { useDnsProviders } from "src/hooks";
 import { intl, T } from "src/locale";
+import { noAutofill } from "src/modules/NoAutofill";
 import styles from "./DNSProviderFields.module.css";
 
 interface DNSProviderOption {
@@ -107,6 +108,7 @@ export function DNSProviderFields({ showBoundaryBox = false }: Props) {
 										<T id="certificates.dns.credentials" />
 									</label>
 									<CodeEditor
+										{...noAutofill}
 										language="bash"
 										id="dnsProviderCredentials"
 										padding={15}

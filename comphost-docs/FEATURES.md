@@ -41,10 +41,16 @@ unchanged and aren't repeated here — this is what the fork adds or fixes.
   failing later at deploy time.
 - `docker run` → compose import (composerize), for pasting commands out of a
   project's README.
-- Per-stack `.env` editor that reads the variables the compose file actually
-  references (`${VAR}`, `${VAR:-default}`), shows each inline default, and flags
-  the ones missing from `.env`. Names and values are validated server-side (no
-  line breaks, valid env-var names) so a bad entry can't corrupt the file.
+- Per-stack `.env` editor: the file's variables in file order (or A–Z), each
+  with its comments, then the ones the compose file references (`${VAR}`,
+  `${VAR:-default}`) and `.env` doesn't set, with their inline defaults. Saving
+  sets only the edited values, in place: comments, order, `export`, quoting and
+  line endings stay, and an unset variable left empty isn't written. The file is
+  read by compose's own rules (checked against compose by
+  `backend/test/env-file/run.js`), including values quoted over several lines.
+  Names and values are validated server-side, so a bad entry can't corrupt the
+  file. Password managers are asked to leave these fields alone, as in the other
+  settings that hold a secret for another system.
   **Generate** fills a value with a random password, a hex or base64 secret, a
   UUID, or an SSH key pair (Ed25519 or RSA, made by `ssh-keygen` on the server
   and not kept there): the private key goes in as one quoted line that compose

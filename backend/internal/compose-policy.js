@@ -14,6 +14,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { envNames } from "../lib/compose/env-file.js";
 import orchestrator from "../lib/compose/orchestrator.js";
 import errs from "../lib/error.js";
 import { isAdminAccess } from "../lib/nginx-input.js";
@@ -483,18 +484,24 @@ const evaluate = (model, { dir, project, policy, live, others }) => {
 	return out;
 };
 
-/** .env lines compose itself would obey. */
-const envViolations = (content) =>
-	String(content || "")
+/**
+ * .env settings compose itself would obey: every name it reads from the file
+ * (also NAME: value, and one behind a quoted value on the same line), and any
+ * line that starts like one, whatever is around it.
+ */
+const envViolations = (content) => {
+	const lines = String(content || "")
 		.split(/\r?\n/)
 		.map((l) =>
 			l
 				.replace(/^\s*export\s+/, "")
-				.split("=")[0]
+				.split(/[=:]/)[0]
 				.trim(),
-		)
+		);
+	return [...new Set([...envNames(content), ...lines])]
 		.filter((k) => ENV_KEYS_REFUSED.test(k))
 		.map((k) => ({ rule: "env-compose", where: ".env", message: `sets ${k}` }));
+};
 
 // --- the checks -----------------------------------------------------------------
 

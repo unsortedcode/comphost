@@ -170,6 +170,22 @@ export interface StackEnvVariable {
 	missing: boolean;
 	/** ${VAR:?…} / ${VAR?…}: deploy fails while it's missing. */
 	required: boolean;
+	/** Set in .env (possibly to nothing), as opposed to only used by the compose file. */
+	inFile: boolean;
+	/** The comment lines right above it, as they are in the file. */
+	comment: string;
+	/** Earlier comments, set off from it by a blank line: a heading, usually. */
+	section: string;
+	/** The comment behind the value. */
+	inlineComment: string;
+}
+
+/** A stack's .env: variables in file order, then those only the compose file uses. */
+export interface StackEnv {
+	content: string;
+	variables: StackEnvVariable[];
+	/** Comments after the last variable. */
+	trailingComment: string;
 }
 
 /** Which variables a compose file uses, checked against a .env — nothing is saved. */
@@ -180,14 +196,15 @@ export async function checkStackEnv(
 	return await api.post({ url: "/stacks/env-check", data: { composeContent, envContent } });
 }
 
-export async function getStackEnv(stackId: number): Promise<{ content: string; variables: StackEnvVariable[] }> {
+export async function getStackEnv(stackId: number): Promise<StackEnv> {
 	return await api.get({ url: `/stacks/${stackId}/env` });
 }
 
+/** Write the whole .env (content), or only the named values; the rest of the file stays as it is. */
 export async function setStackEnv(
 	stackId: number,
 	data: { content?: string; variables?: Array<{ name: string; value: string }> },
-): Promise<{ content: string; variables: StackEnvVariable[] }> {
+): Promise<StackEnv> {
 	return await api.put({ url: `/stacks/${stackId}/env`, data });
 }
 

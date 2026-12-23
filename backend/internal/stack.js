@@ -11,6 +11,7 @@ import proxyHostModel from "../models/proxy_host.js";
 import streamModel from "../models/stream.js";
 import { CREATED_FILE, composeStackNameRegex, statusConvert, statusFromStates, UNKNOWN } from "../lib/compose/constants.js";
 import { clearBusy, markBusy } from "../lib/compose/busy.js";
+import { envValueProblem, isEmptyEnvValue, readEnvFile, setEnvValues } from "../lib/compose/env-file.js";
 import orchestrator from "../lib/compose/orchestrator.js";
 import { global as logger } from "../logger.js";
 import internalAccessList from "./access-list.js";
@@ -89,20 +90,6 @@ const readComposeContent = (row) => {
 };
 
 /**
- * Values a .env file sets.
- * @param   {string} content
- * @returns {Object<string, string>}
- */
-const parseEnvContent = (content) => {
-	const set = {};
-	for (const line of String(content || "").split(/\r?\n/)) {
-		const m = line.match(/^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=(.*)$/);
-		if (m) set[m[1]] = m[2];
-	}
-	return set;
-};
-
-/**
  * Variables a RAW compose file references, in every form compose interpolates:
  * $VAR, ${VAR}, ${VAR-default}, ${VAR:-default}, ${VAR?msg}, ${VAR:?msg},
  * ${VAR+alt}, ${VAR:+alt}. `$$` is a literal dollar, not a variable. Read the
@@ -113,7 +100,7 @@ const parseEnvContent = (content) => {
 const referencedVariables = (raw) => {
 	const vars = new Map();
 	const text = String(raw || "").replace(/\$\$/g, "");
-	for (const m of text.matchAll(/\$\{([A-Za-z_][A-Za-z0-9_]*)(?:(:?)([-?+=])([^}]*))?\}/g)) {
+	for (const m of text.matchAll(/\$\{([A-Za-z_][A-Za-z0-9_]*)(?:(:?)([-?+=])((?:[^{}]|\{[^{}]*\})*))?\}/g)) {
 		const [, name, colon, op, arg] = m;
 		const prev = vars.get(name) || { defaultValue: "", required: false, nonEmpty: false };
 		vars.set(name, {
@@ -123,35 +110,63 @@ const referencedVariables = (raw) => {
 			nonEmpty: prev.nonEmpty || (op === "?" && colon === ":"),
 		});
 	}
-	for (const m of text.matchAll(/\$([A-Za-z_][A-Za-z0-9_]*)/g)) {
+	// $VAR, and the inner one of ${VAR:-${OTHER}}.
+	for (const m of text.matchAll(/\$\{?([A-Za-z_][A-Za-z0-9_]*)/g)) {
 		if (!vars.has(m[1])) vars.set(m[1], { defaultValue: "", required: false, nonEmpty: false });
 	}
 	return vars;
 };
 
 /**
- * What the .env editor and the pre-save check show: every variable the compose
- * file uses or .env sets, its value and default, and whether it's missing. A
- * missing *required* variable (${VAR:?…}) makes deploy fail.
+ * Does a service take the whole .env (`env_file: .env`)? Then every variable in
+ * it is used, whether or not the compose file names it.
+ * @param   {string} raw
+ * @returns {boolean}
+ */
+const passesEnvFile = (raw) => {
+	let indent = -1;
+	for (const line of String(raw || "").split(/\r?\n/)) {
+		if (!line.trim() || line.trim().startsWith("#")) continue;
+		const at = line.search(/\S/);
+		// Inside env_file: deeper lines, and list items at its own depth.
+		if (indent >= 0 && !(at > indent || (at === indent && line[at] === "-"))) indent = -1;
+		if (/^\s*(?:-\s+)?["']?env_file["']?\s*:/.test(line)) indent = at;
+		if (indent >= 0 && /(?:^|[\s"'[,:])(?:\.\/)?\.env(?:$|[\s"'\],}])/.test(line)) return true;
+	}
+	return false;
+};
+
+/**
+ * What the .env editor and the pre-save check show: what .env sets, in its own
+ * order with its comments, then what the compose file uses and .env doesn't
+ * set; each with its value and default, and whether it's missing. A missing
+ * *required* variable (${VAR:?…}) makes deploy fail.
  * @param   {string} raw         compose file content
  * @param   {string} envContent  .env content
  * @returns {Array<Object>}
  */
 const envVariables = (raw, envContent) => {
-	const set = parseEnvContent(envContent);
 	const referenced = referencedVariables(raw);
-	const names = new Set([...referenced.keys(), ...Object.keys(set)]);
-	return [...names].sort().map((name) => {
-		const ref = referenced.get(name);
+	const passed = passesEnvFile(raw);
+	const describe = (v, inFile) => {
+		const ref = referenced.get(v.name);
 		return {
-			name,
-			value: set[name] ?? "",
-			usedInCompose: !!ref,
+			...v,
+			inFile,
+			usedInCompose: !!ref || (inFile && passed),
 			defaultValue: ref?.defaultValue ?? "",
 			required: !!ref?.required,
-			missing: !!ref && (!(name in set) || (ref.nonEmpty && set[name] === "")),
+			missing: !!ref && (!inFile || (ref.nonEmpty && isEmptyEnvValue(v.value))),
 		};
-	});
+	};
+	const set = readEnvFile(envContent).variables;
+	const names = new Set(set.map((v) => v.name));
+	return [
+		...set.map((v) => describe(v, true)),
+		...[...referenced.keys()]
+			.filter((name) => !names.has(name))
+			.map((name) => describe({ name, value: "", comment: "", section: "", inlineComment: "" }, false)),
+	];
 };
 
 /** Names of required variables that have no value — deploy would fail on these. */
@@ -1123,7 +1138,7 @@ const internalStack = {
 	 * so the editor can show what's expected rather than a blank box.
 	 * @param   {Access} access
 	 * @param   {Number} id
-	 * @returns {Promise<{content: string, variables: Array<Object>}>}
+	 * @returns {Promise<{content: string, variables: Array<Object>, trailingComment: string}>}
 	 */
 	getEnv: (access, id) => {
 		return internalStackAccess
@@ -1134,12 +1149,18 @@ const internalStack = {
 				throw new errs.ItemNotFoundError(id);
 			}
 			const content = readEnvContent(row);
-			return { content, variables: envVariables(readComposeContent(row), content) };
+			return {
+				content,
+				variables: envVariables(readComposeContent(row), content),
+				trailingComment: readEnvFile(content).trailingComment,
+			};
 		});
 	},
 
 	/**
-	 * Write a stack's .env, either as raw content or as key/value pairs.
+	 * Write a stack's .env: the whole file as `content`, or only the values to
+	 * change as `variables`. Those are set in place: comments, order and every
+	 * variable not named stay as they are.
 	 * @param   {Access} access
 	 * @param   {Number} id
 	 * @param   {Object} data  { content? , variables?: [{name, value}] }
@@ -1153,22 +1174,27 @@ const internalStack = {
 					throw new errs.ItemNotFoundError(id);
 				}
 				let content = data.content;
-				if (content === undefined && Array.isArray(data.variables)) {
-					const vars = data.variables.filter((v) => v.name);
-					for (const v of vars) {
-						// A bad name or a newline in a value would write lines compose
-						// either ignores or misreads, so reject instead of corrupting .env.
-						if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(v.name)) {
+				if (content === undefined) {
+					// Neither one must not end up as an emptied file.
+					if (!Array.isArray(data.variables)) {
+						throw new errs.ValidationError("Give the .env's content, or the variables to set");
+					}
+					const current = readEnvContent(row);
+					const present = new Map(readEnvFile(current).variables.map((v) => [v.name, v.value]));
+					for (const v of data.variables) {
+						// A bad name or a stray line break would write lines compose
+						// either ignores or misreads, so reject instead of corrupting
+						// .env. What's in the file already isn't questioned.
+						if (!present.has(v.name) && !/^[A-Za-z_][A-Za-z0-9_]*$/.test(v.name)) {
 							throw new errs.ValidationError(`Invalid variable name: ${v.name}`);
 						}
-						if (/[\r\n]/.test(v.value ?? "")) {
-							throw new errs.ValidationError(`Value for ${v.name} must not contain line breaks`);
-						}
+						const problem = present.get(v.name) === v.value ? null : envValueProblem(v.value);
+						if (problem) throw new errs.ValidationError(`The value for ${v.name} ${problem}`);
 					}
-					content = `${vars.map((v) => `${v.name}=${v.value ?? ""}`).join("\n")}\n`;
+					content = setEnvValues(current, data.variables);
 				}
 				const verdict = await internalComposePolicy.assertSave(access, row, stackPathOf(row), {
-					env: content ?? "",
+					env: content,
 				});
 				writeEnvContent(row, content);
 				await internalComposePolicy.remember(access, row, stackPathOf(row), verdict.usage);

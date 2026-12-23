@@ -8,6 +8,7 @@ import { checkStackEnv, composerizeStack, type StackEnvVariable } from "src/api/
 import { Button, LoadingPage } from "src/components";
 import { useSetStack, useStack } from "src/hooks";
 import { intl, T } from "src/locale";
+import { noAutofill } from "src/modules/NoAutofill";
 import { showError, showObjectSuccess } from "src/notifications";
 
 export const editorStyle = {
@@ -241,6 +242,7 @@ export default function ComposeEditor() {
 												}}
 											>
 												<CodeEditor
+													{...noAutofill}
 													id="composeContent"
 													language="yaml"
 													padding={15}
@@ -285,6 +287,7 @@ export default function ComposeEditor() {
 													}}
 												>
 													<CodeEditor
+														{...noAutofill}
 														id="envContent"
 														language="bash"
 														padding={15}

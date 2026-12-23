@@ -4,6 +4,7 @@ import { Alert } from "react-bootstrap";
 import { type CloudflareConfig, getCloudflare, setCloudflare } from "src/api/backend";
 import { Button, ManagedNotice } from "src/components";
 import { T } from "src/locale";
+import { noAutofill } from "src/modules/NoAutofill";
 
 /**
  * Cloudflare API token config. The token lets CompHost create DNS records when
@@ -78,7 +79,8 @@ export default function CloudflareSettings() {
 				<input
 					type="password"
 					className="form-control"
-					autoComplete="off"
+					{...noAutofill}
+					autoComplete="new-password"
 					placeholder={cfg?.configured ? "•••••••• (leave blank to keep)" : "Cloudflare API token"}
 					value={token}
 					onChange={(e) => setToken(e.target.value)}

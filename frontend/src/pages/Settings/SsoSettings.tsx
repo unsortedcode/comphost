@@ -4,6 +4,7 @@ import { Alert } from "react-bootstrap";
 import { getOidcConfig, type OidcConfig, setOidcConfig } from "src/api/backend";
 import { Button } from "src/components";
 import { intl, T } from "src/locale";
+import { noAutofill } from "src/modules/NoAutofill";
 
 /**
  * Sign-in through an OpenID Connect provider. Users who already have an
@@ -156,6 +157,7 @@ export default function SsoSettings() {
 						<input
 							id="sso-secret"
 							type="password"
+							{...noAutofill}
 							autoComplete="new-password"
 							className="form-control"
 							value={form.clientSecret}

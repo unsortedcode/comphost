@@ -92,6 +92,13 @@ export default [
 		files: { "more.yaml": svc("    volumes: [./d:/d]\n") },
 	},
 	{ name: "COMPOSE_FILE in .env", rule: "env-compose", env: "COMPOSE_FILE=other.yaml\n", compose: svc("") },
+	{ name: "COMPOSE_FILE: in .env", rule: "env-compose", env: "COMPOSE_FILE: other.yaml\n", compose: svc("") },
+	{
+		name: "COMPOSE_FILE behind a quoted value in .env",
+		rule: "env-compose",
+		env: 'A="\n# " COMPOSE_FILE=other.yaml\n',
+		compose: svc(""),
+	},
 	{ name: "DOCKER_HOST in .env", rule: "env-compose", env: "DOCKER_HOST=tcp://1.2.3.4:2375\n", compose: svc("") },
 	{ name: "another project name", rule: "project-name", compose: `name: someoneelse\n${svc("")}` },
 

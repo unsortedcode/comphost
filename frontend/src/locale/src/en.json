@@ -2411,11 +2411,17 @@
 	"stack.env.check.required": {
 		"defaultMessage": "Required, no value yet: {names}. The stack is saved without them, but won't deploy until they're set."
 	},
+	"stack.env.default": {
+		"defaultMessage": "default: {value}"
+	},
+	"stack.env.empty": {
+		"defaultMessage": "set to an empty value"
+	},
 	"stack.env.file": {
 		"defaultMessage": ".env (optional)"
 	},
 	"stack.env.file.help": {
-		"defaultMessage": "Settings the compose file reads, one NAME=value per line. Written next to the compose file before it's checked."
+		"defaultMessage": "Settings the compose file reads, one NAME=value per line. Written next to the compose file as it is, comments included, before it's checked."
 	},
 	"stack.env.generate": {
 		"defaultMessage": "Generate"
@@ -2442,7 +2448,7 @@
 		"defaultMessage": "UUID"
 	},
 	"stack.env.help": {
-		"defaultMessage": "Values here are written to this stack's .env file, which compose reads when it deploys. Variables your compose file references are listed automatically."
+		"defaultMessage": "This stack's .env file, which compose reads when it deploys. Saving changes only the values you edit: comments, order and everything else in the file stay as they are."
 	},
 	"stack.env.missing": {
 		"defaultMessage": "referenced by compose but not set"
@@ -2456,6 +2462,21 @@
 	"stack.env.none": {
 		"defaultMessage": "This compose file doesn't reference any variables, and no .env exists yet."
 	},
+	"stack.env.not-in-file": {
+		"defaultMessage": "Used by the compose file, not in .env yet"
+	},
+	"stack.env.not-in-file.help": {
+		"defaultMessage": "Added to the end of .env once you give them a value."
+	},
+	"stack.env.order": {
+		"defaultMessage": "Order"
+	},
+	"stack.env.order.file": {
+		"defaultMessage": "File order"
+	},
+	"stack.env.order.name": {
+		"defaultMessage": "A–Z"
+	},
 	"stack.env.redeploy-hint": {
 		"defaultMessage": "Redeploy the stack for changes to take effect."
 	},
@@ -2467,6 +2488,9 @@
 	},
 	"stack.env.unused": {
 		"defaultMessage": "unused"
+	},
+	"stack.env.unused.help": {
+		"defaultMessage": "In .env, but the compose file doesn't use it"
 	},
 	"stack.env.upload": {
 		"defaultMessage": "Upload .env"

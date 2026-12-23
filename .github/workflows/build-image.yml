@@ -141,6 +141,11 @@ jobs:
       - name: Prepare the stacks folder
         run: sudo mkdir -p /opt/stacks
 
+      # The .env reader and writer agree with the compose in the image.
+      - name: .env reader and writer
+        run: |
+          docker run --rm --network none -w /app --entrypoint node comphost:scan test/env-file/run.js
+
       # Every compose policy fixture is refused by its rule, and accepted fixed.
       - name: Compose policy fixtures
         run: |

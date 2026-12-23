@@ -252,6 +252,11 @@ label.row {
 	color: var(--tblr-gray-400);
 }
 
+/* The primary blue as text on a dark surface; hovered or pressed it's the background. */
+[data-bs-theme="dark"] .btn-outline-primary:not(:hover, :active, .active) {
+	color: var(--tblr-link-color);
+}
+
 /* Tabler gives link-style buttons a fixed blue of their own, below 4.5:1 in both themes. */
 .btn-link {
 	color: var(--tblr-link-color);

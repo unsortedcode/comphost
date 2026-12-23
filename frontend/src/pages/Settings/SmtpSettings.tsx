@@ -17,6 +17,7 @@ import {
 import { Button, ManagedNotice } from "src/components";
 import { useLocaleState } from "src/context";
 import { formatDateTime, intl, T } from "src/locale";
+import { noAutofill } from "src/modules/NoAutofill";
 
 const EMPTY_UPSTREAM = { name: "", host: "", port: "587", security: "starttls", username: "", password: "" };
 interface RouteForm {
@@ -346,7 +347,7 @@ export default function SmtpSettings() {
 						{field(
 							"settings.smtp.username",
 							text(upstream.username, (v) => setUpstream({ ...upstream, username: v }), {
-								autoComplete: "off",
+								...noAutofill,
 							}),
 							"col-md-3",
 						)}
@@ -354,6 +355,7 @@ export default function SmtpSettings() {
 							"settings.smtp.password",
 							text(upstream.password, (v) => setUpstream({ ...upstream, password: v }), {
 								type: "password",
+								...noAutofill,
 								autoComplete: "new-password",
 								placeholder: upstream.id
 									? intl.formatMessage({ id: "settings.smtp.password-keep" })

@@ -7,6 +7,7 @@ import { exposeStackStreaming, getCloudflare, getStackServices, type StackServic
 import { Button } from "src/components";
 import { useStack, useStacks } from "src/hooks";
 import { T } from "src/locale";
+import { noAutofill } from "src/modules/NoAutofill";
 import { showObjectSuccess } from "src/notifications";
 
 /** id 0 asks which stack first (opened from the Domains page). */
@@ -219,10 +220,10 @@ const StackExposeModal = EasyModal.create(({ id: initialId, visible, remove }: P
 					{useBasicAuth && (
 						<div className="row mt-2">
 							<div className="col-6">
-								<input type="text" className="form-control" placeholder="username" autoComplete="off" value={authUser} onChange={(e) => setAuthUser(e.target.value)} />
+								<input type="text" className="form-control" placeholder="username" {...noAutofill} value={authUser} onChange={(e) => setAuthUser(e.target.value)} />
 							</div>
 							<div className="col-6">
-								<input type="password" className="form-control" placeholder="password" autoComplete="new-password" value={authPass} onChange={(e) => setAuthPass(e.target.value)} />
+								<input type="password" className="form-control" placeholder="password" {...noAutofill} autoComplete="new-password" value={authPass} onChange={(e) => setAuthPass(e.target.value)} />
 							</div>
 						</div>
 					)}

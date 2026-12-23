@@ -1,73 +1,114 @@
 import { IconAlertTriangle, IconArrowLeft } from "@tabler/icons-react";
-import { type ReactNode, useEffect, useState } from "react";
+import { Fragment, type ReactNode, useEffect, useState } from "react";
 import { Alert } from "react-bootstrap";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { getStackEnv, type StackEnvVariable, setStackEnv } from "src/api/backend";
+import { getStackEnv, type StackEnv, type StackEnvVariable, setStackEnv } from "src/api/backend";
 import { Button, Loading } from "src/components";
 import { useStack } from "src/hooks";
-import { T } from "src/locale";
+import { intl, T } from "src/locale";
 import { showObjectSuccess } from "src/notifications";
 import { SaveBar } from "./ComposeEditor";
 import EnvGenerate, { type Generated } from "./EnvGenerate";
+import EnvValue from "./EnvValue";
+
+type Order = "file" | "name";
+
+/** Comment lines as they are in the file, "#" and all, so a commented-out setting reads as one. */
+function Comment({ text }: { text: string }) {
+	return (
+		<div
+			className="small text-secondary font-monospace"
+			style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}
+		>
+			{text}
+		</div>
+	);
+}
+
+/** A row across the table, above the variable it belongs to. */
+function Above({ children }: { children: ReactNode }) {
+	return (
+		<tr>
+			<td colSpan={2} className="border-0 pt-3 pb-0">
+				{children}
+			</td>
+		</tr>
+	);
+}
 
 /**
- * A stack's .env on a page of its own. Rather than a blank text box, it lists
- * the variables the compose file actually references (with their inline
- * defaults) and flags any compose expects but .env doesn't define.
+ * A stack's .env on a page of its own: its variables in file order with their
+ * comments, then the ones the compose file uses and .env doesn't set (with
+ * their inline defaults). Only changed values are sent, and the server sets
+ * them in place, so the rest of the file survives a save.
  * Route: /stacks/:id/env.
  */
 export default function EnvEditor() {
 	const id = Number(useParams().id);
 	const navigate = useNavigate();
 	const { data: stack } = useStack(id);
-	const [vars, setVars] = useState<StackEnvVariable[] | null>(null);
+	const [env, setEnv] = useState<StackEnv | null>(null);
+	/** What was edited, by name; the rest is as loaded. */
+	const [edits, setEdits] = useState<ReadonlyMap<string, string>>(new Map());
+	/** Names a generated key pair added. */
+	const [added, setAdded] = useState<string[]>([]);
+	const [order, setOrder] = useState<Order>("file");
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<ReactNode | null>(null);
 	const back = `/stacks/${id}`;
 
+	const show = (r: StackEnv) => {
+		setEnv(r);
+		setEdits(new Map());
+		setAdded([]);
+	};
+
+	// biome-ignore lint/correctness/useExhaustiveDependencies: load once per stack
 	useEffect(() => {
+		setEnv(null);
 		getStackEnv(id)
-			.then((r) => setVars(r.variables))
+			.then(show)
 			.catch((e) => {
 				setError(e.message);
-				setVars([]);
+				show({ content: "", variables: [], trailingComment: "" });
 			});
 	}, [id]);
 
-	const patch = (name: string, value: string) =>
-		setVars((vs) => (vs || []).map((v) => (v.name === name ? { ...v, value } : v)));
+	const loaded: StackEnvVariable[] = [
+		...(env?.variables || []),
+		...added.map((name) => ({
+			name,
+			value: "",
+			usedInCompose: false,
+			missing: false,
+			required: false,
+			defaultValue: "",
+			inFile: false,
+			comment: "",
+			section: "",
+			inlineComment: "",
+		})),
+	];
+	const current = (v: StackEnvVariable) => edits.get(v.name) ?? v.value;
+	const changes = loaded.filter((v) => current(v) !== v.value).map((v) => ({ name: v.name, value: current(v) }));
+	const missing = loaded.filter((v) => v.missing).length;
+
+	const patch = (name: string, value: string) => setEdits((e) => new Map(e).set(name, value));
 
 	/** A generated value; an SSH key pair's public half goes into NAME_PUB (added if new). */
-	const fill = (name: string, g: Generated) =>
-		setVars((vs) => {
-			let next = (vs || []).map((v) => (v.name === name ? { ...v, value: g.value } : v));
-			if (g.extra) {
-				const extraName = `${name}${g.extra.suffix}`;
-				const extraValue = g.extra.value;
-				next = next.some((v) => v.name === extraName)
-					? next.map((v) => (v.name === extraName ? { ...v, value: extraValue } : v))
-					: [
-							...next,
-							{
-								name: extraName,
-								value: extraValue,
-								usedInCompose: false,
-								missing: false,
-								required: false,
-								defaultValue: "",
-							},
-						];
-			}
-			return next;
-		});
+	const fill = (name: string, g: Generated) => {
+		patch(name, g.value);
+		if (!g.extra) return;
+		const extraName = `${name}${g.extra.suffix}`;
+		if (!loaded.some((v) => v.name === extraName)) setAdded((a) => [...a, extraName]);
+		patch(extraName, g.extra.value);
+	};
 
 	const save = async () => {
-		if (!vars) return;
 		setBusy(true);
 		setError(null);
 		try {
-			const res = await setStackEnv(id, { variables: vars.map((v) => ({ name: v.name, value: v.value })) });
-			setVars(res.variables);
+			show(await setStackEnv(id, { variables: changes }));
 			showObjectSuccess("stack", "saved");
 		} catch (e: any) {
 			setError(e.message || "Save failed");
@@ -75,7 +116,57 @@ export default function EnvEditor() {
 		setBusy(false);
 	};
 
-	const missing = (vars || []).filter((v) => v.missing).length;
+	const row = (v: StackEnvVariable) => (
+		<tr>
+			<td style={{ width: "40%", overflowWrap: "anywhere" }} className="align-top">
+				<code className="small">{v.name}</code>
+				{v.inFile && !v.usedInCompose && (
+					<span
+						className="badge bg-secondary text-white ms-2"
+						title={intl.formatMessage({ id: "stack.env.unused.help" })}
+					>
+						<T id="stack.env.unused" />
+					</span>
+				)}
+				{v.missing && (
+					<div className={`small ${v.required ? "text-danger" : "text-warning"}`}>
+						<T id={v.required ? "stack.env.missing-required" : "stack.env.missing"} />
+					</div>
+				)}
+				{v.inFile && v.usedInCompose && !v.missing && v.value === "" && (
+					<div className="small text-secondary">
+						<T id="stack.env.empty" />
+					</div>
+				)}
+				{v.defaultValue && (
+					<div className="small text-secondary">
+						<T id="stack.env.default" data={{ value: v.defaultValue }} />
+					</div>
+				)}
+			</td>
+			<td className="align-top">
+				<div className="d-flex gap-1 align-items-start">
+					<EnvValue
+						name={v.name}
+						value={current(v)}
+						disabled={busy}
+						onChange={(value) => patch(v.name, value)}
+					/>
+					<EnvGenerate
+						stackId={id}
+						disabled={busy}
+						onGenerated={(g) => fill(v.name, g)}
+						onError={(m) => setError(m)}
+					/>
+				</div>
+				{v.inlineComment && <Comment text={v.inlineComment} />}
+			</td>
+		</tr>
+	);
+
+	const inFile = loaded.filter((v) => v.inFile);
+	const notInFile = loaded.filter((v) => !v.inFile);
+	const byName = [...loaded].sort((a, b) => a.name.localeCompare(b.name, "en"));
 
 	return (
 		<div className="mt-4">
@@ -91,6 +182,25 @@ export default function EnvEditor() {
 						<T id="stack.env.title" />
 						{stack?.name ? ` — ${stack.name}` : ""}
 					</h3>
+					{loaded.length > 1 && (
+						<div
+							className="btn-group btn-group-sm ms-auto"
+							role="group"
+							aria-label={intl.formatMessage({ id: "stack.env.order" })}
+						>
+							{(["file", "name"] as const).map((o) => (
+								<button
+									key={o}
+									type="button"
+									className={`btn btn-sm ${order === o ? "btn-primary" : "btn-outline-primary"}`}
+									aria-pressed={order === o}
+									onClick={() => setOrder(o)}
+								>
+									<T id={`stack.env.order.${o}`} />
+								</button>
+							))}
+						</div>
+					)}
 				</div>
 				<div className="card-body">
 					<Alert variant="danger" show={!!error} onClose={() => setError(null)} dismissible>
@@ -106,15 +216,15 @@ export default function EnvEditor() {
 						</Alert>
 					)}
 
-					{vars === null && <Loading noLogo />}
-					{vars?.length === 0 && (
+					{env === null && <Loading noLogo />}
+					{env && !loaded.length && (
 						<p className="text-secondary">
 							<T id="stack.env.none" />
 						</p>
 					)}
 
-					{!!vars?.length && (
-						<table className="table table-sm align-middle">
+					{!!loaded.length && (
+						<table className="table table-sm">
 							<thead>
 								<tr>
 									<th>
@@ -126,52 +236,55 @@ export default function EnvEditor() {
 								</tr>
 							</thead>
 							<tbody>
-								{vars.map((v) => (
-									<tr key={v.name}>
-										<td style={{ width: "40%" }}>
-											<code className="small">{v.name}</code>
-											{!v.usedInCompose && (
-												<span
-													className="badge bg-secondary text-white ms-2"
-													title="only in .env"
-												>
-													<T id="stack.env.unused" />
-												</span>
+								{order === "name" &&
+									byName.map((v) => (
+										<Fragment key={v.name}>
+											{v.comment && (
+												<Above>
+													<Comment text={v.comment} />
+												</Above>
 											)}
-											{v.missing && (
-												<div className={`small ${v.required ? "text-danger" : "text-warning"}`}>
-													<T
-														id={
-															v.required
-																? "stack.env.missing-required"
-																: "stack.env.missing"
-														}
-													/>
-													{v.defaultValue ? ` (default: ${v.defaultValue})` : ""}
-												</div>
+											{row(v)}
+										</Fragment>
+									))}
+								{order === "file" &&
+									inFile.map((v) => (
+										<Fragment key={v.name}>
+											{(v.section || v.comment) && (
+												<Above>
+													{v.section && (
+														<div className={v.comment ? "mb-3" : "mb-2"}>
+															<Comment text={v.section} />
+														</div>
+													)}
+													{v.comment && <Comment text={v.comment} />}
+												</Above>
 											)}
-										</td>
-										<td>
-											<div className="d-flex gap-1">
-												<input
-													className="form-control form-control-sm font-monospace"
-													value={v.value}
-													placeholder={v.defaultValue || ""}
-													onChange={(e) => patch(v.name, e.target.value)}
-												/>
-												<EnvGenerate
-													stackId={id}
-													disabled={busy}
-													onGenerated={(g) => fill(v.name, g)}
-													onError={(m) => setError(m)}
-												/>
+											{row(v)}
+										</Fragment>
+									))}
+								{order === "file" && env?.trailingComment && (
+									<Above>
+										<Comment text={env.trailingComment} />
+									</Above>
+								)}
+								{order === "file" && !!notInFile.length && !!inFile.length && (
+									<tr>
+										<td colSpan={2} className="border-0 pt-4 pb-1">
+											<strong>
+												<T id="stack.env.not-in-file" />
+											</strong>
+											<div className="small text-secondary">
+												<T id="stack.env.not-in-file.help" />
 											</div>
 										</td>
 									</tr>
-								))}
+								)}
+								{order === "file" && notInFile.map((v) => <Fragment key={v.name}>{row(v)}</Fragment>)}
 							</tbody>
 						</table>
 					)}
+					{env && !loaded.length && env.trailingComment && <Comment text={env.trailingComment} />}
 					<small className="form-hint">
 						<T id="stack.env.redeploy-hint" />
 					</small>
@@ -185,7 +298,7 @@ export default function EnvEditor() {
 						className="ms-auto"
 						onClick={save}
 						isLoading={busy}
-						disabled={busy || !vars?.length}
+						disabled={busy || !changes.length}
 					>
 						<T id="save" />
 					</Button>

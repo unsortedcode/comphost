@@ -4,6 +4,7 @@ import { Alert } from "react-bootstrap";
 import { createRegistry, deleteRegistry, getRegistries, type RegistryCredential } from "src/api/backend";
 import { Button, ManagedNotice } from "src/components";
 import { T } from "src/locale";
+import { noAutofill } from "src/modules/NoAutofill";
 
 /**
  * Private container-registry logins. Creating one runs `docker login` on the
@@ -110,7 +111,7 @@ export default function RegistriesSettings() {
 							<label className="form-label small mb-0">Username</label>
 							<input
 								className="form-control form-control-sm"
-								autoComplete="off"
+								{...noAutofill}
 								value={form.username}
 								onChange={(e) => set("username", e.target.value)}
 							/>
@@ -120,6 +121,7 @@ export default function RegistriesSettings() {
 							<input
 								type="password"
 								className="form-control form-control-sm"
+								{...noAutofill}
 								autoComplete="new-password"
 								value={form.secret}
 								onChange={(e) => set("secret", e.target.value)}
