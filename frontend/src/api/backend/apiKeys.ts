@@ -10,6 +10,10 @@ export interface ApiKey {
 	stacks: number[] | null;
 	createdOn: string;
 	createdBy: number;
+	/** The admin who made it. */
+	owner: string | null;
+	/** Why it is off: its admin was deleted, disabled, or is no longer an admin. */
+	ownerProblem: "deleted" | "disabled" | "not-admin" | null;
 	expiresOn: string | null;
 	lastUsedOn: string | null;
 	lastUsedIp: string | null;

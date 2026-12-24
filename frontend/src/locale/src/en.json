@@ -168,7 +168,7 @@
 		"defaultMessage": "Never"
 	},
 	"api-keys.help": {
-		"defaultMessage": "Keys for scripts and dashboards. With any key, /api/v1/stacks lists stacks with their status, updates, storage, CPU and memory, and domains; keys that may operate can also run them. Send the key in the Authorization header as Bearer, or in X-API-Key."
+		"defaultMessage": "Keys for scripts and dashboards. With any key, /api/v1/stacks lists stacks with their status, updates, storage, CPU and memory, and domains; keys that may operate can also run them. Send the key in the Authorization header as Bearer, or in X-API-Key. A key belongs to the admin who makes it, and stops working while they are disabled or once they are deleted or no longer an admin."
 	},
 	"api-keys.how-to-use": {
 		"defaultMessage": "Send it in the Authorization header as Bearer (or in X-API-Key), e.g. to /api/v1/stacks."
@@ -205,6 +205,21 @@
 	},
 	"api-keys.none": {
 		"defaultMessage": "No API keys yet."
+	},
+	"api-keys.off.deleted": {
+		"defaultMessage": "off: admin deleted"
+	},
+	"api-keys.off.disabled": {
+		"defaultMessage": "off: admin disabled"
+	},
+	"api-keys.off.help": {
+		"defaultMessage": "A key works only while the admin who made it is an active admin."
+	},
+	"api-keys.off.not-admin": {
+		"defaultMessage": "off: no longer an admin"
+	},
+	"api-keys.owner": {
+		"defaultMessage": "Admin"
 	},
 	"api-keys.revoke": {
 		"defaultMessage": "Revoke key"

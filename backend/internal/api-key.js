@@ -1,10 +1,12 @@
 // API keys for scripts and dashboards (/api/v1). A key is shown once, when it
 // is made; only its SHA-256 is stored. It reads, or also operates, all stacks or
-// a chosen few, until it expires or is revoked.
+// a chosen few, until it expires or is revoked, and only while the admin who
+// made it is one: disabled, deleted or no longer an admin turns it off.
 import { createHash, randomBytes } from "node:crypto";
 import errs from "../lib/error.js";
 import apiKeyModel from "../models/api_key.js";
 import stackModel from "../models/stack.js";
+import userModel from "../models/user.js";
 import internalAuditLog from "./audit-log.js";
 
 export const LEVELS = ["read", "operate"];
@@ -22,8 +24,19 @@ const isoUtc = (v) => (v ? `${String(v).replace(" ", "T")}Z` : null);
 
 const touched = new Map();
 
+/**
+ * Why a key made by this user doesn't work, or null when it does.
+ * @param   {Object|undefined} user  the maker's row
+ * @returns {"deleted"|"disabled"|"not-admin"|null}
+ */
+const ownerProblem = (user) => {
+	if (!user || user.is_deleted) return "deleted";
+	if (user.is_disabled) return "disabled";
+	return user.roles?.includes("admin") ? null : "not-admin";
+};
+
 /** What the API and the UI show of a key: never the hash. */
-const shape = (row) => ({
+const shape = (row, owner) => ({
 	id: row.id,
 	name: row.name,
 	prefix: row.prefix,
@@ -31,6 +44,8 @@ const shape = (row) => ({
 	stacks: Array.isArray(row.stacks) ? row.stacks : null,
 	created_on: row.created_on,
 	created_by: row.created_by,
+	owner: owner?.name || null,
+	owner_problem: ownerProblem(owner),
 	expires_on: isoUtc(row.expires_on),
 	last_used_on: isoUtc(row.last_used_on),
 	last_used_ip: row.last_used_ip || null,
@@ -43,7 +58,9 @@ const internalApiKey = {
 	list: async (access) => {
 		await access.can("settings:update");
 		const rows = await apiKeyModel.query().orderBy("name", "ASC");
-		return rows.map(shape);
+		const owners = await userModel.query().whereIn("id", [...new Set(rows.map((r) => r.created_by))]);
+		const byId = new Map(owners.map((u) => [u.id, u]));
+		return rows.map((row) => shape(row, byId.get(row.created_by)));
 	},
 
 	/**
@@ -88,7 +105,7 @@ const internalApiKey = {
 			object_id: row.id,
 			meta: { name, level, stacks: stacks ? stacks.length : "all", expires_on: isoUtc(expires) },
 		});
-		return { ...shape(row), key };
+		return { ...shape(row, await userModel.query().findById(row.created_by)), key };
 	},
 
 	revoke: async (access, id) => {
@@ -108,13 +125,15 @@ const internalApiKey = {
 
 	/**
 	 * The key a request carries, if it is valid: { id, name, level, stacks, created_by }.
-	 * Unknown, expired and malformed keys all answer null.
+	 * Unknown, expired and malformed keys all answer null, as does one whose
+	 * maker isn't an active admin (asked each time, so it takes effect at once).
 	 */
 	authenticate: async (key, ip) => {
 		if (typeof key !== "string" || !key.startsWith(PREFIX) || key.length > 200) return null;
 		const row = await apiKeyModel.query().where("hash", sha256(key)).first();
 		if (!row) return null;
 		if (row.expires_on && Date.parse(isoUtc(row.expires_on)) <= Date.now()) return null;
+		if (ownerProblem(await userModel.query().findById(row.created_by))) return null;
 		const last = touched.get(row.id) || 0;
 		if (Date.now() - last > TOUCH_MS) {
 			touched.set(row.id, Date.now());

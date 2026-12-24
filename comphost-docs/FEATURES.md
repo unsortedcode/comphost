@@ -502,7 +502,8 @@ update or restore they start, is checked first:
   can expire (30, 90 or 365 days, or never). A key is shown once when it is
   made; CompHost keeps only its SHA-256 and the first characters to tell keys
   apart, with when and from where each was last used. Revoking one takes
-  effect at once.
+  effect at once. A key belongs to the admin who made it: it stops working
+  while they are disabled, and for good once they are deleted.
   - `GET /api/v1` — this server's name, version and health (load, memory,
     disk, Docker), and what the key may do.
   - `GET /api/v1/stacks`, `GET /api/v1/stacks/<id>` — each stack's status,

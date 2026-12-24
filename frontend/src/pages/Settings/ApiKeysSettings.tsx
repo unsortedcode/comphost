@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { type ApiKey, getApiKeys, revokeApiKey } from "src/api/backend";
 import { Button, IconButton } from "src/components";
 import { useLocaleState } from "src/context";
-import { formatDateTime, T } from "src/locale";
+import { formatDateTime, intl, T } from "src/locale";
 import { showApiKeyModal, showDeleteConfirmModal } from "src/modals";
 
 const queryKey = ["api-keys"];
@@ -63,6 +63,9 @@ export default function ApiKeysSettings() {
 									<T id="api-keys.name" />
 								</th>
 								<th>
+									<T id="api-keys.owner" />
+								</th>
+								<th>
 									<T id="api-keys.level" />
 								</th>
 								<th>
@@ -83,6 +86,19 @@ export default function ApiKeysSettings() {
 									<td>
 										{k.name}
 										<div className="small text-secondary font-monospace">{k.prefix}…</div>
+									</td>
+									<td>
+										{k.owner}
+										{k.ownerProblem && (
+											<div>
+												<span
+													className="badge bg-red-lt"
+													title={intl.formatMessage({ id: "api-keys.off.help" })}
+												>
+													<T id={`api-keys.off.${k.ownerProblem}`} />
+												</span>
+											</div>
+										)}
 									</td>
 									<td>
 										<span

@@ -297,6 +297,41 @@ const readAct = await call("POST", "/v1/stacks/1/restart", { token: key });
 check("…but runs nothing", readAct.status === 403, why(readAct));
 const notAdmin = await call("GET", "/api-keys", { token: key });
 check("an API key isn't a session", notAdmin.status === 401 || notAdmin.status === 403, why(notAdmin));
+// A key belongs to the admin who made it.
+const ownerEmail = `smoke-admin-${stamp}@example.com`;
+const ownerMade = await call("POST", "/users", {
+	token: admin,
+	body: {
+		name: "Smoke Admin",
+		nickname: "smoke",
+		email: ownerEmail,
+		roles: ["admin"],
+		is_disabled: false,
+		auth: { type: "password", secret: userPassword },
+	},
+});
+const owner = (await signIn(ownerEmail, userPassword)).token;
+if (owner) await enableTotp(owner);
+const theirs = await call("POST", "/api-keys", { token: owner, body: { name: "theirs", level: "read", stacks: null } });
+const useTheirs = async () => (await call("GET", "/v1/stacks", { token: theirs.json?.key })).status;
+check("another admin's key works", (await useTheirs()) === 200, why(theirs));
+const setOwner = (body) => call("PUT", `/users/${ownerMade.json?.id}`, { token: admin, body });
+await setOwner({ is_disabled: true });
+check("…not while that admin is disabled", (await useTheirs()) === 401);
+await setOwner({ is_disabled: false });
+check("…again once they are enabled", (await useTheirs()) === 200);
+await setOwner({ roles: [] });
+check("…and not when they are no longer an admin", (await useTheirs()) === 401);
+await setOwner({ roles: ["admin"] });
+await call("DELETE", `/users/${ownerMade.json?.id}`, { token: admin });
+check("…or were deleted", (await useTheirs()) === 401);
+const offList = await call("GET", "/api-keys", { token: admin });
+check(
+	"the list says why it is off",
+	offList.json?.find?.((k) => k.id === theirs.json?.id)?.owner_problem === "deleted",
+	why(offList),
+);
+if (theirs.json?.id) await call("DELETE", `/api-keys/${theirs.json.id}`, { token: admin });
 if (keyMade.json?.id) await call("DELETE", `/api-keys/${keyMade.json.id}`, { token: admin });
 const revoked = await call("GET", "/v1/stacks", { token: key });
 check("a revoked key is refused", revoked.status === 401, why(revoked));
