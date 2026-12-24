@@ -857,14 +857,38 @@
 	"fleet.alert.updates": {
 		"defaultMessage": "{count, plural, one {# stack has} other {# stacks have}} image updates"
 	},
+	"fleet.by.servers": {
+		"defaultMessage": "By server"
+	},
+	"fleet.by.stacks": {
+		"defaultMessage": "By stack"
+	},
+	"fleet.column.server": {
+		"defaultMessage": "Server"
+	},
+	"fleet.column.stack": {
+		"defaultMessage": "Stack"
+	},
+	"fleet.column.status": {
+		"defaultMessage": "Status"
+	},
 	"fleet.confirm": {
 		"defaultMessage": "{action} {name}?"
+	},
+	"fleet.confirm-on": {
+		"defaultMessage": "{action} {name} on {server}?"
 	},
 	"fleet.disk": {
 		"defaultMessage": "Disk"
 	},
 	"fleet.drift": {
 		"defaultMessage": "{count} drift"
+	},
+	"fleet.filter.all": {
+		"defaultMessage": "All ({count})"
+	},
+	"fleet.filter.attention": {
+		"defaultMessage": "Needs attention ({count})"
 	},
 	"fleet.free": {
 		"defaultMessage": "{size} free"
@@ -878,8 +902,17 @@
 	"fleet.memory": {
 		"defaultMessage": "Memory"
 	},
+	"fleet.no-match": {
+		"defaultMessage": "No stacks match."
+	},
+	"fleet.not-listed": {
+		"defaultMessage": "{name}'s stacks aren't listed: {error}"
+	},
 	"fleet.open": {
 		"defaultMessage": "Open"
+	},
+	"fleet.open-stack": {
+		"defaultMessage": "Open on its server"
 	},
 	"fleet.refresh": {
 		"defaultMessage": "Refresh"
@@ -889,6 +922,9 @@
 	},
 	"fleet.role.master": {
 		"defaultMessage": "follows this server"
+	},
+	"fleet.search": {
+		"defaultMessage": "Search by stack, server or owner"
 	},
 	"fleet.stacks": {
 		"defaultMessage": "{count} stacks, {running} running"
@@ -901,6 +937,9 @@
 	},
 	"fleet.this": {
 		"defaultMessage": "this server"
+	},
+	"fleet.updates": {
+		"defaultMessage": "{count, plural, one {# update} other {# updates}}"
 	},
 	"fleet.view-only": {
 		"defaultMessage": "{name} lets this server see its stacks but not run them. Its admin can allow that under Settings → Paired instances."

@@ -285,7 +285,9 @@ const rawRequest = (url, method, path, o = {}) =>
 	});
 
 const errorFrom = (res, what) => {
-	const msg = res.json?.error?.message || res.json?.message || res.json?.raw || `HTTP ${res.status}`;
+	// Not CompHost's own answer but a web server's page in front of it: its title says it all.
+	const page = /<title>([^<]{1,200})<\/title>/i.exec(res.json?.raw || "")?.[1];
+	const msg = res.json?.error?.message || res.json?.message || page || res.json?.raw || `HTTP ${res.status}`;
 	return new errs.ValidationError(`${what}: ${msg}`);
 };
 
