@@ -20,7 +20,8 @@ const omissions = () => {
 	];
 };
 
-const DEFAULT_AVATAR = gravatar.url("admin@example.com", { default: "mm" });
+const avatarOf = (email) => `https:${gravatar.url(email, { default: "mm" })}`;
+const DEFAULT_AVATAR = avatarOf("admin@example.com");
 
 const internalUser = {
 	/**
@@ -43,7 +44,7 @@ const internalUser = {
 		}
 
 		await access.can("users:create", data);
-		data.avatar = gravatar.url(data.email, { default: "mm" });
+		data.avatar = avatarOf(data.email);
 
 		let user = await userModel.query().insertAndFetch(data).then(utils.omitRow(omissions()));
 		if (auth) {
@@ -142,7 +143,7 @@ const internalUser = {
 					);
 				}
 
-				data.avatar = gravatar.url(data.email || user.email, { default: "mm" });
+				data.avatar = avatarOf(data.email || user.email);
 				return userModel.query().patchAndFetchById(user.id, data).then(utils.omitRow(omissions()));
 			})
 			.then(() => {

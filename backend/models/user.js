@@ -28,6 +28,9 @@ class User extends Model {
 
 	$parseDatabaseJson(json) {
 		const thisJson = super.$parseDatabaseJson(json);
+		// Stored without a scheme (or with http), it would load over plain http on
+		// an admin page opened that way, which the page's policy doesn't allow.
+		if (thisJson.avatar) thisJson.avatar = thisJson.avatar.replace(/^(http:)?\/\//i, "https://");
 		return convertIntFieldsToBool(thisJson, boolFields);
 	}
 
