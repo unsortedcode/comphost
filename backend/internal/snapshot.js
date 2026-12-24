@@ -566,7 +566,7 @@ const internalSnapshot = {
 
 	policies: async (access, stackId) => {
 		const stack = await internalStackAccess.require(access, stackId, "viewer");
-		return (await policyModel.query().where("stack_id", stack.id)).map(withLists);
+		return (await policyModel.live().where("stack_id", stack.id)).map(withLists);
 	},
 
 	/** Create or update the policy for this stack and target (editor). */
@@ -669,7 +669,7 @@ const internalSnapshot = {
 	 */
 	duePolicies: async () => {
 		const { Cron } = await import("croner");
-		const rows = await policyModel.query().where("enabled", 1).andWhereNot("schedule_cron", "");
+		const rows = await policyModel.live().where("enabled", 1).andWhereNot("schedule_cron", "");
 		const nowMs = Date.now();
 		return rows.filter((p) => {
 			try {

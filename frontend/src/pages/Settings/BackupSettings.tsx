@@ -1,140 +1,121 @@
-import { IconDownload, IconKey, IconTrash } from "@tabler/icons-react";
-import { type ReactNode, useEffect, useState } from "react";
+import {
+	IconDownload,
+	IconKey,
+	IconPencil,
+	IconPlugConnected,
+	IconPlus,
+	IconShieldCheck,
+	IconTerminal2,
+	IconTrash,
+} from "@tabler/icons-react";
+import { useQuery } from "@tanstack/react-query";
+import { type ReactNode, useState } from "react";
 import { Alert } from "react-bootstrap";
 import {
 	type BackupTarget,
 	checkBackupTarget,
-	createBackupTarget,
 	deleteBackupTarget,
 	downloadConfigBackup,
 	downloadRecoveryKit,
-	getBackupTargets,
 	forgetBackupHostKey,
+	getBackupTargets,
 	testBackupTarget,
 } from "src/api/backend";
-import { Button, ManagedNotice } from "src/components";
-import { T } from "src/locale";
+import { Button, IconButton, ManagedBadge, ManagedNotice } from "src/components";
+import { useLocaleState } from "src/context";
+import { formatDateTime, T } from "src/locale";
+import { showBackupTargetKeyModal, showBackupTargetModal, showDeleteConfirmModal } from "src/modals";
+
+const queryKey = ["backup-targets"];
+
+/** Where a target is, in a line. */
+const placeOf = (t: BackupTarget) =>
+	t.type === "ssh"
+		? `${t.config.user}@${t.config.host}${Number(t.config.port || 22) === 22 ? "" : `:${t.config.port}`}:${t.config.path}`
+		: [t.config.endpoint, t.config.bucket, t.config.pathPrefix].filter(Boolean).join("/");
 
 /**
  * Backup settings: one-click config backup download, and the targets stack
- * backups go to (S3 or SSH/SFTP). What gets backed up, and when, is set per
- * stack on its page.
+ * backups go to (S3 or SSH/SFTP), added and changed in a dialog. What gets
+ * backed up, and when, is set per stack on its page.
  */
 export default function BackupSettings() {
-	const [busy, setBusy] = useState(false);
+	const { locale } = useLocaleState();
+	const targets = useQuery({ queryKey, queryFn: getBackupTargets });
+	const [downloading, setDownloading] = useState(false);
 	const [error, setError] = useState<ReactNode | null>(null);
-	const [targets, setTargets] = useState<BackupTarget[]>([]);
-	const [type, setType] = useState<"s3" | "ssh">("s3");
-	const [form, setForm] = useState<Record<string, string>>({ name: "" });
-	const [testing, setTesting] = useState(0);
-	const [testResult, setTestResult] = useState<{ ok: boolean; message: string } | null>(null);
-	const [testedId, setTestedId] = useState(0);
-	const [checking, setChecking] = useState(0);
-
-	const check = async (id: number) => {
-		setChecking(id);
-		setTestResult(null);
-		try {
-			const r = await checkBackupTarget(id);
-			setTestResult({ ok: r.ok, message: r.output });
-			load();
-		} catch (e: any) {
-			setTestResult({ ok: false, message: e.message });
-		}
-		setChecking(0);
-	};
-
-	const load = () => getBackupTargets().then(setTargets).catch((e) => setError(e.message));
-	// eslint-disable-next-line react-hooks/exhaustive-deps
-	useEffect(() => { load(); }, []);
+	/** What runs on which target now. */
+	const [busy, setBusy] = useState<{ id: number; what: "test" | "check" } | null>(null);
+	const [result, setResult] = useState<{ target: BackupTarget; ok: boolean; message: string } | null>(null);
 
 	const download = async () => {
-		setBusy(true);
+		setDownloading(true);
 		setError(null);
 		try {
 			await downloadConfigBackup();
 		} catch (e: any) {
-			setError(e.message || "Failed");
+			setError(e.message);
 		}
-		setBusy(false);
+		setDownloading(false);
 	};
 
-	const set = (k: string, v: string) => setForm((f) => ({ ...f, [k]: v }));
-
-	const addTarget = async () => {
-		setError(null);
-		const config: Record<string, any> =
-			type === "s3"
-				? {
-						endpoint: form.endpoint,
-						region: form.region || "us-east-1",
-						bucket: form.bucket,
-						path_prefix: form.path_prefix || "",
-						access_key_id: form.access_key_id,
-						secret_access_key: form.secret_access_key,
-					}
-				: {
-						host: form.host,
-						port: Number.parseInt(form.port, 10) || 22,
-						user: form.user,
-						path: form.path,
-						private_key: form.private_key,
-					};
+	const run = async (target: BackupTarget, what: "test" | "check") => {
+		setBusy({ id: target.id, what });
+		setResult(null);
 		try {
-			await createBackupTarget({
-				name: form.name,
-				type,
-				config,
-			} as any);
-			setForm({ name: "" });
-			load();
+			if (what === "test") {
+				setResult({ target, ...(await testBackupTarget(target.id)) });
+			} else {
+				const r = await checkBackupTarget(target.id);
+				setResult({ target, ok: r.ok, message: r.output });
+				targets.refetch();
+			}
 		} catch (e: any) {
-			setError(e.message || "Failed to add target");
+			setResult({ target, ok: false, message: e.message });
 		}
+		setBusy(null);
 	};
 
-	const test = async (id: number) => {
-		setTesting(id);
-		setTestResult(null);
-		setTestedId(id);
-		try {
-			setTestResult(await testBackupTarget(id));
-		} catch (e: any) {
-			setTestResult({ ok: false, message: e.message || "Test failed" });
-		}
-		setTesting(0);
-	};
+	const edit = (target?: BackupTarget) =>
+		showBackupTargetModal({ target }).then((saved) => {
+			if (!saved) return;
+			setResult(null);
+			targets.refetch();
+		});
+
+	const removeIt = (t: BackupTarget) =>
+		showDeleteConfirmModal({
+			tTitle: "settings.backup.remove-target",
+			tAction: "action.remove",
+			children: <T id="settings.backup.remove-target.confirm" data={{ name: t.name }} />,
+			onConfirm: async () => {
+				await deleteBackupTarget(t.id);
+				setResult(null);
+			},
+			invalidations: [queryKey, ["backup-target-choices"]],
+		});
 
 	// ssh refuses a server whose host key changed since the first connection.
 	const hostKeyChanged =
-		!!testResult &&
-		!testResult.ok &&
-		/host key|HOST IDENTIFICATION/i.test(testResult.message) &&
-		targets.some((t) => t.id === testedId && t.type === "ssh");
+		result && !result.ok && result.target.type === "ssh" && /host key|HOST IDENTIFICATION/i.test(result.message);
 
-	const trustNewKey = async () => {
-		await forgetBackupHostKey(testedId);
-		await test(testedId);
+	const trustNewKey = async (target: BackupTarget) => {
+		try {
+			await forgetBackupHostKey(target.id);
+			await run(target, "test");
+		} catch (e: any) {
+			setResult({ target, ok: false, message: e.message });
+		}
 	};
 
-	const remove = async (id: number) => {
-		await deleteBackupTarget(id);
-		load();
-	};
-
-	const field = (k: string, label: string, opts: { type?: string; placeholder?: string } = {}) => (
-		<div className="col-md-6 mb-2">
-			<label className="form-label small mb-0">{label}</label>
-			<input
-				type={opts.type || "text"}
-				className="form-control form-control-sm"
-				placeholder={opts.placeholder}
-				autoComplete="off"
-				value={form[k] || ""}
-				onChange={(e) => set(k, e.target.value)}
-			/>
-		</div>
-	);
+	const action = (t: BackupTarget, what: "test" | "check", icon: ReactNode) =>
+		busy?.id === t.id && busy.what === what ? (
+			<span className="btn btn-icon disabled">
+				<span className="spinner-border spinner-border-sm" role="status" />
+			</span>
+		) : (
+			<IconButton label={`settings.backup.${what}`} icon={icon} onClick={() => run(t, what)} disabled={!!busy} />
+		);
 
 	return (
 		<div className="card-body">
@@ -146,153 +127,137 @@ export default function BackupSettings() {
 				{error}
 			</Alert>
 
-			<p className="text-secondary">
-				<T id="settings.backup.config-help" />
-			</p>
-			<Button actionType="primary" onClick={download} isLoading={busy} disabled={busy}>
-				<IconDownload size={16} className="me-1" />
-				<T id="settings.backup.download-config" />
-			</Button>
-
-			<hr className="my-4" />
-
-			<h4>
-				<T id="settings.backup.targets" />
-			</h4>
+			<div className="d-flex align-items-center mb-2">
+				<h4 className="mb-0">
+					<T id="settings.backup.targets" />
+				</h4>
+				<Button size="sm" actionType="primary" className="ms-auto" onClick={() => edit()}>
+					<IconPlus size={16} className="me-1" />
+					<T id="settings.backup.add-target" />
+				</Button>
+			</div>
 			<p className="text-secondary">
 				<T id="settings.backup.targets-help" />
 			</p>
-
-			{targets.length > 0 && (
-				<table className="table table-sm">
-					<thead>
-						<tr>
-							<th>Name</th>
-							<th>Type</th>
-							<th>
-								<T id="settings.backup.repository" />
-							</th>
-							<th />
-						</tr>
-					</thead>
-					<tbody>
-						{targets.map((t) => (
-							<tr key={t.id}>
-								<td>{t.name}</td>
-								<td>{t.type === "ssh" ? "SSH (SFTP)" : "S3"}</td>
-								<td className="small text-secondary">
-									{t.meta?.lastMaintained ? (
-										<span className={t.meta.lastCheckOk ? "text-green" : "text-red"}>
-											<T
-												id={t.meta.lastCheckOk ? "settings.backup.check-ok" : "settings.backup.check-failed"}
-												data={{ date: new Date(t.meta.lastMaintained).toLocaleDateString() }}
-											/>
-										</span>
-									) : (
-										"—"
-									)}
-								</td>
-								<td className="text-end text-nowrap">
-									<Button size="sm" className="me-1" onClick={() => test(t.id)} isLoading={testing === t.id}>
-										<T id="settings.backup.test" />
-									</Button>
-									<Button size="sm" className="me-1" onClick={() => check(t.id)} isLoading={checking === t.id}>
-										<T id="settings.backup.check" />
-									</Button>
-									<Button size="sm" className="me-1" onClick={() => downloadRecoveryKit(t.id, t.name)}>
-										<IconKey size={14} className="me-1" />
-										<T id="settings.backup.recovery-kit" />
-									</Button>
-									<Button size="sm" onClick={() => remove(t.id)}>
-										<IconTrash size={14} />
-									</Button>
-								</td>
+			{targets.isError && <div className="text-danger">{(targets.error as Error).message}</div>}
+			{targets.isSuccess && !targets.data.length && (
+				<p className="text-secondary">
+					<T id="settings.backup.no-targets" />
+				</p>
+			)}
+			{!!targets.data?.length && (
+				<div className="table-responsive mb-3">
+					<table className="table table-vcenter card-table">
+						<thead>
+							<tr>
+								<th>
+									<T id="settings.backup.name" />
+								</th>
+								<th>
+									<T id="settings.backup.where" />
+								</th>
+								<th>
+									<T id="settings.backup.repository" />
+								</th>
+								<th className="w-1" />
 							</tr>
-						))}
-					</tbody>
-				</table>
+						</thead>
+						<tbody>
+							{targets.data.map((t) => (
+								<tr key={t.id}>
+									<td className="fw-medium">
+										{t.name}
+										<ManagedBadge category="backup-targets" id={t.id} />
+									</td>
+									<td>
+										<T id={`settings.backup.type.${t.type}`} />
+										<div className="small text-secondary" style={{ overflowWrap: "anywhere" }}>
+											{placeOf(t)}
+										</div>
+									</td>
+									<td className="small text-secondary">
+										{t.meta?.lastMaintained ? (
+											<span className={t.meta.lastCheckOk ? "text-green" : "text-red"}>
+												<T
+													id={
+														t.meta.lastCheckOk
+															? "settings.backup.check-ok"
+															: "settings.backup.check-failed"
+													}
+													data={{ date: formatDateTime(t.meta.lastMaintained, locale) }}
+												/>
+											</span>
+										) : (
+											<T id="settings.backup.unchecked" />
+										)}
+									</td>
+									<td className="text-nowrap">
+										<div className="d-flex gap-1 justify-content-end">
+											{action(t, "test", <IconPlugConnected size={18} />)}
+											{action(t, "check", <IconShieldCheck size={18} />)}
+											<IconButton
+												label="settings.backup.recovery-kit"
+												icon={<IconKey size={18} />}
+												onClick={() =>
+													downloadRecoveryKit(t.id, t.name).catch((e) => setError(e.message))
+												}
+											/>
+											{t.config?.publicKey && (
+												<IconButton
+													label="settings.backup.public-key"
+													icon={<IconTerminal2 size={18} />}
+													onClick={() => showBackupTargetKeyModal(t)}
+												/>
+											)}
+											<IconButton
+												label="settings.backup.edit-target"
+												icon={<IconPencil size={18} />}
+												onClick={() => edit(t)}
+												disabled={!!busy}
+											/>
+											<IconButton
+												label="settings.backup.remove-target"
+												icon={<IconTrash size={18} />}
+												onClick={() => removeIt(t)}
+												disabled={!!busy}
+											/>
+										</div>
+									</td>
+								</tr>
+							))}
+						</tbody>
+					</table>
+				</div>
 			)}
 
-			{testResult && (
-				<Alert variant={testResult.ok ? "success" : "danger"} onClose={() => setTestResult(null)} dismissible>
-					{testResult.message}
-					{hostKeyChanged && (
-						<div className="mt-2">
-							<div className="small mb-2">
-								<T id="settings.backup.host-key-changed" />
+			{result && (
+				<Alert variant={result.ok ? "success" : "danger"} onClose={() => setResult(null)} dismissible>
+					<div style={{ overflowWrap: "anywhere" }}>
+						<strong>{result.target.name}:</strong> {result.message}
+						{hostKeyChanged && (
+							<div className="mt-2">
+								<div className="small mb-2">
+									<T id="settings.backup.host-key-changed" />
+								</div>
+								<Button size="sm" onClick={() => trustNewKey(result.target)}>
+									<T id="settings.backup.trust-new-host-key" />
+								</Button>
 							</div>
-							<Button size="sm" onClick={trustNewKey}>
-								<T id="settings.backup.trust-new-host-key" />
-							</Button>
-						</div>
-					)}
+						)}
+					</div>
 				</Alert>
 			)}
 
-			{targets
-				.filter((t) => t.type === "ssh" && t.config?.publicKey)
-				.map((t) => (
-					<div className="mb-3" key={`pk-${t.id}`}>
-						<label className="form-label small mb-1">
-							{t.name}: <T id="settings.backup.public-key" />
-						</label>
-						<textarea
-							className="form-control form-control-sm font-monospace"
-							rows={2}
-							readOnly
-							value={t.config.publicKey}
-							onFocus={(e) => e.currentTarget.select()}
-						/>
-					</div>
-				))}
-
-			<div className="card bg-surface-secondary mt-2">
-				<div className="card-body">
-					<div className="row">
-						<div className="col-md-6 mb-2">
-							<label className="form-label small mb-0">Type</label>
-							<select
-								className="form-select form-select-sm"
-								value={type}
-								onChange={(e) => setType(e.target.value as "s3" | "ssh")}
-							>
-								<option value="s3">S3</option>
-								<option value="ssh">SSH (SFTP)</option>
-							</select>
-						</div>
-						{field("name", "Name", { placeholder: "my-backups" })}
-						{type === "s3" ? (
-							<>
-								{field("endpoint", "Endpoint", { placeholder: "https://s3.amazonaws.com" })}
-								{field("region", "Region", { placeholder: "us-east-1" })}
-								{field("bucket", "Bucket")}
-								{field("path_prefix", "Path prefix", { placeholder: "comphost" })}
-								{field("access_key_id", "Access Key ID")}
-								{field("secret_access_key", "Secret Access Key", { type: "password" })}
-							</>
-						) : (
-							<>
-								{field("host", "Host")}
-								{field("port", "Port", { placeholder: "22" })}
-								{field("user", "User")}
-								{field("path", "Remote path", { placeholder: "/backups" })}
-								<div className="col-12 mb-2">
-									<label className="form-label small mb-0">Private key (PEM)</label>
-									<textarea
-										className="form-control form-control-sm"
-										rows={3}
-										value={form.private_key || ""}
-										onChange={(e) => set("private_key", e.target.value)}
-									/>
-								</div>
-							</>
-						)}
-					</div>
-					<Button actionType="primary" size="sm" onClick={addTarget} disabled={!form.name}>
-						<T id="settings.backup.add-target" />
-					</Button>
-				</div>
-			</div>
+			<h4 className="mt-4">
+				<T id="settings.backup.config" />
+			</h4>
+			<p className="text-secondary">
+				<T id="settings.backup.config-help" />
+			</p>
+			<Button onClick={download} isLoading={downloading} disabled={downloading}>
+				<IconDownload size={16} className="me-1" />
+				<T id="settings.backup.download-config" />
+			</Button>
 		</div>
 	);
 }

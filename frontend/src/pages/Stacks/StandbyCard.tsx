@@ -61,6 +61,7 @@ export default function StandbyCard({
 		s &&
 		showDeleteConfirmModal({
 			tTitle: "standby.remove",
+			tAction: "action.remove",
 			children: <T id="standby.remove-confirm" data={{ peer: s.peerName ?? "", stack: stackName }} />,
 			onConfirm: async () => {
 				await removeStackStandby(stackId);

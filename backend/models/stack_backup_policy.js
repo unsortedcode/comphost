@@ -1,6 +1,7 @@
 import { Model } from "objection";
 import db from "../db.js";
 import { convertBoolFieldsToInt, convertIntFieldsToBool } from "../lib/helpers.js";
+import BackupTarget from "./backup_target.js";
 import now from "./now_helper.js";
 
 Model.knex(db());
@@ -25,6 +26,11 @@ class StackBackupPolicy extends Model {
 
 	$formatDatabaseJson(json) {
 		return super.$formatDatabaseJson(convertBoolFieldsToInt(json, boolFields));
+	}
+
+	/** The policies that can still run: a removed target leaves its own behind. */
+	static live() {
+		return StackBackupPolicy.query().whereIn("target_id", BackupTarget.query().select("id").where("is_deleted", 0));
 	}
 
 	static get name() {

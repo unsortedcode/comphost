@@ -19,7 +19,9 @@ const isUnixTimestamp = (value: unknown): boolean => {
 const parseDate = (value: string | number): Date | null => {
 	if (typeof value !== "number" && typeof value !== "string") return null;
 	try {
-		return isUnixTimestamp(value) ? fromUnixTime(+value) : parseISO(`${value}`);
+		if (!isUnixTimestamp(value)) return parseISO(`${value}`);
+		// Longer than seconds get is milliseconds.
+		return +value < 10000000000 ? fromUnixTime(+value) : new Date(+value);
 	} catch {
 		return null;
 	}

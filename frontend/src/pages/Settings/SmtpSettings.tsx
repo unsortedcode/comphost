@@ -1,4 +1,4 @@
-import { IconEdit, IconMail, IconPlugConnected, IconTrash } from "@tabler/icons-react";
+import { IconMail, IconPencil, IconPlugConnected, IconPlus, IconSend, IconTrash } from "@tabler/icons-react";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { Alert } from "react-bootstrap";
 import { Link } from "react-router-dom";
@@ -7,33 +7,21 @@ import {
 	deleteSmtpUpstream,
 	getSmtpRelay,
 	type SmtpRelayConfig,
-	type SmtpSecurity,
-	saveSmtpRoute,
-	saveSmtpUpstream,
-	sendSmtpTest,
+	type SmtpRoute,
+	type SmtpUpstream,
 	setSmtpRelay,
 	testSmtpUpstream,
 } from "src/api/backend";
-import { Button, ManagedNotice } from "src/components";
+import { Button, IconButton, ManagedNotice } from "src/components";
 import { useLocaleState } from "src/context";
-import { formatDateTime, intl, T } from "src/locale";
-import { noAutofill } from "src/modules/NoAutofill";
-
-const EMPTY_UPSTREAM = { name: "", host: "", port: "587", security: "starttls", username: "", password: "" };
-interface RouteForm {
-	id?: number;
-	match: string;
-	upstreamId: string;
-	rewriteFrom: string;
-	keepReplyTo: boolean;
-}
-const EMPTY_ROUTE: RouteForm = { match: "", upstreamId: "", rewriteFrom: "", keepReplyTo: true };
-const DEFAULT_PORT: Record<SmtpSecurity, string> = { none: "25", starttls: "587", tls: "465" };
+import { formatDateTime, T } from "src/locale";
+import { showDeleteConfirmModal, showSmtpRouteModal, showSmtpTestModal, showSmtpUpstreamModal } from "src/modals";
 
 /**
  * The SMTP relay hosted services reach as smtp:25 on the comphost network.
  * Mail goes to one of the upstream servers below, picked by sender address;
- * a route can rewrite the sender to one that upstream accepts.
+ * a route can rewrite the sender to one that upstream accepts. Servers and
+ * routes are added and changed in dialogs.
  */
 export default function SmtpSettings() {
 	const { locale } = useLocaleState();
@@ -41,9 +29,6 @@ export default function SmtpSettings() {
 	const [error, setError] = useState<ReactNode | null>(null);
 	const [notice, setNotice] = useState<ReactNode | null>(null);
 	const [busy, setBusy] = useState(false);
-	const [upstream, setUpstream] = useState<Record<string, string> & { id?: string }>(EMPTY_UPSTREAM);
-	const [route, setRoute] = useState<RouteForm>(EMPTY_ROUTE);
-	const [test, setTest] = useState({ from: "", to: "" });
 
 	const load = useCallback(
 		() =>
@@ -57,14 +42,13 @@ export default function SmtpSettings() {
 	}, [load]);
 
 	// Every change returns the whole config; show it, or the server's message.
-	const run = async (fn: () => Promise<SmtpRelayConfig | undefined>, after?: () => void) => {
+	const run = async (fn: () => Promise<SmtpRelayConfig | undefined>) => {
 		setError(null);
 		setNotice(null);
 		setBusy(true);
 		try {
 			const next = await fn();
 			if (next) setCfg(next);
-			after?.();
 		} catch (e: any) {
 			setError(e.message);
 		}
@@ -84,20 +68,29 @@ export default function SmtpSettings() {
 	}
 
 	const upstreamName = (id: number) => cfg.upstreams.find((u) => u.id === id)?.name ?? `#${id}`;
-	const saveUpstream = () =>
-		run(
-			() =>
-				saveSmtpUpstream({
-					id: upstream.id ? Number(upstream.id) : undefined,
-					name: upstream.name,
-					host: upstream.host,
-					port: Number(upstream.port),
-					security: upstream.security as SmtpSecurity,
-					username: upstream.username,
-					password: upstream.password,
-				}),
-			() => setUpstream(EMPTY_UPSTREAM),
-		);
+	/** A dialog that saved hands back the new settings. */
+	const show = (saved: SmtpRelayConfig | null) => {
+		if (!saved) return;
+		setNotice(null);
+		setError(null);
+		setCfg(saved);
+	};
+	const editUpstream = (upstream?: SmtpUpstream) => showSmtpUpstreamModal({ upstream }).then(show);
+	const editRoute = (route?: SmtpRoute) => showSmtpRouteModal({ upstreams: cfg.upstreams, route }).then(show);
+	const removeUpstream = (u: SmtpUpstream) =>
+		showDeleteConfirmModal({
+			tTitle: "settings.smtp.remove-upstream",
+			tAction: "action.remove",
+			children: <T id="settings.smtp.remove-upstream.confirm" data={{ name: u.name }} />,
+			onConfirm: async () => show(await deleteSmtpUpstream(u.id)),
+		});
+	const removeRoute = (r: SmtpRoute) =>
+		showDeleteConfirmModal({
+			tTitle: "settings.smtp.remove-route",
+			tAction: "action.remove",
+			children: <T id="settings.smtp.remove-route.confirm" data={{ match: r.match }} />,
+			onConfirm: async () => show(await deleteSmtpRoute(r.id)),
+		});
 	const testUpstream = (id: number) =>
 		run(async () => {
 			const r = await testSmtpUpstream(id);
@@ -105,30 +98,12 @@ export default function SmtpSettings() {
 			else throw new Error(r.error);
 		});
 	const sendTest = () =>
-		run(async () => {
-			const r = await sendSmtpTest(test);
-			if (!r.ok) throw new Error(r.error);
-			setNotice(<T id="settings.smtp.send-ok" data={{ upstream: r.upstream ?? "", from: r.from ?? "" }} />);
-			await load();
+		showSmtpTestModal().then((sent) => {
+			if (!sent) return;
+			setError(null);
+			setNotice(<T id="settings.smtp.send-ok" data={{ upstream: sent.upstream, from: sent.from }} />);
+			load();
 		});
-
-	const field = (label: string, input: ReactNode, cols = "col-md-6") => (
-		// biome-ignore lint/a11y/noLabelWithoutControl: the control is the `input` nested inside
-		<label className={`${cols} mb-2`}>
-			<span className="form-label small mb-0 d-block">
-				<T id={label} />
-			</span>
-			{input}
-		</label>
-	);
-	const text = (value: string, onChange: (v: string) => void, extra: object = {}) => (
-		<input
-			className="form-control form-control-sm"
-			value={value}
-			onChange={(e) => onChange(e.target.value)}
-			{...extra}
-		/>
-	);
 
 	const s = cfg.status;
 	return (
@@ -255,262 +230,159 @@ export default function SmtpSettings() {
 				</div>
 			) : null}
 
-			<h4>
-				<T id="settings.smtp.upstreams" />
-			</h4>
-			{cfg.upstreams.length > 0 && (
-				<table className="table table-sm">
-					<tbody>
-						{cfg.upstreams.map((u) => (
-							<tr key={u.id}>
-								<td className="fw-medium">{u.name}</td>
-								<td>
-									{u.host}:{u.port}
-								</td>
-								<td>
-									<T id={`settings.smtp.security.${u.security}`} />
-								</td>
-								<td className="text-secondary">{u.username || "—"}</td>
-								<td className="text-end text-nowrap">
-									<Button size="sm" onClick={() => testUpstream(u.id)} disabled={busy}>
-										<IconPlugConnected size={14} />
-									</Button>
-									<Button
-										size="sm"
-										className="ms-1"
-										onClick={() =>
-											setUpstream({
-												id: String(u.id),
-												name: u.name,
-												host: u.host,
-												port: String(u.port),
-												security: u.security,
-												username: u.username,
-												password: "",
-											})
-										}
-									>
-										<IconEdit size={14} />
-									</Button>
-									<Button
-										size="sm"
-										className="ms-1"
-										onClick={() => run(() => deleteSmtpUpstream(u.id))}
-									>
-										<IconTrash size={14} />
-									</Button>
-								</td>
-							</tr>
-						))}
-					</tbody>
-				</table>
-			)}
-			<div className="card bg-surface-secondary mb-4">
-				<div className="card-body">
-					<div className="row">
-						{field(
-							"settings.smtp.name",
-							text(upstream.name, (v) => setUpstream({ ...upstream, name: v })),
-						)}
-						{field(
-							"settings.smtp.host",
-							text(upstream.host, (v) => setUpstream({ ...upstream, host: v }), {
-								placeholder: "smtp.example.com",
-							}),
-						)}
-						{field(
-							"settings.smtp.security",
-							<select
-								className="form-select form-select-sm"
-								value={upstream.security}
-								onChange={(e) =>
-									setUpstream({
-										...upstream,
-										security: e.target.value,
-										port: DEFAULT_PORT[e.target.value as SmtpSecurity],
-									})
-								}
-							>
-								{(["starttls", "tls", "none"] as SmtpSecurity[]).map((v) => (
-									<option key={v} value={v}>
-										{intl.formatMessage({ id: `settings.smtp.security.${v}` })}
-									</option>
-								))}
-							</select>,
-							"col-md-4",
-						)}
-						{field(
-							"settings.smtp.port",
-							text(upstream.port, (v) => setUpstream({ ...upstream, port: v }), { type: "number" }),
-							"col-md-2",
-						)}
-						{field(
-							"settings.smtp.username",
-							text(upstream.username, (v) => setUpstream({ ...upstream, username: v }), {
-								...noAutofill,
-							}),
-							"col-md-3",
-						)}
-						{field(
-							"settings.smtp.password",
-							text(upstream.password, (v) => setUpstream({ ...upstream, password: v }), {
-								type: "password",
-								...noAutofill,
-								autoComplete: "new-password",
-								placeholder: upstream.id
-									? intl.formatMessage({ id: "settings.smtp.password-keep" })
-									: "",
-							}),
-							"col-md-3",
-						)}
-					</div>
-					<Button actionType="primary" size="sm" onClick={saveUpstream} isLoading={busy} disabled={busy}>
-						<T id={upstream.id ? "save" : "settings.smtp.add-upstream"} />
-					</Button>
-					{upstream.id ? (
-						<Button size="sm" className="ms-2" onClick={() => setUpstream(EMPTY_UPSTREAM)}>
-							<T id="cancel" />
-						</Button>
-					) : null}
-				</div>
+			<div className="d-flex align-items-center mb-2">
+				<h4 className="mb-0">
+					<T id="settings.smtp.upstreams" />
+				</h4>
+				<Button size="sm" actionType="primary" className="ms-auto" onClick={() => editUpstream()}>
+					<IconPlus size={16} className="me-1" />
+					<T id="settings.smtp.add-upstream" />
+				</Button>
 			</div>
+			{cfg.upstreams.length > 0 ? (
+				<div className="table-responsive mb-4">
+					<table className="table table-vcenter card-table">
+						<thead>
+							<tr>
+								<th>
+									<T id="settings.smtp.name" />
+								</th>
+								<th>
+									<T id="settings.smtp.host" />
+								</th>
+								<th>
+									<T id="settings.smtp.username" />
+								</th>
+								<th className="w-1" />
+							</tr>
+						</thead>
+						<tbody>
+							{cfg.upstreams.map((u) => (
+								<tr key={u.id}>
+									<td className="fw-medium">{u.name}</td>
+									<td>
+										{u.host}:{u.port}
+										<div className="small text-secondary">
+											<T id={`settings.smtp.security.${u.security}`} />
+										</div>
+									</td>
+									<td className="text-secondary">{u.username || "—"}</td>
+									<td className="text-nowrap">
+										<div className="d-flex gap-1">
+											<IconButton
+												label="settings.smtp.test-upstream"
+												icon={<IconPlugConnected size={18} />}
+												onClick={() => testUpstream(u.id)}
+												disabled={busy}
+											/>
+											<IconButton
+												label="settings.smtp.edit-upstream"
+												icon={<IconPencil size={18} />}
+												onClick={() => editUpstream(u)}
+												disabled={busy}
+											/>
+											<IconButton
+												label="settings.smtp.remove-upstream"
+												icon={<IconTrash size={18} />}
+												onClick={() => removeUpstream(u)}
+												disabled={busy}
+											/>
+										</div>
+									</td>
+								</tr>
+							))}
+						</tbody>
+					</table>
+				</div>
+			) : (
+				<p className="text-secondary mb-4">
+					<T id="settings.smtp.no-upstreams" />
+				</p>
+			)}
 
-			<h4>
-				<T id="settings.smtp.routes" />
-			</h4>
+			<div className="d-flex align-items-center mb-2">
+				<h4 className="mb-0">
+					<T id="settings.smtp.routes" />
+				</h4>
+				{cfg.upstreams.length > 0 && (
+					<Button size="sm" actionType="primary" className="ms-auto" onClick={() => editRoute()}>
+						<IconPlus size={16} className="me-1" />
+						<T id="settings.smtp.add-route" />
+					</Button>
+				)}
+			</div>
 			<p className="text-secondary small">
 				<T id="settings.smtp.routes.help" />
 			</p>
-			{cfg.routes.length > 0 && (
-				<table className="table table-sm">
-					<tbody>
-						{cfg.routes.map((r) => (
-							<tr key={r.id}>
-								<td className="fw-medium">{r.match}</td>
-								<td>→ {upstreamName(r.upstreamId)}</td>
-								<td className="text-secondary">
-									{r.rewriteFrom ? (
-										<T
-											id={
-												r.keepReplyTo ? "settings.smtp.rewrites-keep" : "settings.smtp.rewrites"
-											}
-											data={{ address: r.rewriteFrom }}
-										/>
-									) : (
-										"—"
-									)}
-								</td>
-								<td className="text-end text-nowrap">
-									<Button
-										size="sm"
-										onClick={() => setRoute({ ...r, upstreamId: String(r.upstreamId) })}
-									>
-										<IconEdit size={14} />
-									</Button>
-									<Button size="sm" className="ms-1" onClick={() => run(() => deleteSmtpRoute(r.id))}>
-										<IconTrash size={14} />
-									</Button>
-								</td>
+			{cfg.routes.length > 0 ? (
+				<div className="table-responsive mb-4">
+					<table className="table table-vcenter card-table">
+						<thead>
+							<tr>
+								<th>
+									<T id="settings.smtp.match" />
+								</th>
+								<th>
+									<T id="settings.smtp.upstream" />
+								</th>
+								<th>
+									<T id="settings.smtp.rewrite-from" />
+								</th>
+								<th className="w-1" />
 							</tr>
-						))}
-					</tbody>
-				</table>
+						</thead>
+						<tbody>
+							{cfg.routes.map((r) => (
+								<tr key={r.id}>
+									<td className="fw-medium">{r.match}</td>
+									<td>{upstreamName(r.upstreamId)}</td>
+									<td className="text-secondary">
+										{r.rewriteFrom ? (
+											<T
+												id={
+													r.keepReplyTo
+														? "settings.smtp.rewrites-keep"
+														: "settings.smtp.rewrites"
+												}
+												data={{ address: r.rewriteFrom }}
+											/>
+										) : (
+											"—"
+										)}
+									</td>
+									<td className="text-nowrap">
+										<div className="d-flex gap-1">
+											<IconButton
+												label="settings.smtp.edit-route"
+												icon={<IconPencil size={18} />}
+												onClick={() => editRoute(r)}
+												disabled={busy}
+											/>
+											<IconButton
+												label="settings.smtp.remove-route"
+												icon={<IconTrash size={18} />}
+												onClick={() => removeRoute(r)}
+												disabled={busy}
+											/>
+										</div>
+									</td>
+								</tr>
+							))}
+						</tbody>
+					</table>
+				</div>
+			) : (
+				<p className="text-secondary mb-4">
+					<T id="settings.smtp.no-routes" />
+				</p>
 			)}
-			<div className="card bg-surface-secondary mb-4">
-				<div className="card-body">
-					<div className="row">
-						{field(
-							"settings.smtp.match",
-							text(route.match, (v) => setRoute({ ...route, match: v }), {
-								placeholder: "app@example.com, @example.com, *",
-							}),
-							"col-md-4",
-						)}
-						{field(
-							"settings.smtp.upstream",
-							<select
-								className="form-select form-select-sm"
-								value={route.upstreamId}
-								onChange={(e) => setRoute({ ...route, upstreamId: e.target.value })}
-							>
-								<option value="">—</option>
-								{cfg.upstreams.map((u) => (
-									<option key={u.id} value={u.id}>
-										{u.name}
-									</option>
-								))}
-							</select>,
-							"col-md-3",
-						)}
-						{field(
-							"settings.smtp.rewrite-from",
-							text(route.rewriteFrom, (v) => setRoute({ ...route, rewriteFrom: v }), {
-								placeholder: intl.formatMessage({ id: "settings.smtp.rewrite-from.placeholder" }),
-							}),
-							"col-md-5",
-						)}
-					</div>
-					{route.rewriteFrom ? (
-						<label className="form-check mb-2">
-							<input
-								className="form-check-input"
-								type="checkbox"
-								checked={route.keepReplyTo}
-								onChange={(e) => setRoute({ ...route, keepReplyTo: e.target.checked })}
-							/>
-							<span className="form-check-label small">
-								<T id="settings.smtp.keep-reply-to" />
-							</span>
-						</label>
-					) : null}
-					<Button
-						actionType="primary"
-						size="sm"
-						disabled={busy}
-						onClick={() =>
-							run(
-								() =>
-									saveSmtpRoute({
-										id: route.id,
-										match: route.match,
-										upstreamId: Number(route.upstreamId),
-										rewriteFrom: route.rewriteFrom,
-										keepReplyTo: route.keepReplyTo,
-									}),
-								() => setRoute(EMPTY_ROUTE),
-							)
-						}
-					>
-						<T id={route.id ? "save" : "settings.smtp.add-route"} />
-					</Button>
-					{route.id ? (
-						<Button size="sm" className="ms-2" onClick={() => setRoute(EMPTY_ROUTE)}>
-							<T id="cancel" />
-						</Button>
-					) : null}
-				</div>
-			</div>
 
-			<h4>
-				<T id="settings.smtp.send-test" />
-			</h4>
-			<div className="row align-items-end mb-4">
-				{field(
-					"settings.smtp.test-from",
-					text(test.from, (v) => setTest({ ...test, from: v }), { placeholder: "app@example.com" }),
-					"col-md-5",
-				)}
-				{field(
-					"settings.smtp.test-to",
-					text(test.to, (v) => setTest({ ...test, to: v }), { placeholder: "you@example.com" }),
-					"col-md-5",
-				)}
-				<div className="col-md-2 mb-2">
-					<Button size="sm" onClick={sendTest} disabled={busy || !test.from || !test.to}>
-						<T id="settings.smtp.send" />
-					</Button>
-				</div>
-			</div>
+			{cfg.enabled && cfg.routes.length > 0 && (
+				<Button className="mb-4" onClick={sendTest} disabled={busy}>
+					<IconSend size={16} className="me-1" />
+					<T id="settings.smtp.send-test" />
+				</Button>
+			)}
 
 			{cfg.recent.length > 0 && (
 				<>

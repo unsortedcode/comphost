@@ -24,6 +24,7 @@ export default function ApiKeysSettings() {
 	const revoke = (k: ApiKey) =>
 		showDeleteConfirmModal({
 			tTitle: "api-keys.revoke",
+			tAction: "api-keys.revoke",
 			children: <T id="api-keys.revoke-confirm" data={{ name: k.name }} />,
 			onConfirm: async () => {
 				await revokeApiKey(k.id);

@@ -54,6 +54,12 @@ describe("DateFormatter", () => {
 		expect(text).toBe("7 Nov 2025, 12:41:52 am");
 	});
 
+	it("format date from a timestamp in milliseconds", () => {
+		const value = 1762476112000;
+		const text = formatDateTime(value);
+		expect(text).toBe("7 Nov 2025, 12:41:52 am");
+	});
+
 	it("catch bad format from string", () => {
 		const value = "this is not a good date";
 		const text = formatDateTime(value);

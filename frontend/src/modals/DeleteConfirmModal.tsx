@@ -9,6 +9,8 @@ import { T, TError } from "src/locale";
 interface ShowProps {
 	title?: ReactNode;
 	tTitle?: string;
+	/** What the button says, when "Delete" isn't quite what happens. */
+	tAction?: string;
 	children: ReactNode;
 	onConfirm: () => Promise<void> | void;
 	invalidations?: any[];
@@ -21,7 +23,7 @@ const showDeleteConfirmModal = (props: ShowProps) => {
 };
 
 const DeleteConfirmModal = EasyModal.create(
-	({ title, tTitle, children, onConfirm, invalidations, visible, remove }: Props) => {
+	({ title, tTitle, tAction = "action.delete", children, onConfirm, invalidations, visible, remove }: Props) => {
 		const queryClient = useQueryClient();
 		const [error, setError] = useState<ReactNode | null>(null);
 		const [isSubmitting, setIsSubmitting] = useState(false);
@@ -87,7 +89,7 @@ const DeleteConfirmModal = EasyModal.create(
 						disabled={isSubmitting}
 						onClick={onSubmit}
 					>
-						<T id="action.delete" />
+						<T id={tAction} />
 					</Button>
 				</Modal.Footer>
 			</Modal>

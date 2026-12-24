@@ -222,6 +222,12 @@ const internalBackup = {
 			patch.config = merged;
 		}
 		await backupTargetModel.query().where("id", id).patch(patch);
+		await internalAuditLog.add(access, {
+			action: "updated",
+			object_type: "backup-target",
+			object_id: existing.id,
+			meta: { name: patch.name ?? existing.name, type: existing.type },
+		});
 		return maskTarget(await backupTargetModel.query().findById(id));
 	},
 

@@ -80,7 +80,7 @@ const build = async () => {
 		runJson(["volume", "ls", "--format", "json"]),
 		runJson(["ps", "-a", "-q", "--no-trunc"]),
 		stackModel.query().where("is_deleted", 0),
-		backupPolicyModel.query().where("enabled", 1),
+		backupPolicyModel.live().where("enabled", 1).andWhereNot("schedule_cron", ""),
 	]);
 	const df = JSON.parse(dfOut || "{}");
 	const volumeMeta = new Map(
