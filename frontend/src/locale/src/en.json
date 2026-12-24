@@ -2426,6 +2426,24 @@
 	"stack.env.default": {
 		"defaultMessage": "default: {value}"
 	},
+	"stack.env.draft": {
+		"defaultMessage": "Not saved yet. Compared with the .env on the server:"
+	},
+	"stack.env.draft.added": {
+		"defaultMessage": "{count, plural, one {# variable} other {# variables}} added: {names}"
+	},
+	"stack.env.draft.changed": {
+		"defaultMessage": "{count, plural, one {# value} other {# values}} changed: {names}"
+	},
+	"stack.env.draft.discard": {
+		"defaultMessage": "Discard"
+	},
+	"stack.env.draft.layout": {
+		"defaultMessage": "Only comments, order or spacing differ."
+	},
+	"stack.env.draft.removed": {
+		"defaultMessage": "{count, plural, one {# variable} other {# variables}} removed: {names}"
+	},
 	"stack.env.empty": {
 		"defaultMessage": "set to an empty value"
 	},
@@ -2461,6 +2479,9 @@
 	},
 	"stack.env.help": {
 		"defaultMessage": "This stack's .env file, which compose reads when it deploys. Saving changes only the values you edit: comments, order and everything else in the file stay as they are."
+	},
+	"stack.env.help.text": {
+		"defaultMessage": "This stack's .env file as it is, which compose reads when it deploys. Saving writes the whole file."
 	},
 	"stack.env.missing": {
 		"defaultMessage": "referenced by compose but not set"
@@ -2507,11 +2528,23 @@
 	"stack.env.upload": {
 		"defaultMessage": "Upload .env"
 	},
+	"stack.env.upload.too-large": {
+		"defaultMessage": "That file is too large for a .env."
+	},
 	"stack.env.value": {
 		"defaultMessage": "Value"
 	},
 	"stack.env.variable": {
 		"defaultMessage": "Variable"
+	},
+	"stack.env.view": {
+		"defaultMessage": "View"
+	},
+	"stack.env.view.list": {
+		"defaultMessage": "List"
+	},
+	"stack.env.view.text": {
+		"defaultMessage": "Text"
 	},
 	"stack.expose.basic-auth": {
 		"defaultMessage": "Protect with HTTP basic auth"

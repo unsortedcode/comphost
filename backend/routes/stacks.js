@@ -949,6 +949,34 @@ router
 		}),
 	);
 
+const envEdit = {
+	content: { type: "string" },
+	variables: {
+		type: "array",
+		items: {
+			type: "object",
+			additionalProperties: false,
+			required: ["name"],
+			properties: { name: { type: "string" }, value: { type: "string" } },
+		},
+	},
+};
+
+/**
+ * POST /api/stacks/123/env/preview — the .env as it would be with these edits
+ * (content, variables), for the editor's draft. Nothing is written.
+ */
+router
+	.route("/:stack_id/env/preview")
+	.options((_, res) => res.sendStatus(204))
+	.all(jwtdecode())
+	.post(
+		answer(async (req, res) => {
+			const payload = await validator({ additionalProperties: false, properties: envEdit }, req.body);
+			return internalStack.previewEnv(res.locals.access, parseId(req.params.stack_id), payload);
+		}),
+	);
+
 router
 	.route("/:stack_id/env")
 	.options((_, res) => {
@@ -968,18 +996,7 @@ router
 			const payload = await validator(
 				{
 					additionalProperties: false,
-					properties: {
-						content: { type: "string" },
-						variables: {
-							type: "array",
-							items: {
-								type: "object",
-								additionalProperties: false,
-								required: ["name"],
-								properties: { name: { type: "string" }, value: { type: "string" } },
-							},
-						},
-					},
+					properties: { ...envEdit, previous: { type: "string" } },
 				},
 				req.body,
 			);

@@ -1,17 +1,77 @@
-import { IconAlertTriangle, IconArrowLeft } from "@tabler/icons-react";
-import { Fragment, type ReactNode, useEffect, useState } from "react";
+import { IconAlertTriangle, IconArrowLeft, IconUpload } from "@tabler/icons-react";
+import CodeEditor from "@uiw/react-textarea-code-editor";
+import { Fragment, type ReactNode, useEffect, useRef, useState } from "react";
 import { Alert } from "react-bootstrap";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { getStackEnv, type StackEnv, type StackEnvVariable, setStackEnv } from "src/api/backend";
+import {
+	getStackEnv,
+	previewStackEnv,
+	type StackEnv,
+	type StackEnvEdit,
+	type StackEnvVariable,
+	setStackEnv,
+} from "src/api/backend";
 import { Button, Loading } from "src/components";
 import { useStack } from "src/hooks";
 import { intl, T } from "src/locale";
+import { noAutofill } from "src/modules/NoAutofill";
 import { showObjectSuccess } from "src/notifications";
-import { SaveBar } from "./ComposeEditor";
+import { editorStyle, SaveBar } from "./ComposeEditor";
 import EnvGenerate, { type Generated } from "./EnvGenerate";
 import EnvValue from "./EnvValue";
 
 type Order = "file" | "name";
+type View = "list" | "text";
+
+/** A .env is a few KB; the server takes requests up to 100 KB. */
+const MAX_UPLOAD = 90 * 1000;
+
+const lf = (text: string) => text.replace(/\r\n/g, "\n");
+
+/** What a draft adds, changes and removes, by name. */
+const compare = (before: StackEnvVariable[], after: { name: string; value: string }[]) => {
+	const old = new Map(before.filter((v) => v.inFile).map((v) => [v.name, v.value]));
+	const names = new Set(after.map((v) => v.name));
+	return {
+		added: after.filter((v) => !old.has(v.name)).map((v) => v.name),
+		changed: after.filter((v) => old.has(v.name) && old.get(v.name) !== v.value).map((v) => v.name),
+		removed: [...old.keys()].filter((name) => !names.has(name)),
+	};
+};
+
+/** Two or three choices as joined buttons. */
+function Choice<V extends string>({
+	label,
+	prefix,
+	options,
+	value,
+	disabled,
+	onChange,
+}: {
+	label: string;
+	prefix: string;
+	options: readonly V[];
+	value: V;
+	disabled?: boolean;
+	onChange: (v: V) => void;
+}) {
+	return (
+		<div className="btn-group btn-group-sm" role="group" aria-label={intl.formatMessage({ id: label })}>
+			{options.map((o) => (
+				<button
+					key={o}
+					type="button"
+					className={`btn btn-sm ${value === o ? "btn-primary" : "btn-outline-primary"}`}
+					aria-pressed={value === o}
+					disabled={disabled}
+					onClick={() => value !== o && onChange(o)}
+				>
+					<T id={`${prefix}.${o}`} />
+				</button>
+			))}
+		</div>
+	);
+}
 
 /** Comment lines as they are in the file, "#" and all, so a commented-out setting reads as one. */
 function Comment({ text }: { text: string }) {
@@ -37,28 +97,42 @@ function Above({ children }: { children: ReactNode }) {
 }
 
 /**
- * A stack's .env on a page of its own: its variables in file order with their
- * comments, then the ones the compose file uses and .env doesn't set (with
- * their inline defaults). Only changed values are sent, and the server sets
- * them in place, so the rest of the file survives a save.
+ * A stack's .env on a page of its own, as a list or as text. The list has its
+ * variables in file order with their comments, then the ones the compose file
+ * uses and .env doesn't set (with their inline defaults); saving it sends only
+ * changed values, which the server sets in place, so the rest of the file
+ * survives. The text is the whole file. An uploaded file becomes the draft and
+ * says what it would change; nothing is written until Save.
  * Route: /stacks/:id/env.
  */
 export default function EnvEditor() {
 	const id = Number(useParams().id);
 	const navigate = useNavigate();
 	const { data: stack } = useStack(id);
+	/** The file on the server. */
+	const [saved, setSaved] = useState<StackEnv | null>(null);
+	/** What the list shows and its edits apply to: the saved file, or a draft from the text or an upload. */
 	const [env, setEnv] = useState<StackEnv | null>(null);
-	/** What was edited, by name; the rest is as loaded. */
+	/** What was edited in the list, by name; the rest is as in `env`. */
 	const [edits, setEdits] = useState<ReadonlyMap<string, string>>(new Map());
 	/** Names a generated key pair added. */
 	const [added, setAdded] = useState<string[]>([]);
+	const [view, setView] = useState<View>("list");
+	/** The draft in the text view, with plain line breaks as a text area has them. */
+	const [text, setText] = useState("");
 	const [order, setOrder] = useState<Order>("file");
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<ReactNode | null>(null);
+	const upload = useRef<HTMLInputElement>(null);
+	/** Only the last check of the text counts. */
+	const check = useRef(0);
 	const back = `/stacks/${id}`;
 
-	const show = (r: StackEnv) => {
-		setEnv(r);
+	/** Start over from this draft. */
+	const show = (draft: StackEnv) => {
+		check.current++;
+		setEnv(draft);
+		setText(lf(draft.content));
 		setEdits(new Map());
 		setAdded([]);
 	};
@@ -66,12 +140,13 @@ export default function EnvEditor() {
 	// biome-ignore lint/correctness/useExhaustiveDependencies: load once per stack
 	useEffect(() => {
 		setEnv(null);
+		setSaved(null);
 		getStackEnv(id)
-			.then(show)
-			.catch((e) => {
-				setError(e.message);
-				show({ content: "", variables: [], trailingComment: "" });
-			});
+			.then((r) => {
+				setSaved(r);
+				show(r);
+			})
+			.catch((e) => setError(e.message));
 	}, [id]);
 
 	const loaded: StackEnvVariable[] = [
@@ -93,6 +168,65 @@ export default function EnvEditor() {
 	const changes = loaded.filter((v) => current(v) !== v.value).map((v) => ({ name: v.name, value: current(v) }));
 	const missing = loaded.filter((v) => v.missing).length;
 
+	/** The text as it goes into the file: with the line endings the draft has. */
+	const asFile = (value: string) => {
+		if (env && value === lf(env.content)) return env.content;
+		return env?.content.includes("\r\n") ? value.replace(/\n/g, "\r\n") : value;
+	};
+	const draft: StackEnvEdit =
+		view === "text" ? { content: asFile(text) } : { content: env?.content ?? "", variables: changes };
+	/** The draft came from the text or an upload, so saving writes the whole file. */
+	const whole = !!saved && draft.content !== saved.content;
+	const dirty = whole || !!draft.variables?.length;
+	const diff =
+		whole && env
+			? compare(
+					saved.variables,
+					loaded
+						.filter((v) => v.inFile || current(v) !== "")
+						.map((v) => ({ name: v.name, value: current(v) })),
+				)
+			: null;
+
+	/** The text is checked while typing: what it sets, and what the compose file still misses. */
+	const type = (value: string) => {
+		setText(value);
+		const mine = ++check.current;
+		const content = asFile(value);
+		setTimeout(() => {
+			if (mine !== check.current) return;
+			previewStackEnv(id, { content })
+				.then((r) => mine === check.current && setEnv(r))
+				.catch((e) => mine === check.current && setError(e.message));
+		}, 400);
+	};
+
+	/** Run something that ends in a new draft; the old one stays when it fails. */
+	const redraft = async (make: () => Promise<StackEnv>) => {
+		setBusy(true);
+		setError(null);
+		let done = false;
+		try {
+			show(await make());
+			done = true;
+		} catch (e: any) {
+			setError(e.message);
+		}
+		setBusy(false);
+		return done;
+	};
+
+	const change = async (next: View) => {
+		const pending = view === "text" ? draft.content !== env?.content : !!changes.length;
+		if (!pending || (await redraft(() => previewStackEnv(id, draft)))) setView(next);
+	};
+
+	const takeFile = (file: File) =>
+		redraft(async () => {
+			if (file.size > MAX_UPLOAD) throw new Error(intl.formatMessage({ id: "stack.env.upload.too-large" }));
+			return await previewStackEnv(id, { content: await file.text() });
+		});
+
 	const patch = (name: string, value: string) => setEdits((e) => new Map(e).set(name, value));
 
 	/** A generated value; an SSH key pair's public half goes into NAME_PUB (added if new). */
@@ -104,17 +238,16 @@ export default function EnvEditor() {
 		patch(extraName, g.extra.value);
 	};
 
-	const save = async () => {
-		setBusy(true);
-		setError(null);
-		try {
-			show(await setStackEnv(id, { variables: changes }));
+	const save = () =>
+		redraft(async () => {
+			const r = await setStackEnv(
+				id,
+				whole ? { ...draft, previous: saved?.version } : { variables: draft.variables },
+			);
+			setSaved(r);
 			showObjectSuccess("stack", "saved");
-		} catch (e: any) {
-			setError(e.message || "Save failed");
-		}
-		setBusy(false);
-	};
+			return r;
+		});
 
 	const row = (v: StackEnvVariable) => (
 		<tr>
@@ -182,23 +315,39 @@ export default function EnvEditor() {
 						<T id="stack.env.title" />
 						{stack?.name ? ` — ${stack.name}` : ""}
 					</h3>
-					{loaded.length > 1 && (
-						<div
-							className="btn-group btn-group-sm ms-auto"
-							role="group"
-							aria-label={intl.formatMessage({ id: "stack.env.order" })}
-						>
-							{(["file", "name"] as const).map((o) => (
-								<button
-									key={o}
-									type="button"
-									className={`btn btn-sm ${order === o ? "btn-primary" : "btn-outline-primary"}`}
-									aria-pressed={order === o}
-									onClick={() => setOrder(o)}
-								>
-									<T id={`stack.env.order.${o}`} />
-								</button>
-							))}
+					{saved && (
+						<div className="card-actions d-flex flex-wrap gap-2">
+							<input
+								ref={upload}
+								type="file"
+								className="d-none"
+								onChange={(e) => {
+									const file = e.target.files?.[0];
+									if (file) takeFile(file);
+									e.target.value = "";
+								}}
+							/>
+							<Button size="sm" onClick={() => upload.current?.click()} disabled={busy}>
+								<IconUpload size={14} className="me-1" />
+								<T id="stack.env.upload" />
+							</Button>
+							{view === "list" && loaded.length > 1 && (
+								<Choice
+									label="stack.env.order"
+									prefix="stack.env.order"
+									options={["file", "name"] as const}
+									value={order}
+									onChange={setOrder}
+								/>
+							)}
+							<Choice
+								label="stack.env.view"
+								prefix="stack.env.view"
+								options={["list", "text"] as const}
+								value={view}
+								disabled={busy}
+								onChange={change}
+							/>
 						</div>
 					)}
 				</div>
@@ -207,8 +356,41 @@ export default function EnvEditor() {
 						{error}
 					</Alert>
 					<p className="text-secondary">
-						<T id="stack.env.help" />
+						<T id={view === "text" ? "stack.env.help.text" : "stack.env.help"} />
 					</p>
+					{diff && saved && (
+						<Alert variant="info">
+							<div className="d-flex align-items-start gap-3 w-100">
+								<div className="me-auto">
+									<strong>
+										<T id="stack.env.draft" />
+									</strong>
+									{(["added", "changed", "removed"] as const).map(
+										(kind) =>
+											!!diff[kind].length && (
+												<div key={kind} style={{ overflowWrap: "anywhere" }}>
+													<T
+														id={`stack.env.draft.${kind}`}
+														data={{
+															count: diff[kind].length,
+															names: diff[kind].join(", "),
+														}}
+													/>
+												</div>
+											),
+									)}
+									{!diff.added.length && !diff.changed.length && !diff.removed.length && (
+										<div>
+											<T id="stack.env.draft.layout" />
+										</div>
+									)}
+								</div>
+								<Button size="sm" onClick={() => show(saved)} disabled={busy}>
+									<T id="stack.env.draft.discard" />
+								</Button>
+							</div>
+						</Alert>
+					)}
 					{missing > 0 && (
 						<Alert variant="warning">
 							<IconAlertTriangle size={16} className="me-1" />
@@ -216,14 +398,31 @@ export default function EnvEditor() {
 						</Alert>
 					)}
 
-					{env === null && <Loading noLogo />}
-					{env && !loaded.length && (
+					{env === null && !error && <Loading noLogo />}
+					{env && view === "text" && (
+						<div style={{ maxHeight: "calc(100vh - 300px)", minHeight: 320, overflowY: "auto" }}>
+							<CodeEditor
+								{...noAutofill}
+								aria-label=".env"
+								language="bash"
+								padding={15}
+								data-color-mode="dark"
+								minHeight={320}
+								placeholder="DB_PASSWORD=..."
+								style={{ ...editorStyle, minHeight: "320px" }}
+								value={text}
+								disabled={busy}
+								onChange={(e) => type(e.target.value)}
+							/>
+						</div>
+					)}
+					{env && view === "list" && !loaded.length && (
 						<p className="text-secondary">
 							<T id="stack.env.none" />
 						</p>
 					)}
 
-					{!!loaded.length && (
+					{view === "list" && !!loaded.length && (
 						<table className="table table-sm">
 							<thead>
 								<tr>
@@ -284,7 +483,9 @@ export default function EnvEditor() {
 							</tbody>
 						</table>
 					)}
-					{env && !loaded.length && env.trailingComment && <Comment text={env.trailingComment} />}
+					{env && view === "list" && !loaded.length && env.trailingComment && (
+						<Comment text={env.trailingComment} />
+					)}
 					<small className="form-hint">
 						<T id="stack.env.redeploy-hint" />
 					</small>
@@ -298,7 +499,7 @@ export default function EnvEditor() {
 						className="ms-auto"
 						onClick={save}
 						isLoading={busy}
-						disabled={busy || !changes.length}
+						disabled={busy || !dirty}
 					>
 						<T id="save" />
 					</Button>

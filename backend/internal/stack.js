@@ -169,11 +169,50 @@ const envVariables = (raw, envContent) => {
 	];
 };
 
+const fingerprint = (content) => createHash("sha256").update(content).digest("hex");
+
 /** Names of required variables that have no value — deploy would fail on these. */
 const missingRequired = (raw, envContent) =>
 	envVariables(raw, envContent)
 		.filter((v) => v.required && v.missing)
 		.map((v) => v.name);
+
+/** A .env as the editor shows it: its text, and its variables checked against the compose file. */
+const envState = (row, content) => ({
+	content,
+	version: fingerprint(content),
+	variables: envVariables(readComposeContent(row), content),
+	trailingComment: readEnvFile(content).trailingComment,
+});
+
+/**
+ * A .env after an edit: replaced by `content` when that is given, then with
+ * the values in `variables` set in place.
+ * @param   {string} current
+ * @param   {Object} data  { content?, variables?: [{name, value}] }
+ * @returns {string}
+ */
+const editedEnv = (current, data) => {
+	// Neither one must not end up as an emptied file.
+	if (data.content === undefined && !Array.isArray(data.variables)) {
+		throw new errs.ValidationError("Give the .env's content, or the variables to set");
+	}
+	const content = data.content ?? current;
+	if (content.includes("\0")) throw new errs.ValidationError("That isn't a text file");
+	if (!data.variables?.length) return content;
+	const present = new Map(readEnvFile(content).variables.map((v) => [v.name, v.value]));
+	for (const v of data.variables) {
+		// A bad name or a stray line break would write lines compose either
+		// ignores or misreads, so reject instead of corrupting .env. What's in
+		// the file already isn't questioned.
+		if (!present.has(v.name) && !/^[A-Za-z_][A-Za-z0-9_]*$/.test(v.name)) {
+			throw new errs.ValidationError(`Invalid variable name: ${v.name}`);
+		}
+		const problem = present.get(v.name) === v.value ? null : envValueProblem(v.value);
+		if (problem) throw new errs.ValidationError(`The value for ${v.name} ${problem}`);
+	}
+	return setEnvValues(content, data.variables);
+};
 
 const writeEnvContent = (row, content) => {
 	const dir = stackPathOf(row);
@@ -194,7 +233,7 @@ const readEnvContent = (row) => {
  * @param   {string} content
  * @returns {string}
  */
-const composeHashOf = (content) => createHash("sha256").update(content).digest("hex");
+const composeHashOf = (content) => fingerprint(content);
 
 /**
  * Write compose content to a stack's directory (creating the dir if needed).
@@ -1148,22 +1187,33 @@ const internalStack = {
 			if (!row?.id) {
 				throw new errs.ItemNotFoundError(id);
 			}
-			const content = readEnvContent(row);
-			return {
-				content,
-				variables: envVariables(readComposeContent(row), content),
-				trailingComment: readEnvFile(content).trailingComment,
-			};
+			return envState(row, readEnvContent(row));
 		});
+	},
+
+	/**
+	 * What a stack's .env would be after an edit, without writing it: the editor
+	 * keeps one draft across its list and its text, and shows an uploaded file
+	 * before it's saved.
+	 * @param   {Access} access
+	 * @param   {Number} id
+	 * @param   {Object} data  { content?, variables?: [{name, value}] }
+	 */
+	previewEnv: async (access, id, data) => {
+		await internalStackAccess.require(access, id, "editor");
+		const row = await internalStack.get(access, { id });
+		if (!row?.id) throw new errs.ItemNotFoundError(id);
+		return envState(row, editedEnv(readEnvContent(row), data));
 	},
 
 	/**
 	 * Write a stack's .env: the whole file as `content`, or only the values to
 	 * change as `variables`. Those are set in place: comments, order and every
-	 * variable not named stay as they are.
+	 * variable not named stay as they are. With `previous`, the version the
+	 * editor started from, a file someone changed since isn't overwritten.
 	 * @param   {Access} access
 	 * @param   {Number} id
-	 * @param   {Object} data  { content? , variables?: [{name, value}] }
+	 * @param   {Object} data  { content?, variables?: [{name, value}], previous? }
 	 */
 	setEnv: (access, id, data) => {
 		return internalStackAccess
@@ -1173,26 +1223,13 @@ const internalStack = {
 				if (!row?.id) {
 					throw new errs.ItemNotFoundError(id);
 				}
-				let content = data.content;
-				if (content === undefined) {
-					// Neither one must not end up as an emptied file.
-					if (!Array.isArray(data.variables)) {
-						throw new errs.ValidationError("Give the .env's content, or the variables to set");
-					}
-					const current = readEnvContent(row);
-					const present = new Map(readEnvFile(current).variables.map((v) => [v.name, v.value]));
-					for (const v of data.variables) {
-						// A bad name or a stray line break would write lines compose
-						// either ignores or misreads, so reject instead of corrupting
-						// .env. What's in the file already isn't questioned.
-						if (!present.has(v.name) && !/^[A-Za-z_][A-Za-z0-9_]*$/.test(v.name)) {
-							throw new errs.ValidationError(`Invalid variable name: ${v.name}`);
-						}
-						const problem = present.get(v.name) === v.value ? null : envValueProblem(v.value);
-						if (problem) throw new errs.ValidationError(`The value for ${v.name} ${problem}`);
-					}
-					content = setEnvValues(current, data.variables);
+				const current = readEnvContent(row);
+				if (data.previous !== undefined && data.previous !== fingerprint(current)) {
+					throw new errs.ValidationError(
+						"The .env changed on the server since you opened it. Copy your changes, then reload the page.",
+					);
 				}
+				const content = editedEnv(current, data);
 				const verdict = await internalComposePolicy.assertSave(access, row, stackPathOf(row), {
 					env: content,
 				});

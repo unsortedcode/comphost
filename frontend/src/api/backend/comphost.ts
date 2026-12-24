@@ -183,6 +183,8 @@ export interface StackEnvVariable {
 /** A stack's .env: variables in file order, then those only the compose file uses. */
 export interface StackEnv {
 	content: string;
+	/** Fingerprint of the content, to notice when the file changed meanwhile. */
+	version: string;
 	variables: StackEnvVariable[];
 	/** Comments after the last variable. */
 	trailingComment: string;
@@ -200,11 +202,19 @@ export async function getStackEnv(stackId: number): Promise<StackEnv> {
 	return await api.get({ url: `/stacks/${stackId}/env` });
 }
 
-/** Write the whole .env (content), or only the named values; the rest of the file stays as it is. */
-export async function setStackEnv(
-	stackId: number,
-	data: { content?: string; variables?: Array<{ name: string; value: string }> },
-): Promise<StackEnv> {
+/** The whole file, then named values set in it. Without content, the file as it is on the server. */
+export interface StackEnvEdit {
+	content?: string;
+	variables?: Array<{ name: string; value: string }>;
+}
+
+/** The .env as it would be after an edit. Nothing is saved. */
+export async function previewStackEnv(stackId: number, data: StackEnvEdit): Promise<StackEnv> {
+	return await api.post({ url: `/stacks/${stackId}/env/preview`, data });
+}
+
+/** Save an edit; refused when `previous` is given and the file on the server isn't that version any more. */
+export async function setStackEnv(stackId: number, data: StackEnvEdit & { previous?: string }): Promise<StackEnv> {
 	return await api.put({ url: `/stacks/${stackId}/env`, data });
 }
 

@@ -51,6 +51,10 @@ unchanged and aren't repeated here — this is what the fork adds or fixes.
   Names and values are validated server-side, so a bad entry can't corrupt the
   file. Password managers are asked to leave these fields alone, as in the other
   settings that hold a secret for another system.
+  **Text** shows the file as it is, to edit whole, and **Upload .env** reads one
+  from your computer. Both make a draft that says which variables it adds,
+  changes and removes; nothing is written until you save, and not if someone
+  changed the file on the server meanwhile.
   **Generate** fills a value with a random password, a hex or base64 secret, a
   UUID, or an SSH key pair (Ed25519 or RSA, made by `ssh-keygen` on the server
   and not kept there): the private key goes in as one quoted line that compose
