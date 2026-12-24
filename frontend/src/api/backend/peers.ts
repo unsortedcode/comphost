@@ -4,6 +4,7 @@ import * as api from "./base";
 export const PEER_SCOPES = [
 	"fleet.view",
 	"fleet.manage",
+	"fleet.edit",
 	"login",
 	"stacks.receive",
 	"standby",

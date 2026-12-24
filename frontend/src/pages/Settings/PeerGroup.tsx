@@ -11,7 +11,7 @@ import {
 } from "src/api/backend";
 import { Button } from "src/components";
 import { T } from "src/locale";
-import { ScopePicker } from "./PeerScopes";
+import { PERSONAL_SCOPES, ScopePicker } from "./PeerScopes";
 
 type Results = Awaited<ReturnType<typeof connectPeerGroup>>["results"];
 
@@ -88,7 +88,7 @@ export default function PeerGroup({
 				value={scopes}
 				onChange={setScopes}
 				disabled={!!busy}
-				without={["group"]}
+				without={PERSONAL_SCOPES}
 			/>
 			<div className="d-flex gap-2 mt-2">
 				<Button

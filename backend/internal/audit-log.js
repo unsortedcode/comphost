@@ -151,8 +151,10 @@ const internalAuditLog = {
 	 * @returns {Promise}
 	 */
 	add: async (access, data) => {
+		// Done here for someone else (a paired server's admin): the entry says for whom.
+		const behalf = access.onBehalfOf;
 		if (typeof data.user_id === "undefined" || !data.user_id) {
-			data.user_id = access.token.getUserId(1);
+			data.user_id = behalf?.user_id || access.token.getUserId(1);
 		}
 
 		if (typeof data.action === "undefined" || !data.action) {
@@ -165,7 +167,7 @@ const internalAuditLog = {
 			action: data.action,
 			object_type: data.object_type || "",
 			object_id: data.object_id || 0,
-			meta: data.meta || {},
+			meta: { ...(data.meta || {}), ...(behalf?.meta || {}) },
 		});
 	},
 };

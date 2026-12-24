@@ -9,11 +9,14 @@ import { intl, T } from "src/locale";
  * reads as "<who> may, on <where>: …", with who and where named around it.
  */
 export const SCOPE_AREAS: { key: string; scopes: PeerScope[]; trust?: boolean }[] = [
-	{ key: "fleet", scopes: ["fleet.view", "fleet.manage", "login"] },
+	{ key: "fleet", scopes: ["fleet.view", "fleet.manage", "fleet.edit", "login"] },
 	{ key: "stacks", scopes: ["stacks.receive", "standby"] },
 	{ key: "settings", scopes: ["settings.read", "settings.write", "sync"], trust: true },
 	{ key: "group", scopes: ["group"] },
 ];
+
+/** Only given pairing by pairing: a group can't hand these to its members. */
+export const PERSONAL_SCOPES: PeerScope[] = ["group", "fleet.edit"];
 
 const describe = (s: PeerScope) => intl.formatMessage({ id: `peers.scope.${s}` });
 const short = (s: PeerScope) => intl.formatMessage({ id: `peers.scope.short.${s}` });

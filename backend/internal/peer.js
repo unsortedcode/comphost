@@ -35,6 +35,7 @@ const INVITE_MINUTES = 10;
 export const PEER_SCOPES = [
 	"fleet.view",
 	"fleet.manage",
+	"fleet.edit",
 	"login",
 	"stacks.receive",
 	"standby",
@@ -45,6 +46,12 @@ export const PEER_SCOPES = [
 ];
 /** A new pairing, unless its admin chooses more: seeing this server in the fleet view. */
 export const DEFAULT_SCOPES = ["fleet.view"];
+/**
+ * Only this server's own admin gives these, pairing by pairing. A group master
+ * can't hand them to its members: "fleet.edit" is as good as full control of
+ * the server (a compose file can mount anything on it).
+ */
+export const PERSONAL_SCOPES = ["group", "fleet.edit"];
 
 export const cleanScopes = (list) =>
 	Array.isArray(list) ? PEER_SCOPES.filter((s) => list.includes(s)) : [...DEFAULT_SCOPES];
@@ -52,6 +59,7 @@ export const cleanScopes = (list) =>
 const SCOPE_WORDS = {
 	"fleet.view": "see its health and stacks",
 	"fleet.manage": "run, stop and update its stacks and read their logs",
+	"fleet.edit": "change the compose files and .env of its stacks",
 	login: "sign in to it",
 	"stacks.receive": "move and copy stacks to it",
 	standby: "keep standby copies there",

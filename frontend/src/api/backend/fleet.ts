@@ -69,3 +69,27 @@ export async function fleetStackLogs(
 export async function openPeer(peerId: number, path = "/"): Promise<{ url: string; as: string }> {
 	return await api.post({ url: `/fleet/${peerId}/open`, data: { path } });
 }
+
+/** A compose file on a paired server. */
+export interface FleetCompose {
+	/** The stack's name. */
+	name: string;
+	server: string;
+	composeFileName: string;
+	content: string;
+	/** Fingerprint of the content, to notice when the file changed meanwhile. */
+	version: string;
+}
+
+export async function getFleetCompose(peerId: number, stackId: number): Promise<FleetCompose> {
+	return await api.get({ url: `/fleet/${peerId}/stacks/${stackId}/compose` });
+}
+
+/** Refused when the file there isn't `previous` any more, or isn't a valid compose file. */
+export async function setFleetCompose(
+	peerId: number,
+	stackId: number,
+	data: { content: string; previous: string },
+): Promise<FleetCompose> {
+	return await api.put({ url: `/fleet/${peerId}/stacks/${stackId}/compose`, data });
+}

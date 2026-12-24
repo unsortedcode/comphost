@@ -11,7 +11,7 @@ import { global as logger } from "../logger.js";
 import peerModel from "../models/peer.js";
 import internalAuditLog from "./audit-log.js";
 import internalComphostSetting from "./comphost-setting.js";
-import internalPeer, { cleanScopes, normaliseUrl } from "./peer.js";
+import internalPeer, { cleanScopes, normaliseUrl, PERSONAL_SCOPES } from "./peer.js";
 
 const SETTING_KEY = "peer_group";
 /** What members may do on each other unless the master says otherwise. */
@@ -38,7 +38,7 @@ const internalPeerGroup = {
 	/** What members may do on each other (applied with connect). */
 	setMemberScopes: async (access, scopes) => {
 		await access.can("settings:update");
-		const next = cleanScopes(scopes).filter((s) => s !== "group");
+		const next = cleanScopes(scopes).filter((s) => !PERSONAL_SCOPES.includes(s));
 		await internalComphostSetting.setRaw(SETTING_KEY, { member_scopes: next });
 		return settingsOf();
 	},
@@ -168,7 +168,7 @@ const internalPeerGroup = {
 		}
 		const invite = await internalPeer.newInvite({
 			url: self_url,
-			scopes: cleanScopes(scopes).filter((s) => s !== "group"),
+			scopes: cleanScopes(scopes).filter((s) => !PERSONAL_SCOPES.includes(s)),
 			createdBy: master.created_by,
 			expectFingerprint: expect_fingerprint || "",
 			note: `group:${master.id}`,
@@ -182,7 +182,7 @@ const internalPeerGroup = {
 		const paired = await internalPeer.pairWithCode({
 			code,
 			url: self_url,
-			scopes: cleanScopes(scopes).filter((s) => s !== "group"),
+			scopes: cleanScopes(scopes).filter((s) => !PERSONAL_SCOPES.includes(s)),
 			createdBy: master.created_by,
 			pin: expect_fingerprint || "",
 			meta: { introduced_by: master.id },
@@ -203,7 +203,10 @@ const internalPeerGroup = {
 		if (row.meta?.introduced_by !== master.id) {
 			throw new errs.ValidationError(`The pairing with ${row.name} wasn't made by ${master.name}'s group`);
 		}
-		const next = cleanScopes(scopes).filter((s) => s !== "group");
+		// What this server's admin gave that member personally stays.
+		const wanted = cleanScopes(scopes).filter((s) => !PERSONAL_SCOPES.includes(s));
+		const own = (row.scopes || []).filter((s) => PERSONAL_SCOPES.includes(s));
+		const next = cleanScopes([...wanted, ...own]);
 		await peerModel.query().patch({ scopes: next }).where("id", row.id);
 		await internalPeer
 			.call(row, "POST", "/api/peer/grants", { scopes: next }, { timeoutMs: 10 * 1000 })

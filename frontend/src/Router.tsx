@@ -95,6 +95,8 @@ function Router() {
 							<Route path="/users" element={<Users />} />
 							<Route path="/domains" element={<Domains />} />
 							<Route path="/fleet" element={<Fleet />} />
+							<Route path="/fleet/:peerId/stacks/:id/compose" element={<ComposeEditor />} />
+							<Route path="/fleet/:peerId/stacks/:id/env" element={<EnvEditor />} />
 							{/* The per-type pages folded into Domains; keep old links working */}
 							<Route path="/nginx/proxy" element={<Navigate to="/domains?type=proxy" replace />} />
 							<Route

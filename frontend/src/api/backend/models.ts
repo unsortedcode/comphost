@@ -76,6 +76,8 @@ export interface Stack {
 	meta: Record<string, any>;
 	/** Present on single-stack GET; the compose YAML read from disk */
 	composeContent?: string;
+	/** Fingerprint of the compose file, for editors: to notice when it changed meanwhile. */
+	composeVersion?: string;
 	/** Domains/ports this stack is published as (proxy + stream hosts). */
 	exposures?: StackExposure[];
 	/** Cached count from the last image-update check (null = never checked). */

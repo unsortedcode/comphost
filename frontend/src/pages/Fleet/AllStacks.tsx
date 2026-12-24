@@ -3,7 +3,8 @@ import Alert from "react-bootstrap/Alert";
 import type { FleetInstance } from "src/api/backend";
 import { intl, T } from "src/locale";
 import StackTable from "./StackTable";
-import { allows, needsAttention } from "./util";
+import { needsAttention } from "./util";
+import ViewOnly from "./ViewOnly";
 
 /** Every stack on every server in one list, each with the server it's on. */
 export default function AllStacks({ instances }: { instances: FleetInstance[] }) {
@@ -20,7 +21,6 @@ export default function AllStacks({ instances }: { instances: FleetInstance[] })
 	);
 	// Their stacks would otherwise be missing without a word.
 	const missing = instances.filter((i) => !i.ok);
-	const viewOnly = instances.filter((i) => i.ok && !allows(i, "fleet.manage"));
 
 	return (
 		<>
@@ -64,15 +64,7 @@ export default function AllStacks({ instances }: { instances: FleetInstance[] })
 						<T id="fleet.no-match" />
 					</div>
 				)}
-				{viewOnly.length > 0 && (
-					<div className="card-footer small text-secondary">
-						{viewOnly.map((i) => (
-							<div key={i.peerId}>
-								<T id="fleet.view-only" data={{ name: i.name }} />
-							</div>
-						))}
-					</div>
-				)}
+				<ViewOnly instances={instances} />
 			</div>
 		</>
 	);

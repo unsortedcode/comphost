@@ -3,6 +3,8 @@
 import express from "express";
 import internalFleet from "../internal/fleet.js";
 import jwtdecode from "../lib/express/jwt-decode.js";
+import { FILE_ROUTES } from "../lib/stack-files.js";
+import validator from "../lib/validator/index.js";
 import { debug, express as logger } from "../logger.js";
 
 const router = express.Router({ caseSensitive: true, strict: true, mergeParams: true });
@@ -51,6 +53,26 @@ router
 			internalFleet.logs(res.locals.access, int(req.params.peer_id), int(req.params.stack_id), req.query.tail),
 		),
 	);
+
+/**
+ * A stack's compose file and .env, on a paired server or (peer 0) here:
+ * GET and PUT …/compose and …/env, POST …/env/preview and …/env/ssh-keygen.
+ */
+for (const { path, method, op, body } of FILE_ROUTES) {
+	router[method](
+		`/:peer_id/stacks/:stack_id/${path}`,
+		jwtdecode(),
+		answer(async (req, res) =>
+			internalFleet.file(
+				res.locals.access,
+				int(req.params.peer_id),
+				int(req.params.stack_id),
+				op,
+				body ? await validator(body, req.body) : {},
+			),
+		),
+	);
+}
 
 /** POST /api/fleet/:peer/open { path? } — a one-time sign-in link for that instance */
 router

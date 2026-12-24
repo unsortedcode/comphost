@@ -15,12 +15,14 @@ import os from "node:os";
 import Access from "../lib/access.js";
 import orchestrator from "../lib/compose/orchestrator.js";
 import errs from "../lib/error.js";
+import { FILE_ROUTES } from "../lib/stack-files.js";
 import { global as logger } from "../logger.js";
 import certificateModel from "../models/certificate.js";
 import peerModel from "../models/peer.js";
 import userModel from "../models/user.js";
 import pjson from "../package.json" with { type: "json" };
 import internalAuditLog from "./audit-log.js";
+import internalBackup from "./backup.js";
 import internalDrift from "./drift.js";
 import internalPeer, { cleanPeerName } from "./peer.js";
 import internalSnapshot from "./snapshot.js";
@@ -38,6 +40,43 @@ const internalAccess = async () => {
 	const access = new Access(null);
 	await access.load(true);
 	return access;
+};
+
+/**
+ * The same for a call another server makes here for its admin: what it does is
+ * in the audit log as that server's, with the admin's address.
+ */
+const accessFor = async (peer, email) => {
+	const access = await internalAccess();
+	const who = typeof email === "string" && /^[^\s<>"]{3,254}$/.test(email) ? email : null;
+	access.onBehalfOf = { user_id: peer.created_by || 1, meta: { via: peer.name, for: who } };
+	return access;
+};
+
+/** What an editor of a stack's files can do, by name: (access, stack id, data) → answer. */
+const FILES = {
+	compose: async (access, id) => {
+		const row = await internalStack.get(access, { id });
+		return {
+			name: row.name,
+			compose_file_name: row.compose_file_name,
+			content: row.compose_content,
+			version: row.compose_version,
+		};
+	},
+	"save-compose": async (access, id, data) => {
+		await internalStack.update(access, { id, compose_content: data.content, previous: data.previous });
+		return FILES.compose(access, id);
+	},
+	env: (access, id) => internalStack.getEnv(access, id),
+	"preview-env": (access, id, data) => internalStack.previewEnv(access, id, data),
+	"save-env": (access, id, data) => internalStack.setEnv(access, id, data),
+	"ssh-key": async (access, id, data) => {
+		const row = await internalStack.get(access, { id });
+		const type = data.type === "rsa" ? "rsa" : "ed25519";
+		const key = await internalBackup.generateSshKey(`${row.name}@comphost`, type);
+		return { private_key: key.privateKey, public_key: key.publicKey, type };
+	},
 };
 
 const sha256 = (s) => createHash("sha256").update(String(s)).digest("hex");
@@ -175,6 +214,9 @@ const internalFleet = {
 		return { name: stack.name, logs: `${r.stdout}${r.stderr}`.trim() };
 	},
 
+	/** Read or change a stack's compose file or .env here, for a paired server's admin. */
+	peerFile: async (peer, op, id, { email, ...data } = {}) => FILES[op](await accessFor(peer, email), id, data),
+
 	/** A one-time sign-in for the admin with `email` here (else who paired). */
 	createTicket: async (peer, email) => {
 		const admins = await userModel.query().where("is_deleted", 0).andWhere("is_disabled", 0);
@@ -286,6 +328,36 @@ const internalFleet = {
 			undefined,
 			peer.name,
 		);
+	},
+
+	/**
+	 * Read or change a stack's compose file or .env, here (peer 0) or on a
+	 * peer. It checks what's saved like its own (version, compose validation),
+	 * and needs its admin's go-ahead: "fleet.edit".
+	 */
+	file: async (access, peerId, stackId, op, data = {}) => {
+		await access.can("settings:update");
+		if (!peerId) return FILES[op](access, stackId, data);
+		const peer = await internalPeer.getRaw(access, peerId);
+		const { method, path, body } = FILE_ROUTES.find((r) => r.op === op);
+		const email = (await userModel.query().findById(access.token.getUserId(0)))?.email || null;
+		const answer = await internalPeer.callOk(
+			peer,
+			method.toUpperCase(),
+			`/api/peer/fleet/stacks/${stackId}/${path}`,
+			body ? { ...data, email } : undefined,
+			peer.name,
+			{ timeoutMs: 60 * 1000 },
+		);
+		if (method === "put") {
+			await internalAuditLog.add(access, {
+				action: op === "save-env" ? "edited-peer-env" : "edited-peer-compose",
+				object_type: "peer",
+				object_id: peer.id,
+				meta: { name: peer.name, stack: answer.name, stack_id: stackId },
+			});
+		}
+		return { ...answer, server: peer.name };
 	},
 
 	/** A sign-in link for a peer's admin page. */

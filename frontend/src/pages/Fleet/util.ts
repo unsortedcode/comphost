@@ -11,6 +11,9 @@ export interface FleetRow {
 export const allows = (i: FleetInstance, scope: string) =>
 	i.self || !Array.isArray(i.granted) || i.granted.includes(scope);
 
+/** Change compose files and .env there? Servers that don't say are too old to have it. */
+export const allowsEdit = (i: FleetInstance) => i.self || !!i.granted?.includes("fleet.edit");
+
 /** Exited or partly running; drafts and stacks moved elsewhere don't count. */
 export const isDown = (s: FleetStack) => (s.status === 4 || s.status === 5) && !s.movedTo;
 

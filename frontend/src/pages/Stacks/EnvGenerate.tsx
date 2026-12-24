@@ -1,6 +1,5 @@
 import { IconWand } from "@tabler/icons-react";
 import { useState } from "react";
-import { generateStackSshKey } from "src/api/backend";
 import { T } from "src/locale";
 
 const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
@@ -39,7 +38,10 @@ const oneLine = (text: string) => `"${text.trim().replace(/\r?\n/g, "\\n")}\\n"`
 
 export type Generated = { value: string; extra?: { suffix: string; value: string } };
 
-const KINDS: { id: string; make: (stackId: number) => Promise<Generated> | Generated }[] = [
+/** Makes a key pair on the server the stack is on. */
+type MakeSshKey = (type: "ed25519" | "rsa") => Promise<{ privateKey: string; publicKey: string }>;
+
+const KINDS: { id: string; make: (sshKey: MakeSshKey) => Promise<Generated> | Generated }[] = [
 	{ id: "password", make: () => ({ value: password(32) }) },
 	{ id: "hex32", make: () => ({ value: hex(32) }) },
 	{ id: "hex64", make: () => ({ value: hex(64) }) },
@@ -47,15 +49,15 @@ const KINDS: { id: string; make: (stackId: number) => Promise<Generated> | Gener
 	{ id: "uuid", make: () => ({ value: uuid() }) },
 	{
 		id: "ssh-ed25519",
-		make: async (stackId) => {
-			const key = await generateStackSshKey(stackId, "ed25519");
+		make: async (sshKey) => {
+			const key = await sshKey("ed25519");
 			return { value: oneLine(key.privateKey), extra: { suffix: "_PUB", value: key.publicKey } };
 		},
 	},
 	{
 		id: "ssh-rsa",
-		make: async (stackId) => {
-			const key = await generateStackSshKey(stackId, "rsa");
+		make: async (sshKey) => {
+			const key = await sshKey("rsa");
 			return { value: oneLine(key.privateKey), extra: { suffix: "_PUB", value: key.publicKey } };
 		},
 	},
@@ -67,21 +69,21 @@ const KINDS: { id: string; make: (stackId: number) => Promise<Generated> | Gener
  * key goes into NAME_PUB).
  */
 export default function EnvGenerate({
-	stackId,
+	sshKey,
 	disabled,
 	onGenerated,
 	onError,
 }: {
-	stackId: number;
+	sshKey: MakeSshKey;
 	disabled?: boolean;
 	onGenerated: (g: Generated) => void;
 	onError: (message: string) => void;
 }) {
 	const [busy, setBusy] = useState(false);
-	const pick = async (make: (stackId: number) => Promise<Generated> | Generated) => {
+	const pick = async (make: (typeof KINDS)[number]["make"]) => {
 		setBusy(true);
 		try {
-			onGenerated(await make(stackId));
+			onGenerated(await make(sshKey));
 		} catch (e: any) {
 			onError(e.message || "Couldn't generate a value");
 		}

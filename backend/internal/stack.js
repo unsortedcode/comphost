@@ -179,6 +179,7 @@ const missingRequired = (raw, envContent) =>
 
 /** A .env as the editor shows it: its text, and its variables checked against the compose file. */
 const envState = (row, content) => ({
+	name: row.name,
 	content,
 	version: fingerprint(content),
 	variables: envVariables(readComposeContent(row), content),
@@ -500,7 +501,9 @@ const internalStack = {
 
 	/**
 	 * @param   {Access} access
-	 * @param   {Object} data   { id, compose_content?, compose_file_name? }
+	 * @param   {Object} data   { id, compose_content?, compose_file_name?, previous? } — with
+	 *                          `previous`, the compose_version the editor started from, a file
+	 *                          someone changed since isn't overwritten
 	 * @returns {Promise<Object>}
 	 */
 	update: (access, data) => {
@@ -522,10 +525,15 @@ const internalStack = {
 				let verdict = null;
 				if (typeof data.compose_content !== "undefined") {
 					const target = { ...row, ...patch };
+					const previous = readComposeContent(target);
+					if (data.previous !== undefined && data.previous !== composeHashOf(previous)) {
+						throw new errs.ValidationError(
+							"The compose file changed on the server since you opened it. Copy your changes, then reload the page.",
+						);
+					}
 					verdict = await internalComposePolicy.assertSave(access, row, stackPathOf(target), {
 						compose: data.compose_content,
 					});
-					const previous = readComposeContent(target);
 					writeComposeContent(target, data.compose_content);
 					const problem = await validateComposeDir(stackPathOf(target));
 					if (problem) {
@@ -600,6 +608,7 @@ const internalStack = {
 				await internalStackAccess.annotate(access, [row]);
 				// The compose file can hold secrets inline: editors and up only.
 				if (!row.access?.edit) delete row.compose_content;
+				else row.compose_version = composeHashOf(row.compose_content);
 
 				if (typeof thisData.omit !== "undefined" && thisData.omit !== null) {
 					return _.omit(row, thisData.omit);

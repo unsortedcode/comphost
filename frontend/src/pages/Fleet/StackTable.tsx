@@ -4,22 +4,24 @@ import {
 	IconCloudDownload,
 	IconCloudSearch,
 	IconExternalLink,
+	IconFileCode,
 	IconFileText,
 	IconPlayerPlay,
 	IconPlayerStop,
 	IconRotateClockwise,
 	IconSquareX,
+	IconVariable,
 } from "@tabler/icons-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import Modal from "react-bootstrap/Modal";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { type FleetAction, fleetStackAction, fleetStackLogs } from "src/api/backend";
 import { IconButton } from "src/components";
 import { intl, T } from "src/locale";
 import { showError, showSuccess } from "src/notifications";
 import { StackStatus } from "src/pages/Stacks/Table";
-import { allows, type FleetRow, openThere } from "./util";
+import { allows, allowsEdit, type FleetRow, openThere } from "./util";
 
 const ACTIONS: [FleetAction, typeof IconPlayerPlay][] = [
 	["deploy", IconPlayerPlay],
@@ -34,10 +36,13 @@ const CONFIRM: FleetAction[] = ["deploy", "restart", "update", "stop", "down"];
 
 function StackRow({ row: { instance, stack }, showServer }: { row: FleetRow; showServer?: boolean }) {
 	const queryClient = useQueryClient();
+	const navigate = useNavigate();
 	const [pending, setPending] = useState<FleetAction | null>(null);
 	const [busy, setBusy] = useState<FleetAction | null>(null);
 	const [logs, setLogs] = useState<string | null>(null);
 	const canManage = allows(instance, "fleet.manage");
+	/** Its page here, or the way to it on its server. */
+	const path = instance.self ? `/stacks/${stack.id}` : `/fleet/${instance.peerId}/stacks/${stack.id}`;
 	const canOpen = !instance.self && allows(instance, "login");
 
 	const run = async (action: FleetAction) => {
@@ -138,6 +143,22 @@ function StackRow({ row: { instance, stack }, showServer }: { row: FleetRow; sho
 								className="btn-sm px-2"
 								onClick={() => openThere(instance, `/stacks/${stack.id}`)}
 							/>
+						)}
+						{allowsEdit(instance) && (
+							<>
+								<IconButton
+									label="stack.action.edit-compose"
+									icon={<IconFileCode size={16} />}
+									className="btn-sm px-2"
+									onClick={() => navigate(`${path}/compose`)}
+								/>
+								<IconButton
+									label="stack.action.env"
+									icon={<IconVariable size={16} />}
+									className="btn-sm px-2"
+									onClick={() => navigate(`${path}/env`)}
+								/>
+							</>
 						)}
 						{canManage && (
 							<IconButton

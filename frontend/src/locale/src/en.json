@@ -857,6 +857,9 @@
 	"fleet.alert.updates": {
 		"defaultMessage": "{count, plural, one {# stack has} other {# stacks have}} image updates"
 	},
+	"fleet.back": {
+		"defaultMessage": "Back to Fleet"
+	},
 	"fleet.by.servers": {
 		"defaultMessage": "By server"
 	},
@@ -902,11 +905,17 @@
 	"fleet.memory": {
 		"defaultMessage": "Memory"
 	},
+	"fleet.no-edit": {
+		"defaultMessage": "{name} doesn't let this server change compose files and .env. Its admin can allow that there, under Settings → Paired instances."
+	},
 	"fleet.no-match": {
 		"defaultMessage": "No stacks match."
 	},
 	"fleet.not-listed": {
 		"defaultMessage": "{name}'s stacks aren't listed: {error}"
+	},
+	"fleet.on-server": {
+		"defaultMessage": "on {server}"
 	},
 	"fleet.open": {
 		"defaultMessage": "Open"
@@ -1271,6 +1280,12 @@
 	"object.event.drift-repaired": {
 		"defaultMessage": "Repaired drift in {object}"
 	},
+	"object.event.edited-peer-compose": {
+		"defaultMessage": "Changed a compose file on {object}"
+	},
+	"object.event.edited-peer-env": {
+		"defaultMessage": "Changed a .env on {object}"
+	},
 	"object.event.enabled": {
 		"defaultMessage": "Enabled {object}"
 	},
@@ -1568,6 +1583,9 @@
 	"peers.permissions.title": {
 		"defaultMessage": "Permissions between {self} and {name}"
 	},
+	"peers.scope.fleet.edit": {
+		"defaultMessage": "Change the stacks' compose files and .env. That is as good as full control of the server: only for servers you run"
+	},
 	"peers.scope.fleet.manage": {
 		"defaultMessage": "Start, stop, update and redeploy the stacks, and read their logs"
 	},
@@ -1585,6 +1603,9 @@
 	},
 	"peers.scope.settings.write": {
 		"defaultMessage": "Copy its own settings in, over the ones there"
+	},
+	"peers.scope.short.fleet.edit": {
+		"defaultMessage": "edit"
 	},
 	"peers.scope.short.fleet.manage": {
 		"defaultMessage": "run"

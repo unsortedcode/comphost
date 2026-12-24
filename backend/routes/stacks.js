@@ -14,6 +14,7 @@ import internalStackAccess, { STACK_ROLES } from "../internal/stack-access.js";
 import internalStackMove from "../internal/stack-move.js";
 import errs from "../lib/error.js";
 import jwtdecode from "../lib/express/jwt-decode.js";
+import { envEdit } from "../lib/stack-files.js";
 import validator from "../lib/validator/index.js";
 import { issueTicket } from "../lib/ws/ticket.js";
 import { debug, express as logger } from "../logger.js";
@@ -380,6 +381,7 @@ router
 					properties: {
 						compose_content: { type: "string" },
 						compose_file_name: { type: "string", pattern: "^[A-Za-z0-9][A-Za-z0-9._-]{0,99}\\.ya?ml$" },
+						previous: { type: "string" },
 					},
 				},
 				req.body,
@@ -952,19 +954,6 @@ router
 			return { private_key: key.privateKey, public_key: key.publicKey, type };
 		}),
 	);
-
-const envEdit = {
-	content: { type: "string" },
-	variables: {
-		type: "array",
-		items: {
-			type: "object",
-			additionalProperties: false,
-			required: ["name"],
-			properties: { name: { type: "string" }, value: { type: "string" } },
-		},
-	},
-};
 
 /**
  * POST /api/stacks/123/env/preview — the .env as it would be with these edits

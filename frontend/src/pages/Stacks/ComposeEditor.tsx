@@ -1,10 +1,17 @@
 import { IconArrowLeft } from "@tabler/icons-react";
+import { useQuery } from "@tanstack/react-query";
 import CodeEditor from "@uiw/react-textarea-code-editor";
 import { Field, Form, Formik } from "formik";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Alert } from "react-bootstrap";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { checkStackEnv, composerizeStack, type StackEnvVariable } from "src/api/backend";
+import {
+	checkStackEnv,
+	composerizeStack,
+	getFleetCompose,
+	type StackEnvVariable,
+	setFleetCompose,
+} from "src/api/backend";
 import { Button, LoadingPage } from "src/components";
 import { useSetStack, useStack } from "src/hooks";
 import { intl, T } from "src/locale";
@@ -89,20 +96,42 @@ const validateName = (value: string) => {
 /**
  * A stack's compose file (and, for a new stack, its first .env) on a page of
  * its own: the editor gets the window's height and Save is always in view.
- * Route: /stacks/new and /stacks/:id/compose.
+ * Route: /stacks/new and /stacks/:id/compose, and
+ * /fleet/:peerId/stacks/:id/compose for a stack on a paired server.
  */
 export default function ComposeEditor() {
 	const params = useParams();
 	const id: number | "new" = params.id ? Number(params.id) : "new";
+	/** The paired server the stack is on; 0 for this one. */
+	const peerId = Number(params.peerId || 0);
 	const navigate = useNavigate();
-	const { data, isLoading, error } = useStack(id);
+	// The editor starts from the file as it is now: never from an earlier copy.
+	const now = { staleTime: 0, refetchOnMount: "always" } as const;
+	const local = useStack(peerId ? "new" : id, now);
+	const remote = useQuery({
+		queryKey: ["fleet", peerId, "compose", id],
+		queryFn: () => getFleetCompose(peerId, Number(id)),
+		enabled: !!peerId,
+		retry: false,
+		...now,
+	});
+	const { isFetchedAfterMount, error } = peerId ? remote : local;
+	const data = peerId
+		? remote.data && {
+				id: Number(id),
+				name: remote.data.name,
+				composeFileName: remote.data.composeFileName,
+				composeContent: remote.data.content,
+				composeVersion: remote.data.version,
+			}
+		: local.data;
 	const { mutate: setStack } = useSetStack();
 	const [errorMsg, setErrorMsg] = useState<ReactNode | null>(null);
 	const [isSubmitting, setIsSubmitting] = useState(false);
 	const envUpload = useRef<HTMLInputElement>(null);
-	const back = id === "new" ? "/stacks" : `/stacks/${id}`;
+	const back = peerId ? "/fleet" : id === "new" ? "/stacks" : `/stacks/${id}`;
 
-	if (isLoading) return <LoadingPage />;
+	if (!isFetchedAfterMount) return <LoadingPage />;
 	if (error)
 		return (
 			<Alert variant="danger" className="mt-4">
@@ -114,12 +143,27 @@ export default function ComposeEditor() {
 		if (isSubmitting) return;
 		setIsSubmitting(true);
 		setErrorMsg(null);
+		if (peerId) {
+			try {
+				await setFleetCompose(peerId, Number(id), {
+					content: values.composeContent,
+					previous: values.composeVersion,
+				});
+				showObjectSuccess("stack", "saved");
+				navigate(back);
+			} catch (err: any) {
+				setErrorMsg(err.message);
+			}
+			setIsSubmitting(false);
+			return;
+		}
 		setStack(
 			{
 				id: id === "new" ? undefined : id,
 				name: values.name,
 				composeFileName: values.composeFileName,
 				composeContent: values.composeContent,
+				composeVersion: values.composeVersion,
 				// Only on create; an existing stack's .env has its own page.
 				envContent: id === "new" && values.envContent ? values.envContent : undefined,
 			},
@@ -147,7 +191,7 @@ export default function ComposeEditor() {
 			<div className="mb-3">
 				<Link to={back} className="text-secondary">
 					<IconArrowLeft size={16} className="me-1" />
-					{data?.name || <T id="stacks" />}
+					{peerId ? <T id="fleet" /> : data?.name || <T id="stacks" />}
 				</Link>
 			</div>
 			<Formik
@@ -156,6 +200,7 @@ export default function ComposeEditor() {
 						name: data?.name || "",
 						composeFileName: data?.composeFileName || "compose.yaml",
 						composeContent: data?.composeContent || "",
+						composeVersion: data?.composeVersion,
 						envContent: "",
 					} as any
 				}
@@ -168,6 +213,11 @@ export default function ComposeEditor() {
 								<h3 className="card-title">
 									<T id={data?.id ? "object.edit" : "object.add"} tData={{ object: "stack" }} />
 									{data?.name ? ` — ${data.name}` : ""}
+									{remote.data && (
+										<span className="text-secondary ms-2">
+											<T id="fleet.on-server" data={{ server: remote.data.server }} />
+										</span>
+									)}
 								</h3>
 							</div>
 							<div className="card-body">

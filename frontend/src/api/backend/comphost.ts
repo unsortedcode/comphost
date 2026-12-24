@@ -180,8 +180,16 @@ export interface StackEnvVariable {
 	inlineComment: string;
 }
 
+/** A stack's address: on this server, or through it on a paired one. */
+const stackUrl = (stackId: number, peerId: number) =>
+	peerId ? `/fleet/${peerId}/stacks/${stackId}` : `/stacks/${stackId}`;
+
 /** A stack's .env: variables in file order, then those only the compose file uses. */
 export interface StackEnv {
+	/** The stack's name. */
+	name: string;
+	/** The paired server it's on; absent for this one. */
+	server?: string;
 	content: string;
 	/** Fingerprint of the content, to notice when the file changed meanwhile. */
 	version: string;
@@ -198,8 +206,8 @@ export async function checkStackEnv(
 	return await api.post({ url: "/stacks/env-check", data: { composeContent, envContent } });
 }
 
-export async function getStackEnv(stackId: number): Promise<StackEnv> {
-	return await api.get({ url: `/stacks/${stackId}/env` });
+export async function getStackEnv(stackId: number, peerId = 0): Promise<StackEnv> {
+	return await api.get({ url: `${stackUrl(stackId, peerId)}/env` });
 }
 
 /** The whole file, then named values set in it. Without content, the file as it is on the server. */
@@ -209,13 +217,17 @@ export interface StackEnvEdit {
 }
 
 /** The .env as it would be after an edit. Nothing is saved. */
-export async function previewStackEnv(stackId: number, data: StackEnvEdit): Promise<StackEnv> {
-	return await api.post({ url: `/stacks/${stackId}/env/preview`, data });
+export async function previewStackEnv(stackId: number, data: StackEnvEdit, peerId = 0): Promise<StackEnv> {
+	return await api.post({ url: `${stackUrl(stackId, peerId)}/env/preview`, data });
 }
 
 /** Save an edit; refused when `previous` is given and the file on the server isn't that version any more. */
-export async function setStackEnv(stackId: number, data: StackEnvEdit & { previous?: string }): Promise<StackEnv> {
-	return await api.put({ url: `/stacks/${stackId}/env`, data });
+export async function setStackEnv(
+	stackId: number,
+	data: StackEnvEdit & { previous?: string },
+	peerId = 0,
+): Promise<StackEnv> {
+	return await api.put({ url: `${stackUrl(stackId, peerId)}/env`, data });
 }
 
 /** Expose a service as a TCP/UDP stream host. */
@@ -402,8 +414,9 @@ export async function sendSmtpTest(data: { from: string; to: string }): Promise<
 export async function generateStackSshKey(
 	stackId: number,
 	type: "ed25519" | "rsa",
+	peerId = 0,
 ): Promise<{ privateKey: string; publicKey: string; type: string }> {
-	return await api.post({ url: `/stacks/${stackId}/env/ssh-keygen`, data: { type } });
+	return await api.post({ url: `${stackUrl(stackId, peerId)}/env/ssh-keygen`, data: { type } });
 }
 
 /** The compose policy and a stack: does it apply to me; is the stack exempt. */

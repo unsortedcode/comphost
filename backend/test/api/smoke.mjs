@@ -271,6 +271,33 @@ check(
 );
 const accepted = await call("POST", "/stacks", { token: user, body: { name: `smoke${stamp}`, compose_content: clean } });
 check("a clean one is accepted", !!accepted.json?.id, why(accepted));
+// --- a stack's files over the fleet calls (peer 0 is this server) ---
+{
+	const files = `/fleet/0/stacks/${accepted.json?.id}`;
+	const read = await call("GET", `${files}/compose`, { token: admin });
+	check("an admin reads a compose file through the fleet", read.json?.content === clean, why(read));
+	const stale = await call("PUT", `${files}/compose`, {
+		token: admin,
+		body: { content: clean, previous: "0".repeat(64) },
+	});
+	check("…an outdated copy doesn't overwrite it", stale.status === 400, why(stale));
+	const saved = await call("PUT", `${files}/compose`, {
+		token: admin,
+		body: { content: `${clean}# edited\n`, previous: read.json?.version || "" },
+	});
+	check("…and the current one does", /# edited/.test(saved.json?.content || ""), why(saved));
+	const env = await call("PUT", `${files}/env`, {
+		token: admin,
+		body: { variables: [{ name: "SMOKE", value: "1" }] },
+	});
+	check("…and sets a value in .env", env.json?.content === "SMOKE=1\n", why(env));
+	const notAnAdmin = await call("GET", `${files}/env`, { token: user });
+	check("the fleet is for admins, even for one's own stack", notAnAdmin.status === 403, why(notAnAdmin));
+	const stranger = await call("GET", `/peer${files.replace("/0", "")}/env`, {
+		headers: { Authorization: `Peer 1:${"x".repeat(43)}` },
+	});
+	check("a server that isn't paired gets nothing", stranger.status === 401, why(stranger));
+}
 if (accepted.json?.id) await call("DELETE", `/stacks/${accepted.json.id}`, { token: admin });
 
 // --- API keys (/api/v1) and the SSO logo --------------------------------------------

@@ -137,8 +137,9 @@ unchanged and aren't repeated here — this is what the fork adds or fixes.
   byte for byte.
 - **Pass-through**: a message is accepted only once the upstream accepted it,
   and the upstream's error is relayed otherwise. Nothing is queued or stored.
-- Settings → Mail relay: upstream servers with a connection test, routes, a
-  test message, and the last 50 deliveries.
+- Settings → Mail relay: lists of upstream servers (with a connection test) and
+  routes, each added and edited in a dialog, a test message, and the last 50
+  deliveries.
 - **Per stack**: CompHost tells which stack is sending by the container's
   address on the `comphost` network. A stack sends only once an admin allows it
   (the stack's Mail card), optionally only as listed addresses or `@domains`,
@@ -381,7 +382,8 @@ update or restore they start, is checked first:
 - **Failures are visible** — on the stack page, as a badge in the Stacks list
   and on the dashboard, and by email to the stack's owner through the mail relay
   when a sender for CompHost's own notices is set.
-- **Targets** — S3 and SSH (SFTP), with generated ed25519 keypairs and a Test
+- **Targets** — a list of S3 and SSH (SFTP) targets, added and edited in a
+  dialog, with generated ed25519 keypairs and a Test
   button that opens (or creates) the backup repository. Each target has a
   **recovery kit** to download: the repository address, credentials and the
   encryption password — without it the backups can't be read. Repositories are
@@ -406,7 +408,8 @@ update or restore they start, is checked first:
   both. Pairings made over plain http before 0.20 stop working until re-paired.
 - **What each may do** — every pairing has permissions on each side, chosen by
   that side's admin for the other server: see it in the Fleet view; run, stop
-  and update its stacks and read their logs; sign in to it; move and copy stacks
+  and update its stacks and read their logs; change its stacks' compose files
+  and `.env`; sign in to it; move and copy stacks
   to it (and keep their backups there); keep standby copies there; read its
   settings (secrets included); write settings to it; keep its settings in sync
   as its master; manage its group membership. Both pairing forms ask what the
@@ -417,6 +420,10 @@ update or restore they start, is checked first:
   says who decides each; **Change** opens both directions side by side, one
   line per permission, with this server's side to tick. A refusal names the
   permission that's missing.
+- **Changing files is its own permission**, off by default, also for pairings
+  that already allow running stacks: whoever can write a compose file can take
+  over that server, and the compose policy doesn't hold a paired server's admin
+  back. A group's master can't hand it out; each server's admin grants it.
 - **Groups** — a server can act as master for others that allowed it the group
   permission: "Connect members" pairs every member with every other one
   directly (the master vouches for their pinned certificates) with the
@@ -437,7 +444,11 @@ update or restore they start, is checked first:
   failed backups, stacks down, certificates expiring within 14 days). Deploy,
   restart, update, stop, take down, check for updates and read logs on any
   server's stacks from here; the server running them records it in its audit
-  log, with who asked. **Open** signs you in on another server's admin page
+  log, with who asked. **By server** shows a card per server, **By stack** one
+  list of every stack with the server it's on, to search, sort and filter.
+  Where a server allows it, a stack's compose file and `.env` open in the same
+  editors as here: the other server checks the file before keeping it, refuses
+  one that changed there meanwhile, and both audit logs record it. **Open** signs you in on another server's admin page
   with a one-time link (valid 60 seconds), as the admin there with your email,
   else the admin who made the pairing. Each server's card offers only what
   that server lets this one do: without permission to run its stacks the

@@ -4,6 +4,7 @@ import { Fragment, type ReactNode, useEffect, useRef, useState } from "react";
 import { Alert } from "react-bootstrap";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
+	generateStackSshKey,
 	getStackEnv,
 	previewStackEnv,
 	type StackEnv,
@@ -12,7 +13,6 @@ import {
 	setStackEnv,
 } from "src/api/backend";
 import { Button, Loading } from "src/components";
-import { useStack } from "src/hooks";
 import { intl, T } from "src/locale";
 import { noAutofill } from "src/modules/NoAutofill";
 import { showObjectSuccess } from "src/notifications";
@@ -103,12 +103,15 @@ function Above({ children }: { children: ReactNode }) {
  * changed values, which the server sets in place, so the rest of the file
  * survives. The text is the whole file. An uploaded file becomes the draft and
  * says what it would change; nothing is written until Save.
- * Route: /stacks/:id/env.
+ * Route: /stacks/:id/env, and /fleet/:peerId/stacks/:id/env for a stack on a
+ * paired server.
  */
 export default function EnvEditor() {
-	const id = Number(useParams().id);
+	const params = useParams();
+	const id = Number(params.id);
+	/** The paired server the stack is on; 0 for this one. */
+	const peerId = Number(params.peerId || 0);
 	const navigate = useNavigate();
-	const { data: stack } = useStack(id);
 	/** The file on the server. */
 	const [saved, setSaved] = useState<StackEnv | null>(null);
 	/** What the list shows and its edits apply to: the saved file, or a draft from the text or an upload. */
@@ -126,7 +129,7 @@ export default function EnvEditor() {
 	const upload = useRef<HTMLInputElement>(null);
 	/** Only the last check of the text counts. */
 	const check = useRef(0);
-	const back = `/stacks/${id}`;
+	const back = peerId ? "/fleet" : `/stacks/${id}`;
 
 	/** Start over from this draft. */
 	const show = (draft: StackEnv) => {
@@ -141,13 +144,13 @@ export default function EnvEditor() {
 	useEffect(() => {
 		setEnv(null);
 		setSaved(null);
-		getStackEnv(id)
+		getStackEnv(id, peerId)
 			.then((r) => {
 				setSaved(r);
 				show(r);
 			})
 			.catch((e) => setError(e.message));
-	}, [id]);
+	}, [id, peerId]);
 
 	const loaded: StackEnvVariable[] = [
 		...(env?.variables || []),
@@ -195,7 +198,7 @@ export default function EnvEditor() {
 		const content = asFile(value);
 		setTimeout(() => {
 			if (mine !== check.current) return;
-			previewStackEnv(id, { content })
+			previewStackEnv(id, { content }, peerId)
 				.then((r) => mine === check.current && setEnv(r))
 				.catch((e) => mine === check.current && setError(e.message));
 		}, 400);
@@ -218,13 +221,13 @@ export default function EnvEditor() {
 
 	const change = async (next: View) => {
 		const pending = view === "text" ? draft.content !== env?.content : !!changes.length;
-		if (!pending || (await redraft(() => previewStackEnv(id, draft)))) setView(next);
+		if (!pending || (await redraft(() => previewStackEnv(id, draft, peerId)))) setView(next);
 	};
 
 	const takeFile = (file: File) =>
 		redraft(async () => {
 			if (file.size > MAX_UPLOAD) throw new Error(intl.formatMessage({ id: "stack.env.upload.too-large" }));
-			return await previewStackEnv(id, { content: await file.text() });
+			return await previewStackEnv(id, { content: await file.text() }, peerId);
 		});
 
 	const patch = (name: string, value: string) => setEdits((e) => new Map(e).set(name, value));
@@ -243,6 +246,7 @@ export default function EnvEditor() {
 			const r = await setStackEnv(
 				id,
 				whole ? { ...draft, previous: saved?.version } : { variables: draft.variables },
+				peerId,
 			);
 			setSaved(r);
 			showObjectSuccess("stack", "saved");
@@ -286,7 +290,7 @@ export default function EnvEditor() {
 						onChange={(value) => patch(v.name, value)}
 					/>
 					<EnvGenerate
-						stackId={id}
+						sshKey={(type) => generateStackSshKey(id, type, peerId)}
 						disabled={busy}
 						onGenerated={(g) => fill(v.name, g)}
 						onError={(m) => setError(m)}
@@ -306,14 +310,19 @@ export default function EnvEditor() {
 			<div className="mb-3">
 				<Link to={back} className="text-secondary">
 					<IconArrowLeft size={16} className="me-1" />
-					{stack?.name || <T id="stacks" />}
+					{peerId ? <T id="fleet" /> : saved?.name || <T id="stacks" />}
 				</Link>
 			</div>
 			<div className="card">
 				<div className="card-header">
 					<h3 className="card-title">
 						<T id="stack.env.title" />
-						{stack?.name ? ` — ${stack.name}` : ""}
+						{saved?.name ? ` — ${saved.name}` : ""}
+						{saved?.server && (
+							<span className="text-secondary ms-2">
+								<T id="fleet.on-server" data={{ server: saved.server }} />
+							</span>
+						)}
 					</h3>
 					{saved && (
 						<div className="card-actions d-flex flex-wrap gap-2">
@@ -492,7 +501,7 @@ export default function EnvEditor() {
 				</div>
 				<SaveBar>
 					<Button onClick={() => navigate(back)} disabled={busy}>
-						<T id="stack.back" />
+						<T id={peerId ? "fleet.back" : "stack.back"} />
 					</Button>
 					<Button
 						actionType="primary"

@@ -12,6 +12,7 @@ import { showStandbyFailoverModal } from "src/modals";
 import { formatBytes } from "src/pages/Stacks/BackupsCard";
 import StackTable from "./StackTable";
 import { allows, isDown, openThere } from "./util";
+import ViewOnly from "./ViewOnly";
 
 const pct = (used: number, total: number) => (total ? Math.round((used / total) * 100) : 0);
 
@@ -204,12 +205,8 @@ export default function InstanceCard({ instance }: { instance: FleetInstance }) 
 					</button>
 				)}
 			</div>
-			{open && stacks.length > 0 && !allows(instance, "fleet.manage") && (
-				<div className="card-body border-top py-2 small text-secondary">
-					<T id="fleet.view-only" data={{ name: instance.name }} />
-				</div>
-			)}
 			{open && stacks.length > 0 && <StackTable rows={stacks.map((stack) => ({ instance, stack }))} />}
+			{open && stacks.length > 0 && <ViewOnly instances={[instance]} />}
 		</div>
 	);
 }

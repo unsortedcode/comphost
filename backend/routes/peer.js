@@ -11,6 +11,7 @@ import internalSettingsTransfer from "../internal/settings-transfer.js";
 import internalStackMove from "../internal/stack-move.js";
 import internalStandby from "../internal/standby.js";
 import errs from "../lib/error.js";
+import { FILE_ROUTES } from "../lib/stack-files.js";
 import validator from "../lib/validator/index.js";
 import { debug, express as logger } from "../logger.js";
 import peerRepoRoutes from "./peer-repo.js";
@@ -84,6 +85,7 @@ const SCOPE_OF = [
 	[/^\/stacks\//, ["stacks.receive"]],
 	[/^\/repo(\/|$)/, ["stacks.receive", "standby"]],
 	[/^\/fleet\/summary$/, ["fleet.view"]],
+	[/^\/fleet\/stacks\/[^/]*\/(compose|env)(\/|$)/, ["fleet.edit"]],
 	[/^\/fleet\/stacks\//, ["fleet.manage"]],
 	[/^\/fleet\/login-ticket$/, ["login"]],
 	[/^\/sync\/apply$/, ["sync"]],
@@ -295,6 +297,22 @@ router.get(
 	"/fleet/stacks/:stack_id/logs",
 	answer((req) => internalFleet.stackLogs(Number.parseInt(req.params.stack_id, 10) || 0, req.query.tail)),
 );
+
+/** /api/peer/fleet/stacks/:id/{compose,env} — a stack's files, for the caller's admin ({ email }) */
+for (const { path, method, op, body } of FILE_ROUTES) {
+	router[method](
+		`/fleet/stacks/:stack_id/${path}`,
+		answer(async (req, res) => {
+			const data = body
+				? await validator(
+						{ ...body, properties: { ...body.properties, email: { type: ["string", "null"] } } },
+						req.body,
+					)
+				: {};
+			return internalFleet.peerFile(res.locals.peer, op, Number.parseInt(req.params.stack_id, 10) || 0, data);
+		}),
+	);
+}
 
 /** POST /api/peer/fleet/login-ticket { email } — a one-time sign-in here for the caller's admin */
 router.post(
