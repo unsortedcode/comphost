@@ -230,7 +230,7 @@ export default function BackupSettings() {
 			)}
 
 			{targets
-				.filter((t) => t.type === "ssh" && (t.config as any)?.public_key)
+				.filter((t) => t.type === "ssh" && t.config?.publicKey)
 				.map((t) => (
 					<div className="mb-3" key={`pk-${t.id}`}>
 						<label className="form-label small mb-1">
@@ -240,7 +240,7 @@ export default function BackupSettings() {
 							className="form-control form-control-sm font-monospace"
 							rows={2}
 							readOnly
-							value={(t.config as any).public_key}
+							value={t.config.publicKey}
 							onFocus={(e) => e.currentTarget.select()}
 						/>
 					</div>

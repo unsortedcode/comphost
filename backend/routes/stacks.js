@@ -461,6 +461,7 @@ data: ${JSON.stringify({ message: err.message })}
 	res.end();
 };
 
+const pairOf = (value) => ({ type: "array", minItems: 2, maxItems: 2, prefixItems: [{ type: "string" }, value] });
 const policySchema = {
 	additionalProperties: false,
 	required: ["target_id"],
@@ -474,6 +475,9 @@ const policySchema = {
 		keep_monthly: { type: "integer", minimum: 0 },
 		modes: { type: "object", additionalProperties: { type: "string", enum: SNAPSHOT_MODES } },
 		mounts: { type: "object", additionalProperties: { type: "boolean" } },
+		// The same as [name, value] pairs, which win when given.
+		mode_list: { type: "array", items: pairOf({ type: "string", enum: SNAPSHOT_MODES }) },
+		mount_list: { type: "array", items: pairOf({ type: "boolean" }) },
 		notify: { type: "boolean" },
 		test_restore: { type: "boolean" },
 	},

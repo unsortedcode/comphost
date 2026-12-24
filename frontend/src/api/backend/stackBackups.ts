@@ -78,13 +78,38 @@ export async function getBackupPlan(stackId: number, targetId: number): Promise<
 	return await api.get({ url: `/stacks/${stackId}/backup/plan`, params: { targetId } });
 }
 
+/** On the wire modes and mounts are lists: the client rewrites object keys, and these are names. */
+type PolicyOnWire = Omit<BackupPolicy, "modes" | "mounts"> & {
+	modeList: [string, BackupMode][];
+	mountList: [string, boolean][];
+};
+
+const fromWire = ({ modeList, mountList, ...policy }: PolicyOnWire): BackupPolicy => ({
+	...policy,
+	modes: Object.fromEntries(modeList),
+	mounts: Object.fromEntries(mountList),
+});
+
 export async function getBackupPolicies(stackId: number): Promise<BackupPolicy[]> {
-	return await api.get({ url: `/stacks/${stackId}/backup/policies` });
+	const policies: PolicyOnWire[] = await api.get({ url: `/stacks/${stackId}/backup/policies` });
+	return policies.map(fromWire);
 }
 
 export async function saveBackupPolicy(stackId: number, policy: BackupPolicy): Promise<BackupPolicy> {
-	const { id, lastRun, lastStatus, ...data } = policy;
-	return await api.put({ url: `/stacks/${stackId}/backup/policies`, data });
+	const data = {
+		targetId: policy.targetId,
+		enabled: policy.enabled,
+		scheduleCron: policy.scheduleCron,
+		keepLast: policy.keepLast,
+		keepDaily: policy.keepDaily,
+		keepWeekly: policy.keepWeekly,
+		keepMonthly: policy.keepMonthly,
+		modeList: Object.entries(policy.modes),
+		mountList: Object.entries(policy.mounts),
+		notify: policy.notify,
+		testRestore: policy.testRestore,
+	};
+	return fromWire(await api.put({ url: `/stacks/${stackId}/backup/policies`, data }));
 }
 
 export async function deleteBackupPolicy(stackId: number, policyId: number): Promise<boolean> {

@@ -535,6 +535,17 @@ const targetRaw = async (id) => {
 	return t;
 };
 
+/**
+ * A policy with its modes and mounts as lists of [name, value] too. Services
+ * and volumes are named by the user, and a client that rewrites object keys
+ * (the admin UI makes them camelCase) would change those names.
+ */
+const withLists = (policy) => ({
+	...policy,
+	mode_list: Object.entries(policy.modes || {}),
+	mount_list: Object.entries(policy.mounts || {}),
+});
+
 const internalSnapshot = {
 	planFor,
 	runBackup,
@@ -555,7 +566,7 @@ const internalSnapshot = {
 
 	policies: async (access, stackId) => {
 		const stack = await internalStackAccess.require(access, stackId, "viewer");
-		return policyModel.query().where("stack_id", stack.id);
+		return (await policyModel.query().where("stack_id", stack.id)).map(withLists);
 	},
 
 	/** Create or update the policy for this stack and target (editor). */
@@ -570,7 +581,9 @@ const internalSnapshot = {
 				throw new errs.ValidationError(`Schedule isn't a valid cron expression: ${err.message}`);
 			}
 		}
-		for (const [svc, mode] of Object.entries(data.modes || {})) {
+		const modes = data.mode_list ? Object.fromEntries(data.mode_list) : data.modes || {};
+		const mounts = data.mount_list ? Object.fromEntries(data.mount_list) : data.mounts || {};
+		for (const [svc, mode] of Object.entries(modes)) {
 			if (!MODES.includes(mode)) throw new errs.ValidationError(`Unknown backup mode "${mode}" for ${svc}`);
 		}
 		const row = {
@@ -582,8 +595,8 @@ const internalSnapshot = {
 			keep_daily: data.keep_daily ?? DEFAULT_KEEP.keep_daily,
 			keep_weekly: data.keep_weekly ?? DEFAULT_KEEP.keep_weekly,
 			keep_monthly: data.keep_monthly ?? DEFAULT_KEEP.keep_monthly,
-			modes: data.modes || {},
-			mounts: data.mounts || {},
+			modes,
+			mounts,
 			notify: data.notify !== false,
 			test_restore: !!data.test_restore,
 		};
@@ -601,7 +614,7 @@ const internalSnapshot = {
 			object_id: stack.id,
 			meta: { name: stack.name, backup_policy: true, target_id: data.target_id },
 		});
-		return saved;
+		return withLists(saved);
 	},
 
 	deletePolicy: async (access, stackId, policyId) => {
