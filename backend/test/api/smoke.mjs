@@ -229,6 +229,11 @@ check(
 const stamp = Date.now().toString(36);
 const userEmail = `smoke-${stamp}@example.com`;
 const userPassword = crypto.randomBytes(12).toString("base64url");
+// One without a password first, so the next one's id and its password's differ.
+const passwordless = await call("POST", "/users", {
+	token: admin,
+	body: { name: "No Password", nickname: "smoke", email: `np-${userEmail}`, roles: [], is_disabled: false },
+});
 const created = await call("POST", "/users", {
 	token: admin,
 	body: {
@@ -241,6 +246,12 @@ const created = await call("POST", "/users", {
 	},
 });
 check("admin creates a user", !!created.json?.id, why(created));
+check(
+	"…who gets their own permissions",
+	created.json?.email === userEmail && created.json?.permissions?.visibility === "user",
+	why(created),
+);
+if (passwordless.json?.id) await call("DELETE", `/users/${passwordless.json.id}`, { token: admin });
 const userId = created.json?.id;
 const granted = await call("PUT", `/users/${userId}/permissions`, {
 	token: admin,
