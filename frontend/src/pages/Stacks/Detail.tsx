@@ -1,7 +1,7 @@
 import {
 	IconActivityHeartbeat,
 	IconArrowLeft,
-	IconCloudDownload,
+	IconCircleArrowUp,
 	IconCloudSearch,
 	IconFileCode,
 	IconFileText,
@@ -27,7 +27,6 @@ import {
 	getMoveTargets,
 	getStackDrift,
 	getStackServices,
-	getStackUpdates,
 	getVolumes,
 	type StackAction,
 	startStackHereAgain,
@@ -122,6 +121,7 @@ function StackDetail() {
 	const navigate = useNavigate();
 	const queryClient = useQueryClient();
 	const [busy, setBusy] = useState(false);
+	const [refreshing, setRefreshing] = useState(false);
 	// The list call carries live status + update count; a single GET doesn't.
 	const { data: stacks, isLoading, isError, error } = useStacks(["owner"]);
 	const stack = stacks?.find((s) => s.id === id);
@@ -167,15 +167,13 @@ function StackDetail() {
 		try {
 			await showStackActionModal(id, action);
 		} finally {
+			// Say so until the page shows what the action changed.
+			setRefreshing(true);
+			// The action's window asked for these when it ended: wait for that answer.
+			queryClient.invalidateQueries({ queryKey: ["stack", id] }, { cancelRefetch: false });
+			await queryClient.invalidateQueries({ queryKey: ["stacks"] }, { cancelRefetch: false });
+			setRefreshing(false);
 			setBusy(false);
-			queryClient.invalidateQueries({ queryKey: ["stacks"] });
-			queryClient.invalidateQueries({ queryKey: ["stack", id] });
-			// The update badge comes from the last check: check again after an update.
-			if (action === "update") {
-				getStackUpdates(id)
-					.catch(() => null)
-					.then(() => queryClient.invalidateQueries({ queryKey: ["stacks"] }));
-			}
 		}
 	};
 	const showUpdates = () =>
@@ -209,7 +207,7 @@ function StackDetail() {
 						: tool("stack.action.pause", IconPlayerPause, () => act("pause")),
 					tool("stack.action.stop", IconPlayerStop, () => act("stop")),
 					tool("stack.action.down", IconSquareX, () => act("down")),
-					tool("stack.action.update", IconCloudDownload, () => act("update")),
+					tool("stack.action.update", IconCircleArrowUp, () => act("update")),
 					tool("stack.action.check-updates", IconCloudSearch, showUpdates),
 				]
 			: [],
@@ -243,7 +241,7 @@ function StackDetail() {
 				{busy ? (
 					<span className="text-secondary">
 						<span className="spinner-border spinner-border-sm me-2" role="status" />
-						<T id="stack.action.running" />
+						<T id={refreshing ? "refreshing" : "stack.action.running"} />
 					</span>
 				) : (
 					<StackStatus status={stack.status} statusText={stack.statusText} />

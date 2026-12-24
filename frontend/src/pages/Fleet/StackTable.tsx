@@ -1,7 +1,7 @@
 import {
 	IconArrowDown,
 	IconArrowUp,
-	IconCloudDownload,
+	IconCircleArrowUp,
 	IconCloudSearch,
 	IconExternalLink,
 	IconFileCode,
@@ -16,7 +16,13 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import Modal from "react-bootstrap/Modal";
 import { Link, useNavigate } from "react-router-dom";
-import { type FleetAction, fleetStackAction, fleetStackLogs } from "src/api/backend";
+import {
+	type FleetAction,
+	type FleetInstance,
+	fleetStackAction,
+	fleetStackLogs,
+	getFleetInstance,
+} from "src/api/backend";
 import { IconButton } from "src/components";
 import { intl, T } from "src/locale";
 import { showError, showSuccess } from "src/notifications";
@@ -28,7 +34,7 @@ const ACTIONS: [FleetAction, typeof IconPlayerPlay][] = [
 	["restart", IconRotateClockwise],
 	["stop", IconPlayerStop],
 	["down", IconSquareX],
-	["update", IconCloudDownload],
+	["update", IconCircleArrowUp],
 	["check-updates", IconCloudSearch],
 ];
 /** Asked twice: these change what's running. */
@@ -39,11 +45,29 @@ function StackRow({ row: { instance, stack }, showServer }: { row: FleetRow; sho
 	const navigate = useNavigate();
 	const [pending, setPending] = useState<FleetAction | null>(null);
 	const [busy, setBusy] = useState<FleetAction | null>(null);
+	/** An action finished, and what the row shows is still from before it. */
+	const [refreshing, setRefreshing] = useState(false);
 	const [logs, setLogs] = useState<string | null>(null);
 	const canManage = allows(instance, "fleet.manage");
 	/** Its page here, or the way to it on its server. */
 	const path = instance.self ? `/stacks/${stack.id}` : `/fleet/${instance.peerId}/stacks/${stack.id}`;
-	const canOpen = !instance.self && allows(instance, "login");
+	const canEdit = allowsEdit(instance);
+
+	/** Show the server as it is after an action, without waiting for the other servers. */
+	const refresh = async () => {
+		setRefreshing(true);
+		try {
+			const fresh = await getFleetInstance(instance.peerId);
+			// A poll that started before the action finished would bring the old state back.
+			await queryClient.cancelQueries({ queryKey: ["fleet"] });
+			queryClient.setQueryData<FleetInstance[]>(["fleet"], (all) =>
+				all?.map((i) => (i.peerId === fresh.peerId ? fresh : i)),
+			);
+		} catch {
+			await queryClient.invalidateQueries({ queryKey: ["fleet"] });
+		}
+		setRefreshing(false);
+	};
 
 	const run = async (action: FleetAction) => {
 		setPending(null);
@@ -51,6 +75,10 @@ function StackRow({ row: { instance, stack }, showServer }: { row: FleetRow; sho
 		try {
 			const r = await fleetStackAction(instance.peerId, stack.id, action);
 			const label = intl.formatMessage({ id: `fleet.action.${action}` });
+			// A server from before 1.2.1 doesn't check again itself, and would keep saying there are updates.
+			if (action === "update" && r.ok && typeof r.updateCount !== "number") {
+				await fleetStackAction(instance.peerId, stack.id, "check-updates").catch(() => null);
+			}
 			if (r.ok) showSuccess(intl.formatMessage({ id: "fleet.action-done" }, { name: stack.name, action: label }));
 			else
 				showError(
@@ -63,7 +91,7 @@ function StackRow({ row: { instance, stack }, showServer }: { row: FleetRow; sho
 			showError(e.message);
 		}
 		setBusy(null);
-		queryClient.invalidateQueries({ queryKey: ["fleet"] });
+		await refresh();
 	};
 
 	const showLogs = async () => {
@@ -73,6 +101,23 @@ function StackRow({ row: { instance, stack }, showServer }: { row: FleetRow; sho
 			showError(e.message);
 		}
 	};
+
+	/**
+	 * By stack, what a server doesn't allow shows disabled, so each action has the
+	 * same place in every row; by server, no row of the card would have it.
+	 */
+	const tool = (label: string, Icon: typeof IconFileText, onClick: () => void, allowed = true, wait = false) =>
+		(allowed || showServer) && (
+			<IconButton
+				key={label}
+				label={label}
+				icon={<Icon size={16} />}
+				className="btn-sm px-2"
+				disabled={!allowed || wait}
+				why={allowed ? undefined : intl.formatMessage({ id: "fleet.not-allowed" }, { name: instance.name })}
+				onClick={onClick}
+			/>
+		);
 
 	return (
 		<tr>
@@ -112,6 +157,19 @@ function StackRow({ row: { instance, stack }, showServer }: { row: FleetRow; sho
 						<T id="backups.failed-badge" />
 					</span>
 				)}
+				{(busy || refreshing) && (
+					<span className="small text-secondary text-nowrap ms-2" role="status">
+						<span className="spinner-border spinner-border-sm me-1" />
+						{busy ? (
+							<T
+								id="fleet.working"
+								data={{ action: intl.formatMessage({ id: `fleet.action.${busy}` }) }}
+							/>
+						) : (
+							<T id="refreshing" />
+						)}
+					</span>
+				)}
 			</td>
 			<td className="text-end text-nowrap">
 				{pending ? (
@@ -135,56 +193,27 @@ function StackRow({ row: { instance, stack }, showServer }: { row: FleetRow; sho
 					</>
 				) : (
 					<div className="d-inline-flex gap-1">
-						{/* First, so the other icons line up with those of stacks here. */}
-						{canOpen && (
-							<IconButton
-								label="fleet.open-stack"
-								icon={<IconExternalLink size={16} />}
-								className="btn-sm px-2"
-								onClick={() => openThere(instance, `/stacks/${stack.id}`)}
-							/>
+						{instance.self
+							? showServer &&
+								tool("fleet.open-here", IconExternalLink, () => navigate(`/stacks/${stack.id}`))
+							: tool(
+									"fleet.open-stack",
+									IconExternalLink,
+									() => openThere(instance, `/stacks/${stack.id}`),
+									allows(instance, "login"),
+								)}
+						{tool("stack.action.edit-compose", IconFileCode, () => navigate(`${path}/compose`), canEdit)}
+						{tool("stack.action.env", IconVariable, () => navigate(`${path}/env`), canEdit)}
+						{tool("fleet.logs", IconFileText, showLogs, canManage)}
+						{ACTIONS.map(([a, Icon]) =>
+							tool(
+								`fleet.action.${a}`,
+								Icon,
+								() => (CONFIRM.includes(a) ? setPending(a) : run(a)),
+								canManage,
+								!!busy || refreshing,
+							),
 						)}
-						{allowsEdit(instance) && (
-							<>
-								<IconButton
-									label="stack.action.edit-compose"
-									icon={<IconFileCode size={16} />}
-									className="btn-sm px-2"
-									onClick={() => navigate(`${path}/compose`)}
-								/>
-								<IconButton
-									label="stack.action.env"
-									icon={<IconVariable size={16} />}
-									className="btn-sm px-2"
-									onClick={() => navigate(`${path}/env`)}
-								/>
-							</>
-						)}
-						{canManage && (
-							<IconButton
-								label="fleet.logs"
-								icon={<IconFileText size={16} />}
-								className="btn-sm px-2"
-								onClick={showLogs}
-							/>
-						)}
-						{canManage &&
-							ACTIONS.map(([a, Icon]) => (
-								<IconButton
-									key={a}
-									label={`fleet.action.${a}`}
-									className="btn-sm px-2"
-									icon={
-										busy === a ? (
-											<span className="spinner-border spinner-border-sm" />
-										) : (
-											<Icon size={16} />
-										)
-									}
-									disabled={!!busy}
-									onClick={() => (CONFIRM.includes(a) ? setPending(a) : run(a))}
-								/>
-							))}
 					</div>
 				)}
 				<Modal show={logs !== null} onHide={() => setLogs(null)} size="xl">

@@ -291,6 +291,11 @@ check("a clean one is accepted", !!accepted.json?.id, why(accepted));
 		body: { variables: [{ name: "SMOKE", value: "1" }] },
 	});
 	check("…and sets a value in .env", env.json?.content === "SMOKE=1\n", why(env));
+	const alone = await call("GET", "/fleet/0", { token: admin });
+	const listed = alone.json?.stacks?.some((s) => s.id === accepted.json?.id);
+	check("one server of the fleet answers alone", alone.json?.self === true && listed, why(alone));
+	const aloneUser = await call("GET", "/fleet/0", { token: user });
+	check("…and only to an admin", aloneUser.status === 403, why(aloneUser));
 	const notAnAdmin = await call("GET", `${files}/env`, { token: user });
 	check("the fleet is for admins, even for one's own stack", notAnAdmin.status === 403, why(notAnAdmin));
 	const stranger = await call("GET", `/peer${files.replace("/0", "")}/env`, {

@@ -27,6 +27,13 @@ router
 	.all(jwtdecode())
 	.get(answer((_, res) => internalFleet.all(res.locals.access)));
 
+/** GET /api/fleet/:peer — one of them; peer 0 is this instance */
+router
+	.route("/:peer_id")
+	.options((_, res) => res.sendStatus(204))
+	.all(jwtdecode())
+	.get(answer((req, res) => internalFleet.one(res.locals.access, int(req.params.peer_id))));
+
 /** POST /api/fleet/:peer/stacks/:id/:action — peer 0 is this instance */
 router
 	.route("/:peer_id/stacks/:stack_id/:action")

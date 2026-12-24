@@ -1,4 +1,4 @@
-import { IconAlertTriangle, IconCheck, IconDownload, IconRefresh } from "@tabler/icons-react";
+import { IconAlertTriangle, IconCheck, IconCircleArrowUp, IconRefresh } from "@tabler/icons-react";
 import { useQueryClient } from "@tanstack/react-query";
 import EasyModal, { type InnerModalProps } from "ez-modal-react";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
@@ -157,7 +157,7 @@ const StackUpdatesModal = EasyModal.create(({ id, visible, remove, resolve }: Pr
 							<T id="cancel" />
 						</Button>
 						<Button className="ms-auto" color="yellow" onClick={update}>
-							<IconDownload size={14} className="me-1" />
+							<IconCircleArrowUp size={14} className="me-1" />
 							<T id="stack.updates.update-now" />
 						</Button>
 					</>
@@ -172,7 +172,7 @@ const StackUpdatesModal = EasyModal.create(({ id, visible, remove, resolve }: Pr
 						</Button>
 						{canUpdate && (
 							<Button color="yellow" disabled={busy} onClick={() => setConfirming(true)}>
-								<IconDownload size={14} className="me-1" />
+								<IconCircleArrowUp size={14} className="me-1" />
 								<T id="stack.updates.update-now" />
 							</Button>
 						)}

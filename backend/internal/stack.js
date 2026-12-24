@@ -1595,10 +1595,11 @@ const internalStack = {
 		),
 
 	/**
-	 * Pull latest images, then (re)deploy.
+	 * Pull latest images, then (re)deploy. Then check for updates again: the
+	 * count shown everywhere is the last check's, and would still say there are.
 	 */
-	updateStack: (access, data, onData) =>
-		internalStack.runLifecycle(
+	updateStack: async (access, data, onData) => {
+		const result = await internalStack.runLifecycle(
 			access,
 			data.id,
 			async (dir, o) => {
@@ -1608,7 +1609,12 @@ const internalStack = {
 			},
 			"updated",
 			onData,
-		),
+		);
+		if (result.exitCode !== 0) return result;
+		onData?.("Checking for updates again\n");
+		const checked = await internalStack.checkUpdates(access, data.id).catch(() => null);
+		return { ...result, update_count: checked?.updateCount ?? null };
+	},
 };
 
 export default internalStack;

@@ -453,7 +453,10 @@ update or restore they start, is checked first:
   else the admin who made the pairing. Each server's card offers only what
   that server lets this one do: without permission to run its stacks the
   actions and logs are hidden, without sign-in there's no Open, and a server
-  that doesn't share its status says so. Paired servers keep their own settings
+  that doesn't share its status says so. **By stack** keeps every action in the
+  same column and disables what a server doesn't allow. After an action the row
+  says it's refreshing until it shows the new state; an update also checks for
+  updates again, so the badge goes away. Paired servers keep their own settings
   unless you set up syncing.
 - **Keep in sync** (Paired instances → Keep in sync…) — make this server the
   master of another for chosen kinds of settings (the same ones Copy settings

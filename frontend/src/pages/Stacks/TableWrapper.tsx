@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import Alert from "react-bootstrap/Alert";
 import { useNavigate } from "react-router-dom";
-import { deleteStack, getStackUpdates, type StackAction } from "src/api/backend";
+import { deleteStack, type StackAction } from "src/api/backend";
 import { Button, HasPermission, LoadingPage } from "src/components";
 import { useStacks, useUser } from "src/hooks";
 import { T } from "src/locale";
@@ -41,9 +41,11 @@ export default function TableWrapper() {
 		return <Alert variant="danger">{error?.message || "Unknown error"}</Alert>;
 	}
 
+	/** Resolves once the list is up to date again. */
 	const invalidate = (id: number) => {
-		queryClient.invalidateQueries({ queryKey: ["stacks"] });
-		queryClient.invalidateQueries({ queryKey: ["stack", id] });
+		// The action's window asked for these when it ended: wait for that answer.
+		queryClient.invalidateQueries({ queryKey: ["stack", id] }, { cancelRefetch: false });
+		return queryClient.invalidateQueries({ queryKey: ["stacks"] }, { cancelRefetch: false });
 	};
 
 	const handleDelete = async (id: number) => {
@@ -53,20 +55,15 @@ export default function TableWrapper() {
 
 	// Lifecycle ops can take minutes (pull/up), so run them in a modal that streams
 	// the live docker compose output instead of blocking with no feedback. The
-	// modal resolves on close, which clears the row spinner.
+	// modal resolves on close.
 	const handleAction = async (id: number, action: StackAction) => {
 		setBusyId(id);
 		try {
 			await showStackActionModal(id, action);
 		} finally {
+			// The spinner stays until the row shows what the action changed.
+			await invalidate(id);
 			setBusyId(0);
-			invalidate(id);
-			// The update badge comes from the last check: check again after an update.
-			if (action === "update") {
-				getStackUpdates(id)
-					.catch(() => null)
-					.then(() => invalidate(id));
-			}
 		}
 	};
 

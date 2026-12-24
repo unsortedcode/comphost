@@ -256,54 +256,62 @@ const internalFleet = {
 	all: async (access) => {
 		await access.can("settings:update");
 		const peers = await peerModel.query().where("status", "paired").orderBy("name");
-		const self = await internalFleet.summary();
-		const others = await Promise.all(
-			peers.map(async (p) => {
-				// What this server may do there, asked fresh alongside the summary
-				// (hello needs no permission), so the page offers only what will
-				// work. A server from before 0.24 doesn't say: null, all offered.
-				const opts = { timeoutMs: PEER_TIMEOUT_MS };
-				const [hello, summary] = await Promise.all([
-					internalPeer.callOk(p, "GET", "/api/peer/hello", undefined, p.name, opts).catch(() => null),
-					internalPeer.callOk(p, "GET", "/api/peer/fleet/summary", undefined, p.name, opts).then(
-						(s) => ({ s }),
-						(err) => ({ err }),
-					),
-				]);
-				const fresh = Array.isArray(hello?.scopes) ? hello.scopes : null;
-				if (fresh && JSON.stringify(fresh) !== JSON.stringify(p.meta?.granted ?? null)) {
-					await peerModel
-						.query()
-						.patch({ meta: { ...(p.meta || {}), granted: fresh } })
-						.where("id", p.id)
-						.catch(() => null);
-				}
-				const granted = fresh ?? p.meta?.granted ?? null;
-				// The name its admin gave it there, as a connection test takes it: a
-				// server named after pairing would otherwise keep showing its address.
-				const name = hello?.name ? cleanPeerName(hello.name) : p.name;
-				if (name !== p.name) {
-					await peerModel
-						.query()
-						.patch({ name })
-						.where("id", p.id)
-						.catch(() => null);
-				}
-				const base = { peer_id: p.id, url: p.url, role: p.role || "independent", granted, name };
-				if (summary.err) {
-					const error =
-						granted && !granted.includes("fleet.view")
-							? `${name} doesn't share its status with this server`
-							: summary.err.message;
-					return { ...base, ok: false, error };
-				}
-				const s = summary.s;
-				// Our own fields last: a peer's summary can't pass itself off as
-				// this server (peer_id 0, self) or as another peer.
-				return { ...(s && typeof s === "object" ? s : {}), ...base, ok: true, self: false };
-			}),
-		);
-		return [{ peer_id: 0, url: null, self: true, ok: true, ...self }, ...others];
+		const self = await internalFleet.selfRow();
+		return [self, ...(await Promise.all(peers.map(internalFleet.peerRow)))];
+	},
+
+	/** One of them (peer 0 is this one), to show what an action there changed. */
+	one: async (access, peerId) => {
+		await access.can("settings:update");
+		if (!peerId) return internalFleet.selfRow();
+		return internalFleet.peerRow(await internalPeer.getRaw(access, peerId));
+	},
+
+	selfRow: async () => ({ peer_id: 0, url: null, self: true, ok: true, ...(await internalFleet.summary()) }),
+
+	peerRow: async (p) => {
+		// What this server may do there, asked fresh alongside the summary
+		// (hello needs no permission), so the page offers only what will
+		// work. A server from before 0.24 doesn't say: null, all offered.
+		const opts = { timeoutMs: PEER_TIMEOUT_MS };
+		const [hello, summary] = await Promise.all([
+			internalPeer.callOk(p, "GET", "/api/peer/hello", undefined, p.name, opts).catch(() => null),
+			internalPeer.callOk(p, "GET", "/api/peer/fleet/summary", undefined, p.name, opts).then(
+				(s) => ({ s }),
+				(err) => ({ err }),
+			),
+		]);
+		const fresh = Array.isArray(hello?.scopes) ? hello.scopes : null;
+		if (fresh && JSON.stringify(fresh) !== JSON.stringify(p.meta?.granted ?? null)) {
+			await peerModel
+				.query()
+				.patch({ meta: { ...(p.meta || {}), granted: fresh } })
+				.where("id", p.id)
+				.catch(() => null);
+		}
+		const granted = fresh ?? p.meta?.granted ?? null;
+		// The name its admin gave it there, as a connection test takes it: a
+		// server named after pairing would otherwise keep showing its address.
+		const name = hello?.name ? cleanPeerName(hello.name) : p.name;
+		if (name !== p.name) {
+			await peerModel
+				.query()
+				.patch({ name })
+				.where("id", p.id)
+				.catch(() => null);
+		}
+		const base = { peer_id: p.id, url: p.url, role: p.role || "independent", granted, name };
+		if (summary.err) {
+			const error =
+				granted && !granted.includes("fleet.view")
+					? `${name} doesn't share its status with this server`
+					: summary.err.message;
+			return { ...base, ok: false, error };
+		}
+		const s = summary.s;
+		// Our own fields last: a peer's summary can't pass itself off as
+		// this server (peer_id 0, self) or as another peer.
+		return { ...(s && typeof s === "object" ? s : {}), ...base, ok: true, self: false };
 	},
 
 	/** An action on a stack here (peer 0) or on a peer. */

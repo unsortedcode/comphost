@@ -911,6 +911,9 @@
 	"fleet.no-match": {
 		"defaultMessage": "No stacks match."
 	},
+	"fleet.not-allowed": {
+		"defaultMessage": "{name} doesn't allow this"
+	},
 	"fleet.not-listed": {
 		"defaultMessage": "{name}'s stacks aren't listed: {error}"
 	},
@@ -919,6 +922,9 @@
 	},
 	"fleet.open": {
 		"defaultMessage": "Open"
+	},
+	"fleet.open-here": {
+		"defaultMessage": "Open its page"
 	},
 	"fleet.open-stack": {
 		"defaultMessage": "Open on its server"
@@ -955,6 +961,9 @@
 	},
 	"fleet.volumes": {
 		"defaultMessage": "{size} in volumes"
+	},
+	"fleet.working": {
+		"defaultMessage": "{action}…"
 	},
 	"fleet.yes": {
 		"defaultMessage": "Yes"
@@ -1780,6 +1789,9 @@
 	},
 	"redirection-hosts.http-code.308": {
 		"defaultMessage": "308 Permanent redirect"
+	},
+	"refreshing": {
+		"defaultMessage": "Refreshing…"
 	},
 	"registry-credential": {
 		"defaultMessage": "Registry login"

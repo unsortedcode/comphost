@@ -2,7 +2,7 @@ import type { FleetInstance } from "src/api/backend";
 import { T } from "src/locale";
 import { allows, allowsEdit } from "./util";
 
-/** Why some stacks have fewer buttons: what the servers they're on don't let this one do. */
+/** Why some buttons are disabled or missing: what the servers they're on don't let this one do. */
 export default function ViewOnly({ instances }: { instances: FleetInstance[] }) {
 	const there = instances.filter((i) => i.ok && !i.self);
 	const noManage = there.filter((i) => !allows(i, "fleet.manage"));

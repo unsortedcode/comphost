@@ -120,7 +120,8 @@ const StackActionModal = EasyModal.create(({ params, visible, remove, resolve }:
 
 	const close = () => {
 		abortRef.current?.abort();
-		queryClient.invalidateQueries({ queryKey: ["stacks"] });
+		// The end of the action asked for the list already: don't start over.
+		queryClient.invalidateQueries({ queryKey: ["stacks"] }, { cancelRefetch: false });
 		resolve();
 		remove();
 	};

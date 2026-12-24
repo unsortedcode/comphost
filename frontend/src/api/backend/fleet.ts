@@ -49,11 +49,16 @@ export async function getFleet(): Promise<FleetInstance[]> {
 	return await api.get({ url: "/fleet" });
 }
 
+/** One server (0 for this one), without waiting for the others. */
+export async function getFleetInstance(peerId: number): Promise<FleetInstance> {
+	return await api.get({ url: `/fleet/${peerId}` });
+}
+
 export async function fleetStackAction(
 	peerId: number,
 	stackId: number,
 	action: FleetAction,
-): Promise<{ ok: boolean; exitCode: number | null; output: string }> {
+): Promise<{ ok: boolean; exitCode: number | null; output: string; updateCount: number | null }> {
 	return await api.post({ url: `/fleet/${peerId}/stacks/${stackId}/${action}` });
 }
 

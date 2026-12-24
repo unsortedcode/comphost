@@ -9,6 +9,8 @@ interface Props {
 	icon: ReactNode;
 	onClick: () => void;
 	disabled?: boolean;
+	/** Why it's disabled, after the name in the tooltip. */
+	why?: string;
 	className?: string;
 }
 
@@ -16,8 +18,9 @@ interface Props {
  * An icon-only button that names itself on hover and focus, for toolbars that
  * would otherwise wrap onto a second row of labelled buttons.
  */
-function IconButton({ label, icon, onClick, disabled, className }: Props) {
-	const text = intl.formatMessage({ id: label });
+function IconButton({ label, icon, onClick, disabled, why, className }: Props) {
+	const name = intl.formatMessage({ id: label });
+	const text = disabled && why ? `${name}: ${why}` : name;
 	return (
 		<OverlayTrigger placement="bottom" delay={{ show: 250, hide: 0 }} overlay={<Tooltip>{text}</Tooltip>}>
 			{/* A disabled button fires no mouse events, so the wrapper carries the tooltip. */}
