@@ -9,12 +9,14 @@ import {
 	checkStackEnv,
 	composerizeStack,
 	getFleetCompose,
+	getStackEnv,
 	type StackEnvVariable,
 	setFleetCompose,
 } from "src/api/backend";
 import { Button, LoadingPage } from "src/components";
 import { useSetStack, useStack } from "src/hooks";
 import { intl, T } from "src/locale";
+import { lf, likeFile } from "src/modules/LineEndings";
 import { noAutofill } from "src/modules/NoAutofill";
 import { showError, showObjectSuccess } from "src/notifications";
 
@@ -87,6 +89,12 @@ function EnvCheck({ compose, env }: { compose: string; env: string }) {
 	);
 }
 
+/** It's saved, but won't deploy until these have a value. */
+const warnMissing = (names?: string[]) => {
+	if (!names?.length) return;
+	showError(intl.formatMessage({ id: "stack.env.saved-missing" }, { names: names.join(", ") }));
+};
+
 const validateName = (value: string) => {
 	if (!value) return "Name is required";
 	if (!/^[a-z0-9_-]+$/.test(value)) return "Only lowercase letters, numbers, hyphens and underscores";
@@ -94,8 +102,8 @@ const validateName = (value: string) => {
 };
 
 /**
- * A stack's compose file (and, for a new stack, its first .env) on a page of
- * its own: the editor gets the window's height and Save is always in view.
+ * A stack's compose file and its .env as text, on a page of their own: the
+ * editor gets the window's height and Save, which takes both, is always in view.
  * Route: /stacks/new and /stacks/:id/compose, and
  * /fleet/:peerId/stacks/:id/compose for a stack on a paired server.
  */
@@ -115,7 +123,16 @@ export default function ComposeEditor() {
 		retry: false,
 		...now,
 	});
-	const { isFetchedAfterMount, error } = peerId ? remote : local;
+	const localEnv = useQuery({
+		queryKey: ["stack", id, "env"],
+		queryFn: () => getStackEnv(Number(id)),
+		enabled: !peerId && id !== "new",
+		retry: false,
+		...now,
+	});
+	const files = peerId ? [remote] : id === "new" ? [local] : [local, localEnv];
+	const isFetchedAfterMount = files.every((f) => f.isFetchedAfterMount);
+	const error = files.find((f) => f.error)?.error;
 	const data = peerId
 		? remote.data && {
 				id: Number(id),
@@ -125,6 +142,8 @@ export default function ComposeEditor() {
 				composeVersion: remote.data.version,
 			}
 		: local.data;
+	/** The .env on the server; undefined for a new stack, and for a server that can't save it from here. */
+	const env = peerId ? remote.data?.env : localEnv.data;
 	const { mutate: setStack } = useSetStack();
 	const [errorMsg, setErrorMsg] = useState<ReactNode | null>(null);
 	const [isSubmitting, setIsSubmitting] = useState(false);
@@ -143,13 +162,19 @@ export default function ComposeEditor() {
 		if (isSubmitting) return;
 		setIsSubmitting(true);
 		setErrorMsg(null);
+		// Only what was edited: the .env stays as it is, line endings and all.
+		const envEdited = id !== "new" && !!values.envVersion && values.envContent !== lf(values.envFile);
+		const envContent = envEdited ? likeFile(values.envContent, values.envFile) : undefined;
 		if (peerId) {
 			try {
-				await setFleetCompose(peerId, Number(id), {
+				const saved = await setFleetCompose(peerId, Number(id), {
 					content: values.composeContent,
 					previous: values.composeVersion,
+					envContent,
+					envPrevious: envEdited ? values.envVersion : undefined,
 				});
 				showObjectSuccess("stack", "saved");
+				warnMissing(saved.missingRequired);
 				navigate(back);
 			} catch (err: any) {
 				setErrorMsg(err.message);
@@ -164,21 +189,14 @@ export default function ComposeEditor() {
 				composeFileName: values.composeFileName,
 				composeContent: values.composeContent,
 				composeVersion: values.composeVersion,
-				// Only on create; an existing stack's .env has its own page.
-				envContent: id === "new" && values.envContent ? values.envContent : undefined,
+				envContent: id === "new" ? values.envContent || undefined : envContent,
+				envVersion: values.envVersion,
 			},
 			{
 				onError: (err: any) => setErrorMsg(err.message),
 				onSuccess: (result: any) => {
 					showObjectSuccess("stack", "saved");
-					if (result?.missingRequired?.length) {
-						showError(
-							intl.formatMessage(
-								{ id: "stack.env.saved-missing" },
-								{ names: result.missingRequired.join(", ") },
-							),
-						);
-					}
+					warnMissing(result?.missingRequired);
 					navigate(result?.id ? `/stacks/${result.id}` : back);
 				},
 				onSettled: () => setIsSubmitting(false),
@@ -201,7 +219,9 @@ export default function ComposeEditor() {
 						composeFileName: data?.composeFileName || "compose.yaml",
 						composeContent: data?.composeContent || "",
 						composeVersion: data?.composeVersion,
-						envContent: "",
+						envContent: lf(env?.content ?? ""),
+						envFile: env?.content ?? "",
+						envVersion: env?.version,
 					} as any
 				}
 				onSubmit={onSubmit}
@@ -285,7 +305,7 @@ export default function ComposeEditor() {
 											    its Save bar stay put however long the file is. */}
 											<div
 												style={{
-													maxHeight: data?.id ? "calc(100vh - 300px)" : "calc(100vh - 520px)",
+													maxHeight: `calc(100vh - ${!data?.id ? 520 : env ? 440 : 300}px)`,
 													minHeight: 320,
 													overflowY: "auto",
 													borderRadius: "0.3rem",
@@ -307,7 +327,7 @@ export default function ComposeEditor() {
 									)}
 								</Field>
 
-								{!data?.id && (
+								{(!data?.id || env) && (
 									<Field name="envContent">
 										{({ field }: any) => (
 											<div className="mt-3">
@@ -331,7 +351,7 @@ export default function ComposeEditor() {
 												</div>
 												<div
 													style={{
-														maxHeight: 200,
+														maxHeight: data?.id ? 320 : 200,
 														overflowY: "auto",
 														borderRadius: "0.3rem",
 													}}
@@ -355,7 +375,9 @@ export default function ComposeEditor() {
 										)}
 									</Field>
 								)}
-								{!data?.id && <EnvCheck compose={values.composeContent} env={values.envContent} />}
+								{(!data?.id || env) && (
+									<EnvCheck compose={values.composeContent} env={values.envContent} />
+								)}
 							</div>
 							<SaveBar>
 								<Button onClick={() => navigate(back)} disabled={isSubmitting}>

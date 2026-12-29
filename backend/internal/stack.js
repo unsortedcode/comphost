@@ -220,12 +220,19 @@ const writeEnvContent = (row, content) => {
 	// New stack folders and .env files are private to CompHost's user: other
 	// accounts on the host don't get to read the secrets in them.
 	fs.mkdirSync(dir, { recursive: true, mode: 0o750 });
-	fs.writeFileSync(path.join(dir, ".env"), content ?? "", { encoding: "utf8", mode: 0o600 });
+	fs.writeFileSync(envFileOf(row), content ?? "", { encoding: "utf8", mode: 0o600 });
 };
 
-const readEnvContent = (row) => {
-	const file = path.join(stackPathOf(row), ".env");
-	return fs.existsSync(file) ? fs.readFileSync(file, "utf8") : "";
+const envFileOf = (row) => path.join(stackPathOf(row), ".env");
+const hasEnvFile = (row) => fs.existsSync(envFileOf(row));
+const readEnvContent = (row) => (hasEnvFile(row) ? fs.readFileSync(envFileOf(row), "utf8") : "");
+
+/** Don't overwrite a .env someone changed since `previous`, the version the editor started from. */
+const assertEnvVersion = (current, previous) => {
+	if (previous === undefined || previous === fingerprint(current)) return;
+	throw new errs.ValidationError(
+		"The .env changed on the server since you opened it. Copy your changes, then reload the page.",
+	);
 };
 
 /**
@@ -501,9 +508,10 @@ const internalStack = {
 
 	/**
 	 * @param   {Access} access
-	 * @param   {Object} data   { id, compose_content?, compose_file_name?, previous? } — with
-	 *                          `previous`, the compose_version the editor started from, a file
-	 *                          someone changed since isn't overwritten
+	 * @param   {Object} data   { id, compose_content?, compose_file_name?, previous?,
+	 *                          env_content?, env_previous? } — with `previous`, the
+	 *                          compose_version the editor started from (`env_previous` for
+	 *                          .env), a file someone changed since isn't overwritten
 	 * @returns {Promise<Object>}
 	 */
 	update: (access, data) => {
@@ -520,27 +528,40 @@ const internalStack = {
 					patch.compose_file_name = data.compose_file_name;
 				}
 
-				// Persist compose content to disk if provided, validating first so a
-				// broken edit can't silently replace a working stack definition.
+				// Persist the compose file and .env to disk if provided, validating
+				// first so a broken edit can't silently replace a working stack
+				// definition. Given both, they are checked together and saved both or
+				// neither: a variable the new compose file needs may be in the new .env.
 				let verdict = null;
-				if (typeof data.compose_content !== "undefined") {
+				const newCompose = data.compose_content !== undefined;
+				const newEnv = data.env_content !== undefined;
+				if (newCompose || newEnv) {
 					const target = { ...row, ...patch };
-					const previous = readComposeContent(target);
-					if (data.previous !== undefined && data.previous !== composeHashOf(previous)) {
+					const previous = newCompose ? readComposeContent(target) : null;
+					if (newCompose && data.previous !== undefined && data.previous !== composeHashOf(previous)) {
 						throw new errs.ValidationError(
 							"The compose file changed on the server since you opened it. Copy your changes, then reload the page.",
 						);
 					}
+					const hadEnv = hasEnvFile(target);
+					const previousEnv = newEnv ? readEnvContent(target) : null;
+					if (newEnv) assertEnvVersion(previousEnv, data.env_previous);
+					const env = newEnv ? editedEnv(previousEnv, { content: data.env_content }) : undefined;
 					verdict = await internalComposePolicy.assertSave(access, row, stackPathOf(target), {
 						compose: data.compose_content,
+						env,
 					});
-					writeComposeContent(target, data.compose_content);
+					if (newEnv) writeEnvContent(target, env);
+					if (newCompose) writeComposeContent(target, data.compose_content);
 					const problem = await validateComposeDir(stackPathOf(target));
 					if (problem) {
-						writeComposeContent(target, previous); // roll back the bad edit
+						// Roll back the bad edit.
+						if (newCompose) writeComposeContent(target, previous);
+						if (newEnv && hadEnv) writeEnvContent(target, previousEnv);
+						else if (newEnv) fs.rmSync(envFileOf(target), { force: true });
 						throw new errs.ValidationError(`Invalid compose file: ${problem}`);
 					}
-					patch.compose_hash = composeHashOf(data.compose_content);
+					if (newCompose) patch.compose_hash = composeHashOf(data.compose_content);
 				}
 
 				await stackModel.query().where("id", row.id).patch(patch);
@@ -554,9 +575,13 @@ const internalStack = {
 						action: "updated",
 						object_type: "stack",
 						object_id: row.id,
-						meta: _.omit(row, omissions()),
+						meta: { ..._.omit(row, omissions()), ...(data.env_content === undefined ? {} : { env: true }) },
 					})
-					.then(() => row);
+					.then(() => ({
+						...row,
+						// Saved anyway, as on create.
+						missing_required: missingRequired(row.compose_content, readEnvContent(row)),
+					}));
 			});
 	},
 
@@ -1233,11 +1258,7 @@ const internalStack = {
 					throw new errs.ItemNotFoundError(id);
 				}
 				const current = readEnvContent(row);
-				if (data.previous !== undefined && data.previous !== fingerprint(current)) {
-					throw new errs.ValidationError(
-						"The .env changed on the server since you opened it. Copy your changes, then reload the page.",
-					);
-				}
+				assertEnvVersion(current, data.previous);
 				const content = editedEnv(current, data);
 				const verdict = await internalComposePolicy.assertSave(access, row, stackPathOf(row), {
 					env: content,

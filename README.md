@@ -29,7 +29,8 @@ On top of that:
 - **Console**: an interactive shell into any service (`compose exec`).
 - **`docker run` → compose** converter for pasting commands from a README.
 - **Per-stack `.env` editor** that reads the variables your compose file actually
-  references, shows their inline defaults, and flags the ones you haven't set.
+  references, shows their inline defaults, flags the ones you haven't set, and
+  lets you add more or edit the raw file.
 - **Adopt existing projects** in place — including stopped ones, via a directory
   browser. Nothing is moved, so relative bind mounts keep working.
 

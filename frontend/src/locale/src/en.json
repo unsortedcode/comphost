@@ -2529,7 +2529,7 @@
 		"defaultMessage": "Down (remove)"
 	},
 	"stack.action.edit-compose": {
-		"defaultMessage": "Edit compose file"
+		"defaultMessage": "Edit Compose File and .env"
 	},
 	"stack.action.env": {
 		"defaultMessage": "Environment (.env)"
@@ -2619,10 +2619,10 @@
 		"defaultMessage": "Network alias"
 	},
 	"stack.back": {
-		"defaultMessage": "Back to the stack"
+		"defaultMessage": "Back to the Stack"
 	},
 	"stack.compose": {
-		"defaultMessage": "Compose file"
+		"defaultMessage": "Compose File"
 	},
 	"stack.console": {
 		"defaultMessage": "Console"
@@ -2632,6 +2632,24 @@
 	},
 	"stack.console.reconnect": {
 		"defaultMessage": "Reconnect"
+	},
+	"stack.env.add": {
+		"defaultMessage": "Add Variable"
+	},
+	"stack.env.add.exists": {
+		"defaultMessage": "This name is in the list already."
+	},
+	"stack.env.add.invalid": {
+		"defaultMessage": "Letters, digits and underscores only, and not a digit first."
+	},
+	"stack.env.add.name": {
+		"defaultMessage": "Name"
+	},
+	"stack.env.add.remove": {
+		"defaultMessage": "Remove"
+	},
+	"stack.env.add.unnamed": {
+		"defaultMessage": "Give it a name, or remove this row."
 	},
 	"stack.env.check.optional": {
 		"defaultMessage": "Used without a value (compose falls back to the default or empty): {names}"
@@ -2664,7 +2682,7 @@
 		"defaultMessage": "set to an empty value"
 	},
 	"stack.env.file": {
-		"defaultMessage": ".env (optional)"
+		"defaultMessage": ".env (Optional)"
 	},
 	"stack.env.file.help": {
 		"defaultMessage": "Settings the compose file reads, one NAME=value per line. Written next to the compose file as it is, comments included, before it's checked."
@@ -2673,22 +2691,22 @@
 		"defaultMessage": "Generate"
 	},
 	"stack.env.generate.base64": {
-		"defaultMessage": "Secret, 32 bytes as base64"
+		"defaultMessage": "Secret, 32 Bytes as Base64"
 	},
 	"stack.env.generate.hex32": {
-		"defaultMessage": "Secret, 32 bytes as hex"
+		"defaultMessage": "Secret, 32 Bytes as Hex"
 	},
 	"stack.env.generate.hex64": {
-		"defaultMessage": "Secret, 64 bytes as hex"
+		"defaultMessage": "Secret, 64 Bytes as Hex"
 	},
 	"stack.env.generate.password": {
-		"defaultMessage": "Password (32 letters and digits)"
+		"defaultMessage": "Password (32 Letters and Digits)"
 	},
 	"stack.env.generate.ssh-ed25519": {
-		"defaultMessage": "SSH key pair, Ed25519 (public key in NAME_PUB)"
+		"defaultMessage": "SSH Key Pair, Ed25519 (Public Key in NAME_PUB)"
 	},
 	"stack.env.generate.ssh-rsa": {
-		"defaultMessage": "SSH key pair, RSA 4096 (public key in NAME_PUB)"
+		"defaultMessage": "SSH Key Pair, RSA 4096 (Public Key in NAME_PUB)"
 	},
 	"stack.env.generate.uuid": {
 		"defaultMessage": "UUID"
@@ -2709,7 +2727,7 @@
 		"defaultMessage": "{count} variable(s) referenced by the compose file are not set in .env — compose will fall back to its inline default (or empty)."
 	},
 	"stack.env.none": {
-		"defaultMessage": "This compose file doesn't reference any variables, and no .env exists yet."
+		"defaultMessage": "This compose file doesn't reference any variables, and .env has none yet."
 	},
 	"stack.env.not-in-file": {
 		"defaultMessage": "Used by the compose file, not in .env yet"
@@ -2721,7 +2739,7 @@
 		"defaultMessage": "Order"
 	},
 	"stack.env.order.file": {
-		"defaultMessage": "File order"
+		"defaultMessage": "File Order"
 	},
 	"stack.env.order.name": {
 		"defaultMessage": "A–Z"
@@ -2733,7 +2751,7 @@
 		"defaultMessage": "Stack saved. Before deploying, set {names} in its .env."
 	},
 	"stack.env.title": {
-		"defaultMessage": "Environment variables"
+		"defaultMessage": "Environment Variables"
 	},
 	"stack.env.unused": {
 		"defaultMessage": "unused"
@@ -2760,7 +2778,7 @@
 		"defaultMessage": "List"
 	},
 	"stack.env.view.text": {
-		"defaultMessage": "Text"
+		"defaultMessage": "Raw"
 	},
 	"stack.expose.basic-auth": {
 		"defaultMessage": "Protect with HTTP basic auth"
@@ -2808,7 +2826,7 @@
 		"defaultMessage": "Exposed as"
 	},
 	"stack.import-run": {
-		"defaultMessage": "Import from docker run"
+		"defaultMessage": "Import from Docker Run"
 	},
 	"stack.logs": {
 		"defaultMessage": "Logs"

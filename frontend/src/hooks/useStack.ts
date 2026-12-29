@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createStack, getStack, type Stack, updateStack } from "src/api/backend";
+import { createStack, getStack, type Stack, type StackEdit, updateStack } from "src/api/backend";
 
 const DEFAULT_COMPOSE = `services:
   app:
@@ -36,8 +36,7 @@ const useStack = (id: number | "new", options = {}) => {
 const useSetStack = () => {
 	const queryClient = useQueryClient();
 	return useMutation({
-		mutationFn: (values: Partial<Stack> & { envContent?: string }) =>
-			values.id ? updateStack(values) : createStack(values),
+		mutationFn: (values: StackEdit) => (values.id ? updateStack(values) : createStack(values)),
 		onSuccess: async (result: Stack) => {
 			queryClient.invalidateQueries({ queryKey: ["stack", result.id] });
 			queryClient.invalidateQueries({ queryKey: ["stacks"] });

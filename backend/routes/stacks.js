@@ -382,6 +382,8 @@ router
 						compose_content: { type: "string" },
 						compose_file_name: { type: "string", pattern: "^[A-Za-z0-9][A-Za-z0-9._-]{0,99}\\.ya?ml$" },
 						previous: { type: "string" },
+						env_content: { type: "string" },
+						env_previous: { type: "string" },
 					},
 				},
 				req.body,

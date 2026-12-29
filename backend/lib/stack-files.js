@@ -29,7 +29,16 @@ export const FILE_ROUTES = [
 		op: "save-compose",
 		method: "put",
 		path: "compose",
-		body: body({ content: { type: "string", minLength: 1 }, previous }, ["content", "previous"]),
+		// Both files in one go: checked together, saved both or neither.
+		body: body(
+			{
+				content: { type: "string", minLength: 1 },
+				previous,
+				env_content: envEdit.content,
+				env_previous: previous,
+			},
+			["content", "previous"],
+		),
 	},
 	{ op: "env", method: "get", path: "env", body: null },
 	{ op: "preview-env", method: "post", path: "env/preview", body: body(envEdit) },

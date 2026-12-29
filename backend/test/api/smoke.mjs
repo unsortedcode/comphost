@@ -291,6 +291,27 @@ check("a clean one is accepted", !!accepted.json?.id, why(accepted));
 		body: { variables: [{ name: "SMOKE", value: "1" }] },
 	});
 	check("…and sets a value in .env", env.json?.content === "SMOKE=1\n", why(env));
+	// Compose file and .env in one save, by the stack's owner.
+	const own = `/stacks/${accepted.json?.id}`;
+	const broken = await call("PUT", own, {
+		token: user,
+		body: { compose_content: "services:\n  app: [", env_content: "LATER=1\n" },
+	});
+	const kept = await call("GET", `${own}/env`, { token: user });
+	const intact = broken.status === 400 && kept.json?.content === "SMOKE=1\n";
+	check("a broken compose file keeps the .env sent with it out too", intact, why(broken));
+	const keyed = `${clean}    environment:\n      LATER: \${LATER:?set it}\n`;
+	const both = await call("PUT", own, {
+		token: user,
+		body: { compose_content: keyed, env_content: "SMOKE=1\nLATER=2\n", env_previous: kept.json?.version || "" },
+	});
+	check("…and a good one is saved with it", both.json?.missing_required?.length === 0, why(both));
+	const sneaky = await call("PUT", own, {
+		token: user,
+		body: { compose_content: keyed, env_content: "COMPOSE_FILE=/etc/other.yaml\n" },
+	});
+	const byPolicy = sneaky.status === 400 && /policy[^]*COMPOSE_FILE/.test(sneaky.json?.error?.message || "");
+	check("…but not with a .env the policy refuses", byPolicy, why(sneaky));
 	const alone = await call("GET", "/fleet/0", { token: admin });
 	const listed = alone.json?.stacks?.some((s) => s.id === accepted.json?.id);
 	check("one server of the fleet answers alone", alone.json?.self === true && listed, why(alone));

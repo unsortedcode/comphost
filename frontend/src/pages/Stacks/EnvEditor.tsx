@@ -1,4 +1,4 @@
-import { IconAlertTriangle, IconArrowLeft, IconUpload } from "@tabler/icons-react";
+import { IconAlertTriangle, IconArrowLeft, IconPlus, IconUpload, IconX } from "@tabler/icons-react";
 import CodeEditor from "@uiw/react-textarea-code-editor";
 import { Fragment, type ReactNode, useEffect, useRef, useState } from "react";
 import { Alert } from "react-bootstrap";
@@ -12,8 +12,9 @@ import {
 	type StackEnvVariable,
 	setStackEnv,
 } from "src/api/backend";
-import { Button, Loading } from "src/components";
+import { Button, IconButton, Loading } from "src/components";
 import { intl, T } from "src/locale";
+import { lf, likeFile } from "src/modules/LineEndings";
 import { noAutofill } from "src/modules/NoAutofill";
 import { showObjectSuccess } from "src/notifications";
 import { editorStyle, SaveBar } from "./ComposeEditor";
@@ -26,7 +27,15 @@ type View = "list" | "text";
 /** A .env is a few KB; the server takes requests up to 100 KB. */
 const MAX_UPLOAD = 90 * 1000;
 
-const lf = (text: string) => text.replace(/\r\n/g, "\n");
+/** A variable being added in the list. It goes to the end of the file. */
+interface NewVariable {
+	key: number;
+	name: string;
+	value: string;
+}
+
+/** The names the server takes for a new variable. */
+const NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
 /** What a draft adds, changes and removes, by name. */
 const compare = (before: StackEnvVariable[], after: { name: string; value: string }[]) => {
@@ -118,8 +127,8 @@ export default function EnvEditor() {
 	const [env, setEnv] = useState<StackEnv | null>(null);
 	/** What was edited in the list, by name; the rest is as in `env`. */
 	const [edits, setEdits] = useState<ReadonlyMap<string, string>>(new Map());
-	/** Names a generated key pair added. */
-	const [added, setAdded] = useState<string[]>([]);
+	const [fresh, setFresh] = useState<NewVariable[]>([]);
+	const lastKey = useRef(0);
 	const [view, setView] = useState<View>("list");
 	/** The draft in the text view, with plain line breaks as a text area has them. */
 	const [text, setText] = useState("");
@@ -137,7 +146,7 @@ export default function EnvEditor() {
 		setEnv(draft);
 		setText(lf(draft.content));
 		setEdits(new Map());
-		setAdded([]);
+		setFresh([]);
 	};
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: load once per stack
@@ -152,43 +161,39 @@ export default function EnvEditor() {
 			.catch((e) => setError(e.message));
 	}, [id, peerId]);
 
-	const loaded: StackEnvVariable[] = [
-		...(env?.variables || []),
-		...added.map((name) => ({
-			name,
-			value: "",
-			usedInCompose: false,
-			missing: false,
-			required: false,
-			defaultValue: "",
-			inFile: false,
-			comment: "",
-			section: "",
-			inlineComment: "",
-		})),
-	];
+	const loaded: StackEnvVariable[] = env?.variables || [];
 	const current = (v: StackEnvVariable) => edits.get(v.name) ?? v.value;
 	const changes = loaded.filter((v) => current(v) !== v.value).map((v) => ({ name: v.name, value: current(v) }));
 	const missing = loaded.filter((v) => v.missing).length;
 
-	/** The text as it goes into the file: with the line endings the draft has. */
-	const asFile = (value: string) => {
-		if (env && value === lf(env.content)) return env.content;
-		return env?.content.includes("\r\n") ? value.replace(/\n/g, "\r\n") : value;
+	/** Why a new variable can't be saved like this; a row left blank is ignored. */
+	const problem = (v: NewVariable) => {
+		if (!v.name) return v.value ? "stack.env.add.unnamed" : null;
+		if (!NAME.test(v.name)) return "stack.env.add.invalid";
+		const taken = loaded.some((l) => l.name === v.name) || fresh.some((f) => f.key !== v.key && f.name === v.name);
+		return taken ? "stack.env.add.exists" : null;
 	};
+	const blocked = view === "list" && fresh.some(problem);
+	// Without a value it's added as an empty one: a bare name would be left out as "not set".
+	const additions = fresh.filter((v) => v.name).map((v) => ({ name: v.name, value: v.value || '""' }));
+
+	/** The text as it goes into the file: with the line endings the draft has. */
+	const asFile = (value: string) => likeFile(value, env?.content ?? "");
 	const draft: StackEnvEdit =
-		view === "text" ? { content: asFile(text) } : { content: env?.content ?? "", variables: changes };
+		view === "text"
+			? { content: asFile(text) }
+			: { content: env?.content ?? "", variables: [...changes, ...additions] };
 	/** The draft came from the text or an upload, so saving writes the whole file. */
 	const whole = !!saved && draft.content !== saved.content;
 	const dirty = whole || !!draft.variables?.length;
 	const diff =
 		whole && env
-			? compare(
-					saved.variables,
-					loaded
+			? compare(saved.variables, [
+					...loaded
 						.filter((v) => v.inFile || current(v) !== "")
 						.map((v) => ({ name: v.name, value: current(v) })),
-				)
+					...additions,
+				])
 			: null;
 
 	/** The text is checked while typing: what it sets, and what the compose file still misses. */
@@ -220,7 +225,7 @@ export default function EnvEditor() {
 	};
 
 	const change = async (next: View) => {
-		const pending = view === "text" ? draft.content !== env?.content : !!changes.length;
+		const pending = view === "text" ? draft.content !== env?.content : !!draft.variables?.length;
 		if (!pending || (await redraft(() => previewStackEnv(id, draft, peerId)))) setView(next);
 	};
 
@@ -232,13 +237,38 @@ export default function EnvEditor() {
 
 	const patch = (name: string, value: string) => setEdits((e) => new Map(e).set(name, value));
 
+	const add = (name = "", value = "") => setFresh((f) => [...f, { key: ++lastKey.current, name, value }]);
+	const setNew = (key: number, to: Partial<NewVariable>) =>
+		setFresh((f) => f.map((v) => (v.key === key ? { ...v, ...to } : v)));
+
+	/** The name as typed; NAME=value, typed or pasted into it, fills in both. */
+	const rename = (key: number, field: HTMLInputElement) => {
+		const typed = field.value;
+		const at = typed.indexOf("=");
+		if (at < 0) return setNew(key, { name: typed.trim() });
+		const value = typed.slice(at + 1).trim();
+		setNew(key, {
+			name: typed
+				.slice(0, at)
+				.replace(/^\s*export\s+/, "")
+				.trim(),
+			...(value ? { value } : {}),
+		});
+		field.closest("tr")?.querySelector("textarea")?.focus();
+	};
+
+	/** Set a variable wherever it is in the list, or add it. */
+	const put = (name: string, value: string) => {
+		if (loaded.some((v) => v.name === name)) return patch(name, value);
+		const there = fresh.find((v) => v.name === name);
+		if (there) setNew(there.key, { value });
+		else add(name, value);
+	};
+
 	/** A generated value; an SSH key pair's public half goes into NAME_PUB (added if new). */
 	const fill = (name: string, g: Generated) => {
-		patch(name, g.value);
-		if (!g.extra) return;
-		const extraName = `${name}${g.extra.suffix}`;
-		if (!loaded.some((v) => v.name === extraName)) setAdded((a) => [...a, extraName]);
-		patch(extraName, g.extra.value);
+		put(name, g.value);
+		if (g.extra) put(`${name}${g.extra.suffix}`, g.extra.value);
 	};
 
 	const save = () =>
@@ -301,6 +331,58 @@ export default function EnvEditor() {
 		</tr>
 	);
 
+	const newRow = (v: NewVariable) => {
+		const why = problem(v);
+		return (
+			<tr key={v.key}>
+				<td style={{ width: "40%" }} className="align-top">
+					<input
+						{...noAutofill}
+						type="text"
+						className={`form-control form-control-sm font-monospace ${why ? "is-invalid" : ""}`}
+						aria-label={intl.formatMessage({ id: "stack.env.add.name" })}
+						placeholder="NAME"
+						spellCheck={false}
+						autoCapitalize="off"
+						// biome-ignore lint/a11y/noAutofocus: the user just asked for this row
+						autoFocus={!v.name}
+						value={v.name}
+						disabled={busy}
+						onChange={(e) => rename(v.key, e.target)}
+					/>
+					{why && (
+						<div className="invalid-feedback d-block">
+							<T id={why} />
+						</div>
+					)}
+				</td>
+				<td className="align-top">
+					<div className="d-flex gap-1 align-items-start">
+						<EnvValue
+							name={v.name || intl.formatMessage({ id: "stack.env.value" })}
+							value={v.value}
+							disabled={busy}
+							onChange={(value) => setNew(v.key, { value })}
+						/>
+						<EnvGenerate
+							sshKey={(type) => generateStackSshKey(id, type, peerId)}
+							disabled={busy || !v.name || !!why}
+							onGenerated={(g) => fill(v.name, g)}
+							onError={(m) => setError(m)}
+						/>
+						<IconButton
+							label="stack.env.add.remove"
+							icon={<IconX size={14} />}
+							className="btn-sm"
+							disabled={busy}
+							onClick={() => setFresh((f) => f.filter((x) => x.key !== v.key))}
+						/>
+					</div>
+				</td>
+			</tr>
+		);
+	};
+
 	const inFile = loaded.filter((v) => v.inFile);
 	const notInFile = loaded.filter((v) => !v.inFile);
 	const byName = [...loaded].sort((a, b) => a.name.localeCompare(b.name, "en"));
@@ -354,7 +436,7 @@ export default function EnvEditor() {
 								prefix="stack.env.view"
 								options={["list", "text"] as const}
 								value={view}
-								disabled={busy}
+								disabled={busy || blocked}
 								onChange={change}
 							/>
 						</div>
@@ -425,13 +507,13 @@ export default function EnvEditor() {
 							/>
 						</div>
 					)}
-					{env && view === "list" && !loaded.length && (
+					{env && view === "list" && !loaded.length && !fresh.length && (
 						<p className="text-secondary">
 							<T id="stack.env.none" />
 						</p>
 					)}
 
-					{view === "list" && !!loaded.length && (
+					{view === "list" && !!(loaded.length || fresh.length) && (
 						<table className="table table-sm">
 							<thead>
 								<tr>
@@ -489,11 +571,20 @@ export default function EnvEditor() {
 									</tr>
 								)}
 								{order === "file" && notInFile.map((v) => <Fragment key={v.name}>{row(v)}</Fragment>)}
+								{fresh.map(newRow)}
 							</tbody>
 						</table>
 					)}
 					{env && view === "list" && !loaded.length && env.trailingComment && (
 						<Comment text={env.trailingComment} />
+					)}
+					{env && view === "list" && (
+						<div className="mb-3">
+							<Button size="sm" onClick={() => add()} disabled={busy}>
+								<IconPlus size={14} className="me-1" />
+								<T id="stack.env.add" />
+							</Button>
+						</div>
 					)}
 					<small className="form-hint">
 						<T id="stack.env.redeploy-hint" />
@@ -508,7 +599,7 @@ export default function EnvEditor() {
 						className="ms-auto"
 						onClick={save}
 						isLoading={busy}
-						disabled={busy || !dirty}
+						disabled={busy || !dirty || blocked}
 					>
 						<T id="save" />
 					</Button>

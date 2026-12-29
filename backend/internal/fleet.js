@@ -57,16 +57,25 @@ const accessFor = async (peer, email) => {
 const FILES = {
 	compose: async (access, id) => {
 		const row = await internalStack.get(access, { id });
+		const env = await internalStack.getEnv(access, id);
 		return {
 			name: row.name,
 			compose_file_name: row.compose_file_name,
 			content: row.compose_content,
 			version: row.compose_version,
+			// Also says that this server takes a .env along with the compose file.
+			env: { content: env.content, version: env.version },
 		};
 	},
 	"save-compose": async (access, id, data) => {
-		await internalStack.update(access, { id, compose_content: data.content, previous: data.previous });
-		return FILES.compose(access, id);
+		const saved = await internalStack.update(access, {
+			id,
+			compose_content: data.content,
+			previous: data.previous,
+			env_content: data.env_content,
+			env_previous: data.env_previous,
+		});
+		return { ...(await FILES.compose(access, id)), missing_required: saved.missing_required };
 	},
 	env: (access, id) => internalStack.getEnv(access, id),
 	"preview-env": (access, id, data) => internalStack.previewEnv(access, id, data),
@@ -362,7 +371,12 @@ const internalFleet = {
 				action: op === "save-env" ? "edited-peer-env" : "edited-peer-compose",
 				object_type: "peer",
 				object_id: peer.id,
-				meta: { name: peer.name, stack: answer.name, stack_id: stackId },
+				meta: {
+					name: peer.name,
+					stack: answer.name,
+					stack_id: stackId,
+					...(data.env_content === undefined ? {} : { env: true }),
+				},
 			});
 		}
 		return { ...answer, server: peer.name };

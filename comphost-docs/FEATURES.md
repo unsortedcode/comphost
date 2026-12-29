@@ -39,6 +39,10 @@ unchanged and aren't repeated here — this is what the fork adds or fixes.
 - Compose validated on save — create and update run `compose config -q`, so a bad
   file is rejected with the parser's own message and rolled back rather than
   failing later at deploy time.
+- Editing a stack shows its compose file and its `.env` on one page, as creating
+  one does, and says which variables still need a value. Both are checked
+  together and saved together, or neither is, so a new setting and the variable
+  it reads go in at once.
 - `docker run` → compose import (composerize), for pasting commands out of a
   project's README.
 - Per-stack `.env` editor: the file's variables in file order (or A–Z), each
@@ -51,7 +55,9 @@ unchanged and aren't repeated here — this is what the fork adds or fixes.
   Names and values are validated server-side, so a bad entry can't corrupt the
   file. Password managers are asked to leave these fields alone, as in the other
   settings that hold a secret for another system.
-  **Text** shows the file as it is, to edit whole, and **Upload .env** reads one
+  **Add Variable** adds one at the end of the file; `NAME=value` typed or pasted
+  as the name fills in both.
+  **Raw** shows the file as it is, to edit whole, and **Upload .env** reads one
   from your computer. Both make a draft that says which variables it adds,
   changes and removes; nothing is written until you save, and not if someone
   changed the file on the server meanwhile.

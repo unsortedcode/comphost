@@ -84,17 +84,21 @@ export interface FleetCompose {
 	content: string;
 	/** Fingerprint of the content, to notice when the file changed meanwhile. */
 	version: string;
+	/** Its .env; absent from a server too old to save both together. */
+	env?: { content: string; version: string };
+	/** After saving: variables compose needs and .env doesn't set. */
+	missingRequired?: string[];
 }
 
 export async function getFleetCompose(peerId: number, stackId: number): Promise<FleetCompose> {
 	return await api.get({ url: `/fleet/${peerId}/stacks/${stackId}/compose` });
 }
 
-/** Refused when the file there isn't `previous` any more, or isn't a valid compose file. */
+/** Refused when a file there isn't its `previous` any more, or compose doesn't take them. */
 export async function setFleetCompose(
 	peerId: number,
 	stackId: number,
-	data: { content: string; previous: string },
+	data: { content: string; previous: string; envContent?: string; envPrevious?: string },
 ): Promise<FleetCompose> {
 	return await api.put({ url: `/fleet/${peerId}/stacks/${stackId}/compose`, data });
 }
