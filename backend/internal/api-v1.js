@@ -15,6 +15,7 @@ import internalPeer from "./peer.js";
 import internalSnapshot from "./snapshot.js";
 import internalStack from "./stack.js";
 import internalVolumes from "./volumes.js";
+import internalWebhook from "./webhook.js";
 
 const STATS_MS = 15 * 1000;
 
@@ -135,6 +136,14 @@ const reports = async (key, only) => {
 		.map((s) => report(s, ctx));
 };
 
+/** Webhooks for keys with that right, which see only those they made. */
+const forWebhooks =
+	(fn) =>
+	async (key, ...args) => {
+		if (!key.webhooks) throw new errs.PermissionError();
+		return fn(await internalAccess(), key, ...args);
+	};
+
 const internalApiV1 = {
 	ACTIONS: Object.keys(ACTIONS),
 
@@ -142,7 +151,7 @@ const internalApiV1 = {
 	about: async (key) => ({
 		name: (await internalPeer.selfName()) || os.hostname(),
 		version: pjson.version,
-		key: { name: key.name, prefix: key.prefix, level: key.level, stacks: key.stacks },
+		key: { name: key.name, prefix: key.prefix, level: key.level, webhooks: key.webhooks, stacks: key.stacks },
 		host: await internalFleet.host(),
 	}),
 
@@ -190,6 +199,21 @@ const internalApiV1 = {
 			output: lines.join("\n").trim().split("\n").slice(-200).join("\n"),
 			stack: await internalApiV1.stack(key, id),
 		};
+	},
+
+	webhooks: {
+		events: forWebhooks(async () => ({ events: internalWebhook.events() })),
+		list: forWebhooks(async (access, key) => ({ webhooks: await internalWebhook.list(access, key) })),
+		get: forWebhooks((access, key, id) => internalWebhook.get(access, id, key)),
+		create: forWebhooks((access, key, data) => internalWebhook.create(access, data, key)),
+		update: forWebhooks((access, key, id, data) => internalWebhook.update(access, id, data, key)),
+		remove: forWebhooks(async (access, key, id) => ({ deleted: await internalWebhook.remove(access, id, key) })),
+		renewSecret: forWebhooks((access, key, id) => internalWebhook.renewSecret(access, id, key)),
+		test: forWebhooks((access, key, id) => internalWebhook.test(access, id, key)),
+		deliveries: forWebhooks(async (access, key, id) => ({
+			deliveries: await internalWebhook.deliveries(access, id, key),
+		})),
+		resend: forWebhooks((access, key, id, delivery) => internalWebhook.resend(access, id, delivery, key)),
 	},
 };
 

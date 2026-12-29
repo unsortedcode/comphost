@@ -15,6 +15,7 @@ import os from "node:os";
 import Access from "../lib/access.js";
 import orchestrator from "../lib/compose/orchestrator.js";
 import errs from "../lib/error.js";
+import { report } from "../lib/events.js";
 import { FILE_ROUTES } from "../lib/stack-files.js";
 import { global as logger } from "../logger.js";
 import certificateModel from "../models/certificate.js";
@@ -255,6 +256,10 @@ const internalFleet = {
 			object_type: "user",
 			object_id: user.id,
 			meta: { name: user.email, via: t.peer, for: t.email || null },
+		});
+		report("login.succeeded", {
+			message: `${user.email} signed in from the fleet view of ${t.peer}`,
+			data: { account: user.email, ip: null, method: "fleet" },
 		});
 		return user;
 	},

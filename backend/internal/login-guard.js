@@ -10,6 +10,7 @@
  * - A 2FA challenge allows 5 wrong codes; then sign in again.
  */
 import errs from "../lib/error.js";
+import { report } from "../lib/events.js";
 
 const WINDOW_MS = 15 * 60 * 1000;
 const PER_SOURCE = 5;
@@ -58,6 +59,12 @@ const bump = (key, limit, now) => {
 	if (f.count >= limit) f.lockedUntil = now + WINDOW_MS;
 };
 
+/** Told to webhooks. People do type a password into the address field: that isn't passed on. */
+const reported = (identity) => {
+	const account = accountOf(identity);
+	return account.length <= 200 && /^[^\s@]+@[^\s@]+$/.test(account) ? account : null;
+};
+
 const tooMany = (ms) =>
 	new errs.AuthError(`Too many failed sign-ins. Try again in ${Math.max(1, Math.ceil(ms / 60000))} minute(s).`);
 
@@ -74,16 +81,27 @@ const loginGuard = {
 		}
 	},
 
-	failed: (identity, source) => {
+	/** `method`: password, code or passkey */
+	failed: (identity, source, method) => {
 		const now = Date.now();
 		prune(now);
 		const account = accountOf(identity);
 		bump(sourceKey(account, source), PER_SOURCE, now);
 		bump(accountKey(account), PER_ACCOUNT, now);
+		const locked = !!lockedFor(sourceKey(account, source), now) || !!lockedFor(accountKey(account), now);
+		const who = reported(identity);
+		report("login.failed", {
+			message: `Failed sign-in${who ? ` as ${who}` : ""} from ${source || "an unknown address"}${locked ? "; now locked out for 15 minutes" : ""}`,
+			data: { account: who, ip: source || null, method, locked_out: locked },
+		});
 	},
 
-	succeeded: (identity, source) => {
+	succeeded: (identity, source, method) => {
 		const account = accountOf(identity);
+		report("login.succeeded", {
+			message: `${account} signed in from ${source || "an unknown address"}`,
+			data: { account, ip: source || null, method },
+		});
 		failures.delete(sourceKey(account, source));
 		if (!source) return;
 		let known = knownSources.get(account);

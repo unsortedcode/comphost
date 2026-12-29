@@ -534,6 +534,14 @@ update or restore they start, is checked first:
     take down stacks, check for updates and read logs. Actions are in the audit
     log with the key's name.
   - Endpoints, fields and examples: [API.md](API.md).
+- **Webhooks** (Settings → Webhooks) — a signed JSON message to a URL of yours
+  when something happens: failed and successful sign-ins, little disk space and
+  expiring certificates on the server; new images, services that went down or
+  came back, actions, drift and backups for all stacks or chosen ones. What
+  isn't answered is sent again over about ten hours, and the last messages are
+  listed with how they went. Can be managed through the API by keys with that
+  right. A webhook stops with the admin, or the API key, that made it. Events,
+  message format and checking the signature: [WEBHOOKS.md](WEBHOOKS.md).
 - **Private registry logins** — validated via `docker login` and persisted to a
   shared `DOCKER_CONFIG`, so stack pulls and update checks authenticate.
 - **Audit log** — stack lifecycle, expose, backup, shell and log-view events with

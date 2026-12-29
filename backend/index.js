@@ -11,6 +11,7 @@ import internalSettingsSync from "./internal/settings-sync.js";
 import internalSmtpRelay from "./internal/smtp-relay.js";
 import internalSocketHosts from "./internal/socket-hosts.js";
 import internalStandby from "./internal/standby.js";
+import internalWebhook from "./internal/webhook.js";
 import { attachStackTerminal } from "./lib/ws/stack-terminal.js";
 import { global as logger } from "./logger.js";
 import { migrateUp } from "./migrate.js";
@@ -57,6 +58,7 @@ async function appStart() {
 			internalBackup.initTimer();
 			internalSettingsSync.initTimer();
 			internalStandby.initTimer();
+			internalWebhook.init();
 			internalDrift.initWatch();
 			internalSmtpRelay.init();
 			// Re-apply stored private-registry logins to DOCKER_CONFIG.

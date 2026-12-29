@@ -4,6 +4,7 @@ import { isIP } from "node:net";
 import path from "node:path";
 import _ from "lodash";
 import errs from "../lib/error.js";
+import { report } from "../lib/events.js";
 import { checkHostInput, isAdminAccess } from "../lib/nginx-input.js";
 import utils from "../lib/utils.js";
 import stackModel from "../models/stack.js";
@@ -402,6 +403,26 @@ const validateComposeDir = async (dir) => {
 	}
 	const msg = (res.stderr || res.stdout || "compose could not parse this file").trim();
 	return msg.split(/\r?\n/)[0];
+};
+
+/** What runLifecycle's audit actions are called on /api/v1 and in webhooks, and in a sentence. */
+const ACTION_OF = {
+	deployed: "deploy",
+	downed: "down",
+	stopped: "stop",
+	restarted: "restart",
+	paused: "pause",
+	resumed: "resume",
+	updated: "update",
+};
+const DONE = {
+	deployed: "deployed",
+	downed: "taken down",
+	stopped: "stopped",
+	restarted: "restarted",
+	paused: "paused",
+	resumed: "resumed",
+	updated: "updated",
 };
 
 const internalStack = {
@@ -815,6 +836,18 @@ const internalStack = {
 					object_type: "stack",
 					object_id: row.id,
 					meta: { name: row.name, exit_code: result.exitCode },
+				});
+
+				const ok = result.exitCode === 0;
+				report("stack.action", {
+					stack: row,
+					message: ok ? `${row.name} was ${DONE[action]}` : `${row.name} couldn't be ${DONE[action]} (exit code ${result.exitCode})`,
+					data: {
+						action: ACTION_OF[action],
+						ok,
+						exit_code: result.exitCode,
+						...(action === "updated" ? { pulled: !!result.pulled } : {}),
+					},
 				});
 
 				const stack = await internalStack.get(access, { id: row.id });
@@ -1579,11 +1612,23 @@ const internalStack = {
 			}
 			const updateCount = results.filter((r) => r.updateAvailable).length;
 			// Cache on the row so the Stacks list can badge without hitting registries
-			// for every stack on every page load.
+			// for every stack on every page load. Read again first: the registries
+			// took their time, and meta may have changed meanwhile.
+			const fresh = await stackModel.query().findById(row.id);
 			await stackModel
 				.query()
 				.where("id", row.id)
-				.patch({ meta: { ...(row.meta || {}), update_count: updateCount, update_checked_on: new Date().toISOString() } })
+				.patch({
+					meta: {
+						...(fresh?.meta || row.meta || {}),
+						update_count: updateCount,
+						update_checked_on: new Date().toISOString(),
+						// Which ones, for webhooks.
+						update_images: results
+							.filter((r) => r.updateAvailable)
+							.map((r) => ({ service: r.service, image: r.image, digest: r.remote })),
+					},
+				})
 				.catch(() => null);
 			return { updates: results, updateCount };
 		});

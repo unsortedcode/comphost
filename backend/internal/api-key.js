@@ -1,7 +1,8 @@
 // API keys for scripts and dashboards (/api/v1). A key is shown once, when it
 // is made; only its SHA-256 is stored. It reads, or also operates, all stacks or
 // a chosen few, until it expires or is revoked, and only while the admin who
-// made it is one: disabled, deleted or no longer an admin turns it off.
+// made it is one: disabled, deleted or no longer an admin turns it off. Managing
+// webhooks (/api/v1/webhooks) is a right of its own, whatever the level.
 import { createHash, randomBytes } from "node:crypto";
 import errs from "../lib/error.js";
 import apiKeyModel from "../models/api_key.js";
@@ -29,11 +30,14 @@ const touched = new Map();
  * @param   {Object|undefined} user  the maker's row
  * @returns {"deleted"|"disabled"|"not-admin"|null}
  */
-const ownerProblem = (user) => {
+export const ownerProblem = (user) => {
 	if (!user || user.is_deleted) return "deleted";
 	if (user.is_disabled) return "disabled";
 	return user.roles?.includes("admin") ? null : "not-admin";
 };
+
+/** Is this key's row past its end? */
+export const keyExpired = (row) => !!row.expires_on && Date.parse(isoUtc(row.expires_on)) <= Date.now();
 
 /** What the API and the UI show of a key: never the hash. */
 const shape = (row, owner) => ({
@@ -41,6 +45,7 @@ const shape = (row, owner) => ({
 	name: row.name,
 	prefix: row.prefix,
 	level: row.level,
+	webhooks: !!row.webhooks,
 	stacks: Array.isArray(row.stacks) ? row.stacks : null,
 	created_on: row.created_on,
 	created_by: row.created_by,
@@ -49,7 +54,7 @@ const shape = (row, owner) => ({
 	expires_on: isoUtc(row.expires_on),
 	last_used_on: isoUtc(row.last_used_on),
 	last_used_ip: row.last_used_ip || null,
-	expired: !!row.expires_on && Date.parse(isoUtc(row.expires_on)) <= Date.now(),
+	expired: keyExpired(row),
 });
 
 const internalApiKey = {
@@ -65,7 +70,7 @@ const internalApiKey = {
 
 	/**
 	 * Make a key. Returns it with `key` set: the only time it is shown.
-	 * @param {Object} data { name, level, stacks: null | number[], expires_days?: number }
+	 * @param {Object} data { name, level, webhooks?: boolean, stacks: null | number[], expires_days?: number }
 	 */
 	create: async (access, data) => {
 		await access.can("settings:update");
@@ -96,6 +101,7 @@ const internalApiKey = {
 			prefix: key.slice(0, SHOWN),
 			hash: sha256(key),
 			level,
+			webhooks: data?.webhooks === true ? 1 : 0,
 			stacks,
 			expires_on: expires,
 		});
@@ -103,7 +109,13 @@ const internalApiKey = {
 			action: "created",
 			object_type: "api-key",
 			object_id: row.id,
-			meta: { name, level, stacks: stacks ? stacks.length : "all", expires_on: isoUtc(expires) },
+			meta: {
+				name,
+				level,
+				webhooks: !!row.webhooks,
+				stacks: stacks ? stacks.length : "all",
+				expires_on: isoUtc(expires),
+			},
 		});
 		return { ...shape(row, await userModel.query().findById(row.created_by)), key };
 	},
@@ -124,7 +136,7 @@ const internalApiKey = {
 	},
 
 	/**
-	 * The key a request carries, if it is valid: { id, name, level, stacks, created_by }.
+	 * The key a request carries, if it is valid: { id, name, level, webhooks, stacks, created_by }.
 	 * Unknown, expired and malformed keys all answer null, as does one whose
 	 * maker isn't an active admin (asked each time, so it takes effect at once).
 	 */
@@ -132,7 +144,7 @@ const internalApiKey = {
 		if (typeof key !== "string" || !key.startsWith(PREFIX) || key.length > 200) return null;
 		const row = await apiKeyModel.query().where("hash", sha256(key)).first();
 		if (!row) return null;
-		if (row.expires_on && Date.parse(isoUtc(row.expires_on)) <= Date.now()) return null;
+		if (keyExpired(row)) return null;
 		if (ownerProblem(await userModel.query().findById(row.created_by))) return null;
 		const last = touched.get(row.id) || 0;
 		if (Date.now() - last > TOUCH_MS) {
@@ -148,6 +160,7 @@ const internalApiKey = {
 			name: row.name,
 			prefix: row.prefix,
 			level: row.level,
+			webhooks: !!row.webhooks,
 			stacks: Array.isArray(row.stacks) ? row.stacks : null,
 			created_by: row.created_by,
 		};

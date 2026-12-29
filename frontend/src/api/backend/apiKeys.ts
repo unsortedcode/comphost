@@ -6,6 +6,8 @@ export interface ApiKey {
 	name: string;
 	prefix: string;
 	level: "read" | "operate";
+	/** May manage webhooks on /api/v1/webhooks, those it made itself. */
+	webhooks: boolean;
 	/** null: every stack */
 	stacks: number[] | null;
 	createdOn: string;
@@ -28,6 +30,7 @@ export async function getApiKeys(): Promise<ApiKey[]> {
 export async function createApiKey(input: {
 	name: string;
 	level: "read" | "operate";
+	webhooks: boolean;
 	stacks: number[] | null;
 	expiresDays: number | null;
 }): Promise<ApiKey & { key: string }> {

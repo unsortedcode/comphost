@@ -21,6 +21,7 @@ import path from "node:path";
 import { clearBusy, isBusy, markBusy } from "../lib/compose/busy.js";
 import orchestrator from "../lib/compose/orchestrator.js";
 import errs from "../lib/error.js";
+import { report } from "../lib/events.js";
 import restic from "../lib/restic.js";
 import { global as logger } from "../logger.js";
 import backupRunModel from "../models/backup_run.js";
@@ -304,6 +305,16 @@ const notifyFailure = async (stack, target, error) => {
 	}
 };
 
+/** For webhooks. Copies to a paired server (standby, move) have no target of their own: not a backup. */
+const reportBackup = (stack, target, error) => {
+	if (!target.id) return;
+	report(error ? "stack.backup-failed" : "stack.backup-succeeded", {
+		stack,
+		message: `Backup of ${stack.name} to ${target.name} ${error ? `failed: ${error}` : "succeeded"}`,
+		data: { target: target.name, ...(error ? { error } : {}) },
+	});
+};
+
 /**
  * Back up one stack to one target.
  * @param   {Object}   stack
@@ -475,6 +486,7 @@ const runBackup = async (stack, target, o = {}) => {
 			await policyModel.query().patchAndFetchById(o.policy.id, { last_run: now(), last_status: "failed" });
 			if (o.policy.notify) await notifyFailure(stack, target, err.message);
 		}
+		reportBackup(stack, target, err.message);
 		throw err;
 	} finally {
 		// A move's final run leaves them down: nothing may change after the copy.
@@ -501,6 +513,7 @@ const runBackup = async (stack, target, o = {}) => {
 	if (o.policy) {
 		await policyModel.query().patchAndFetchById(o.policy.id, { last_run: now(), last_status: "ok" });
 	}
+	reportBackup(stack, target);
 	return done;
 };
 
@@ -553,6 +566,7 @@ const internalSnapshot = {
 	targetRaw,
 	resticTime,
 	notifyFailure,
+	reportBackup,
 	helperImage,
 
 	/** What a backup of this stack would contain (viewer). */

@@ -13,6 +13,7 @@ import peerModel from "../models/peer.js";
 import registryCredentialModel from "../models/registry_credential.js";
 import smtpUpstreamModel from "../models/smtp_upstream.js";
 import standbyCopyModel from "../models/standby_copy.js";
+import webhookModel from "../models/webhook.js";
 import internalAuditLog from "./audit-log.js";
 
 const CHECK_KEY = "secret_check";
@@ -21,6 +22,7 @@ const CHECK_KEY = "secret_check";
 const SEALED = [
 	{ model: peerModel, columns: ["their_key"], paths: { meta: ["repo_password"] } },
 	{ model: smtpUpstreamModel, columns: ["password"] },
+	{ model: webhookModel, columns: ["url", "secret"] },
 	{ model: registryCredentialModel, columns: ["secret"] },
 	{ model: accessListAuthModel, columns: ["password"] },
 	{ model: standbyCopyModel, paths: { options: ["repo_password"] } },

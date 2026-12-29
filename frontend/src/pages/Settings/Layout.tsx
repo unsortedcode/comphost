@@ -11,6 +11,7 @@ import RegistriesSettings from "./RegistriesSettings";
 import SecureAdmin from "./SecureAdmin";
 import SmtpSettings from "./SmtpSettings";
 import SsoSettings from "./SsoSettings";
+import WebhooksSettings from "./WebhooksSettings";
 
 const TABS = [
 	{ key: "general", label: "settings.general", Component: GeneralSettings },
@@ -18,6 +19,7 @@ const TABS = [
 	{ key: "secure-admin", label: "settings.secure-admin", Component: SecureAdmin },
 	{ key: "sso", label: "settings.sso", Component: SsoSettings },
 	{ key: "api-keys", label: "settings.api-keys", Component: ApiKeysSettings },
+	{ key: "webhooks", label: "settings.webhooks", Component: WebhooksSettings },
 	{ key: "cloudflare", label: "settings.cloudflare", Component: CloudflareSettings },
 	{ key: "registries", label: "settings.registries", Component: RegistriesSettings },
 	{ key: "smtp", label: "settings.smtp", Component: SmtpSettings },

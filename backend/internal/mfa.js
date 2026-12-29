@@ -351,7 +351,7 @@ const internalMfa = {
 		loginGuard.check(user.email, req.ip);
 		const fail = (why) => {
 			loginGuard.challengeFailed(challengeId);
-			loginGuard.failed(user.email, req.ip);
+			loginGuard.failed(user.email, req.ip, "passkey");
 			return new errs.AuthError(why);
 		};
 		const pending = take(`login:${challengeId}`);
@@ -388,7 +388,7 @@ const internalMfa = {
 			.query()
 			.patch({ counter: result.authenticationInfo.newCounter, last_used_on: now() })
 			.where("id", cred.id);
-		loginGuard.succeeded(user.email, req.ip);
+		loginGuard.succeeded(user.email, req.ip, "passkey");
 		return user;
 	},
 };

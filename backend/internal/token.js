@@ -54,7 +54,7 @@ export default {
 		// One answer for a wrong password and for an account that doesn't exist:
 		// which addresses have an account here is nobody's business.
 		const refuse = () => {
-			loginGuard.failed(data.identity, source);
+			loginGuard.failed(data.identity, source, "password");
 			return new errs.AuthError(ERROR_MESSAGE_INVALID_AUTH, ERROR_MESSAGE_INVALID_AUTH_I18N);
 		};
 
@@ -109,7 +109,7 @@ export default {
 		if (expiry === null) {
 			throw new errs.AuthError(`Invalid expiry time: ${data.expiry}`);
 		}
-		loginGuard.succeeded(data.identity, source);
+		loginGuard.succeeded(data.identity, source, "password");
 
 		const signed = await Token.create({
 			iss: issuer || "api",
@@ -245,10 +245,10 @@ export default {
 		const valid = await twoFactor.verifyForLogin(userId, code);
 		if (!valid) {
 			loginGuard.challengeFailed(challengeId);
-			loginGuard.failed(user.email, source);
+			loginGuard.failed(user.email, source, "code");
 			throw new errs.AuthError(ERROR_MESSAGE_INVALID_2FA, ERROR_MESSAGE_INVALID_2FA_I18N);
 		}
-		loginGuard.succeeded(user.email, source);
+		loginGuard.succeeded(user.email, source, "code");
 
 		// Create full token
 		const expiryDate = parseDatePeriod(tokenExpiry);

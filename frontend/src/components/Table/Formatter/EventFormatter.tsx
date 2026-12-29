@@ -5,11 +5,13 @@ import {
 	IconBoltOff,
 	IconBrandDocker,
 	IconDisc,
+	IconKey,
 	IconLink,
 	IconLock,
 	IconLogin2,
 	IconShield,
 	IconUser,
+	IconWebhook,
 } from "@tabler/icons-react";
 import cn from "classnames";
 import type { AuditLog } from "src/api/backend";
@@ -89,6 +91,12 @@ const getIcon = (row: AuditLog) => {
 			break;
 		case "peer":
 			ico = <IconLink size={16} className={c} />;
+			break;
+		case "api-key":
+			ico = <IconKey size={16} className={c} />;
+			break;
+		case "webhook":
+			ico = <IconWebhook size={16} className={c} />;
 			break;
 	}
 

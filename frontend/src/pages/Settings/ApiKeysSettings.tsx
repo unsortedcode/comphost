@@ -111,12 +111,17 @@ export default function ApiKeysSettings() {
 										>
 											<T id={`api-keys.level.${k.level}`} />
 										</span>
+										{k.webhooks && (
+											<span className="badge bg-purple-lt ms-1">
+												<T id="settings.webhooks" />
+											</span>
+										)}
 									</td>
 									<td>
 										{k.stacks ? (
 											<T id="api-keys.stacks.count" data={{ count: k.stacks.length }} />
 										) : (
-											<T id="api-keys.stacks.all" />
+											<T id="stack-choice.all" />
 										)}
 									</td>
 									<td>

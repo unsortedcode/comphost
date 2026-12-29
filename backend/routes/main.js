@@ -31,6 +31,7 @@ import usersRoutes from "./users.js";
 import v1Routes from "./v1.js";
 import versionRoutes from "./version.js";
 import volumesRoutes from "./volumes.js";
+import webhooksRoutes from "./webhooks.js";
 
 const router = express.Router({
 	caseSensitive: true,
@@ -85,6 +86,7 @@ router.use("/peers", peersRoutes);
 router.use("/peer", peerRoutes);
 router.use("/version", versionRoutes);
 router.use("/volumes", volumesRoutes);
+router.use("/webhooks", webhooksRoutes);
 router.use("/nginx/proxy-hosts", proxyHostsRoutes);
 router.use("/nginx/redirection-hosts", redirectionHostsRoutes);
 router.use("/nginx/dead-hosts", deadHostsRoutes);

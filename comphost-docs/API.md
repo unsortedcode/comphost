@@ -4,6 +4,9 @@ For scripts, dashboards and automation: list stacks with their status, and
 start, stop or upgrade them. It lives at `/api/v1` on the address of your admin
 page and takes an API key.
 
+To be told when something happens instead of asking, use
+[webhooks](WEBHOOKS.md).
+
 - [Make a key](#make-a-key)
 - [Send it](#send-it)
 - [Endpoints](#endpoints)
@@ -22,6 +25,7 @@ page and takes an API key.
 |---|---|
 | **Can** | **Read** lists stacks and their status. **Operate** also runs actions and reads logs. |
 | **Stacks** | **All Stacks** covers every stack, including ones you add later. **Chosen Stacks** covers one or several, and nothing else. |
+| **Webhooks** | **Manage Webhooks** lets it make [webhooks](WEBHOOKS.md#manage-them-through-the-api) and change those it made. Off unless you tick it. |
 | **Expires** | In 30, 90 or 365 days, or never. |
 
 The key starts with `chk_` and is shown **once**. CompHost stores only a hash of
@@ -32,6 +36,7 @@ it, so a lost key can't be read back: revoke it and make a new one.
 - Revoking a key takes effect at once.
 - The list shows when and from which address each key was last used.
 - A key can't make or change other keys, stacks, users or settings.
+- Webhooks a key made stop when it is revoked or expires.
 
 Give each script its own key with only the stacks it needs, so you can revoke
 one without breaking the others.
@@ -60,6 +65,7 @@ Never put it in the URL, where it would end up in logs.
 | `GET /api/v1/stacks/<id>` | any | One stack |
 | `POST /api/v1/stacks/<id>/<action>` | operate | Run an [action](#actions) |
 | `GET /api/v1/stacks/<id>/logs?tail=200` | operate | The last log lines of all its services, 10 to 2000, as `{"logs": "…"}` |
+| `/api/v1/webhooks` | Manage Webhooks | See [WEBHOOKS.md](WEBHOOKS.md#manage-them-through-the-api) |
 
 Stacks are addressed by `id`, which stays the same for as long as the stack
 exists. Find it in `GET /api/v1/stacks`, or in the address of the stack's page.
@@ -121,7 +127,8 @@ takes a while. Give your client a long timeout: the admin page allows 15 minutes
 | `moved_to` | Where it went, if it was moved to a paired server |
 
 `updates` is as fresh as its `checked_on`. Run `check-updates` first if you need
-the answer for right now.
+the answer for right now. CompHost checks by itself, twice a day, only the stacks
+that a webhook for **Update Available** covers.
 
 ---
 
@@ -135,7 +142,7 @@ the answer for right now.
 |---|---|
 | 400 | Unknown action, not a stack id, or the stack can't do that now; `message` says which |
 | 401 | No key, or one that is wrong, expired, revoked, or whose admin is no longer active |
-| 403 | A read key asked for an action or for logs |
+| 403 | The key lacks the right: a read key asked for an action or logs, or a key without **Manage Webhooks** asked for webhooks |
 | 404 | No such stack, or not one this key covers |
 
 ---

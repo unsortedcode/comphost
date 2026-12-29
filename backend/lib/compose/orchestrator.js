@@ -364,7 +364,7 @@ export const inspectContainer = async (containerId, network) => {
  * Every compose-managed container on the host with what it answers to: name,
  * project, service, compose working directory, and per network its IP and
  * aliases. Two docker calls regardless of container count.
- * @returns {Promise<Array<{id: string, name: string, project: string, service: string, workingDir: string, state: string, networks: Object<string, {ip: string, aliases: string[]}>}>>}
+ * @returns {Promise<Array<{id: string, name: string, project: string, service: string, workingDir: string, state: string, exit_code: number|null, restart: string, networks: Object<string, {ip: string, aliases: string[]}>}>>}
  */
 export const composeContainers = async () => {
 	const ps = await run(["ps", "-a", "-q", "--no-trunc", "--filter", "label=com.docker.compose.project"]);
@@ -398,6 +398,8 @@ export const composeContainers = async () => {
 			service: labels["com.docker.compose.service"] || "",
 			workingDir: labels["com.docker.compose.project.working_dir"] || "",
 			state: String(c?.State?.Status || "").toLowerCase(),
+			exit_code: c?.State?.ExitCode ?? null,
+			restart: c?.HostConfig?.RestartPolicy?.Name || "",
 			networks,
 			// Host ports it publishes, as "8080/tcp".
 			published: Object.entries(c?.NetworkSettings?.Ports || {}).flatMap(([key, binds]) =>

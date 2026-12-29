@@ -5,8 +5,13 @@
 //
 // The admin must be a fresh first admin without a second factor; the script
 // sets one up. Needs only Node 22 (fetch, crypto). Exits 1 on any failure.
+//
+// CompHost sends webhooks back to this script, to this machine's own address;
+// set HOOK_HOST if the container reaches it by another name.
 import crypto from "node:crypto";
+import http from "node:http";
 import net from "node:net";
+import os from "node:os";
 
 const [BASE = "http://127.0.0.1:81", EMAIL = "admin@example.com", PASSWORD = "changeme"] = process.argv.slice(2);
 const API = `${BASE.replace(/\/$/, "")}/api`;
@@ -388,6 +393,74 @@ if (theirs.json?.id) await call("DELETE", `/api-keys/${theirs.json.id}`, { token
 if (keyMade.json?.id) await call("DELETE", `/api-keys/${keyMade.json.id}`, { token: admin });
 const revoked = await call("GET", "/v1/stacks", { token: key });
 check("a revoked key is refused", revoked.status === 401, why(revoked));
+
+// --- webhooks: signed, not to the server itself, and within the key's rights --------
+const inbox = [];
+const receiver = http.createServer((req, res) => {
+	let body = "";
+	req.on("data", (d) => {
+		body += d;
+	});
+	req.on("end", () => {
+		inbox.push({ headers: req.headers, body });
+		res.writeHead(204).end();
+	});
+});
+await new Promise((ok) => receiver.listen(0, "0.0.0.0", ok));
+// This machine as the container sees it. HOOK_HOST names it where that isn't its own address.
+const myAddress =
+	process.env.HOOK_HOST ||
+	Object.values(os.networkInterfaces())
+		.flat()
+		.find((a) => a.family === "IPv4" && !a.internal)?.address;
+const inboxUrl = `http://${myAddress}:${receiver.address().port}/hook`;
+const hookBody = (more) => ({ name: "smoke", url: inboxUrl, events: ["login.failed"], ...more });
+const hook = await call("POST", "/webhooks", { token: admin, body: hookBody() });
+check("an admin adds a webhook", /^whsec_/.test(hook.json?.secret || ""), why(hook));
+const hookTest = await call("POST", `/webhooks/${hook.json?.id}/test`, { token: admin });
+check(
+	"…its test message arrives",
+	hookTest.json?.status === "ok" && inbox.length === 1,
+	hookTest.json?.error || why(hookTest),
+);
+const stranger = `hook-${Date.now().toString(36)}@example.com`;
+await call("POST", "/tokens", { body: { identity: stranger, secret: "not-the-password" } });
+const toldOf = () => inbox.find((m) => JSON.parse(m.body).data?.account === stranger);
+for (let i = 0; i < 40 && !toldOf(); i++) await new Promise((ok) => setTimeout(ok, 250));
+const told = toldOf() || { headers: {}, body: "" };
+check("…and a failed sign-in is told", !!told.body, `${inbox.length} messages`);
+const signature = crypto
+	.createHmac("sha256", Buffer.from(String(hook.json?.secret).slice(6), "base64"))
+	.update(`${told.headers["webhook-id"]}.${told.headers["webhook-timestamp"]}.${told.body}`)
+	.digest("base64");
+check("…with a signature that checks out", told.headers["webhook-signature"] === `v1,${signature}`);
+const inward = await call("POST", "/webhooks", { token: admin, body: hookBody({ url: "http://127.0.0.1:3000/" }) });
+check("a webhook can't go to the server itself", inward.status === 400, why(inward));
+const hookKey = async (body) =>
+	(await call("POST", "/api-keys", { token: admin, body: { name: "smoke-hooks", level: "read", stacks: null, ...body } }))
+		.json;
+const without = await hookKey();
+const withRight = await hookKey({ webhooks: true });
+const noRight = await call("GET", "/v1/webhooks", { token: without?.key });
+check("a key needs the right to manage webhooks", noRight.status === 403, why(noRight));
+const byKey = await call("POST", "/v1/webhooks", { token: withRight?.key, body: hookBody({ name: "by key" }) });
+const keySees = await call("GET", "/v1/webhooks", { token: withRight?.key });
+check(
+	"…and sees only those it made",
+	!!byKey.json?.id && keySees.json?.webhooks?.map((h) => h.id).join() === String(byKey.json.id),
+	why(byKey),
+);
+await call("DELETE", `/api-keys/${withRight?.id}`, { token: admin });
+const hooksLeft = await call("GET", "/webhooks", { token: admin });
+check(
+	"revoking a key turns its webhooks off",
+	hooksLeft.json?.find?.((h) => h.id === byKey.json?.id)?.problem === "key-revoked",
+	why(hooksLeft),
+);
+await call("DELETE", `/api-keys/${without?.id}`, { token: admin });
+for (const h of [hook, byKey]) if (h.json?.id) await call("DELETE", `/webhooks/${h.json.id}`, { token: admin });
+receiver.closeAllConnections();
+receiver.close();
 
 // --- an admin resets someone's second factor ---------------------------------------
 if (user) {

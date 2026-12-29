@@ -6,6 +6,7 @@ import { createHash, createPublicKey, randomBytes } from "node:crypto";
 import jwt from "jsonwebtoken";
 import Access from "../lib/access.js";
 import errs from "../lib/error.js";
+import { report } from "../lib/events.js";
 import { global as logger } from "../logger.js";
 import userModel from "../models/user.js";
 import internalAuditLog from "./audit-log.js";
@@ -323,6 +324,10 @@ const internalOidc = {
 			object_type: "user",
 			object_id: user.id,
 			meta: { name: user.email, via: new URL(doc.issuer).host, ip: ip || null },
+		});
+		report("login.succeeded", {
+			message: `${user.email} signed in with single sign-on from ${ip || "an unknown address"}`,
+			data: { account: user.email, ip: ip || null, method: "sso" },
 		});
 		return { user, to: flow.to };
 	},

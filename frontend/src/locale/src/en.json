@@ -234,22 +234,19 @@
 		"defaultMessage": "Revoke Key"
 	},
 	"api-keys.revoke-confirm": {
-		"defaultMessage": "Revoke {name}? Scripts and dashboards using it stop working at once."
+		"defaultMessage": "Revoke {name}? Scripts and dashboards using it stop working at once, and webhooks it made stop sending."
 	},
 	"api-keys.stacks": {
 		"defaultMessage": "Stacks"
 	},
-	"api-keys.stacks.all": {
-		"defaultMessage": "All Stacks"
-	},
-	"api-keys.stacks.chosen": {
-		"defaultMessage": "Chosen Stacks"
-	},
 	"api-keys.stacks.count": {
 		"defaultMessage": "{count, plural, one {# Stack} other {# Stacks}}"
 	},
-	"api-keys.stacks.none": {
-		"defaultMessage": "No stacks yet."
+	"api-keys.webhooks": {
+		"defaultMessage": "Manage Webhooks"
+	},
+	"api-keys.webhooks.help": {
+		"defaultMessage": "Make webhooks through the API and change those it made. With chosen stacks, only for events of those stacks."
 	},
 	"auditlog.filter.action": {
 		"defaultMessage": "Event"
@@ -2423,6 +2420,9 @@
 	"settings.sso": {
 		"defaultMessage": "Single Sign-On"
 	},
+	"settings.webhooks": {
+		"defaultMessage": "Webhooks"
+	},
 	"setup.preamble": {
 		"defaultMessage": "Get started by creating your admin account."
 	},
@@ -2512,6 +2512,18 @@
 	},
 	"stack": {
 		"defaultMessage": "Stack"
+	},
+	"stack-choice.all": {
+		"defaultMessage": "All Stacks"
+	},
+	"stack-choice.all.help": {
+		"defaultMessage": "Also the ones added later."
+	},
+	"stack-choice.chosen": {
+		"defaultMessage": "Chosen Stacks"
+	},
+	"stack-choice.none": {
+		"defaultMessage": "No stacks yet."
 	},
 	"stack.access": {
 		"defaultMessage": "Access"
@@ -3379,5 +3391,215 @@
 	},
 	"volumes.total-volumes": {
 		"defaultMessage": "Volumes"
+	},
+	"webhook": {
+		"defaultMessage": "Webhook"
+	},
+	"webhooks.add": {
+		"defaultMessage": "Add Webhook"
+	},
+	"webhooks.attempts": {
+		"defaultMessage": "{count, plural, one {# try} other {# tries}}"
+	},
+	"webhooks.by-key": {
+		"defaultMessage": "made by the API key {name}"
+	},
+	"webhooks.created": {
+		"defaultMessage": "Webhook Added"
+	},
+	"webhooks.delete": {
+		"defaultMessage": "Delete Webhook"
+	},
+	"webhooks.delete.confirm": {
+		"defaultMessage": "Delete {name}? Nothing is sent to it any more, and its message history is deleted too."
+	},
+	"webhooks.deliveries": {
+		"defaultMessage": "Messages Sent"
+	},
+	"webhooks.deliveries.none": {
+		"defaultMessage": "Nothing was sent yet."
+	},
+	"webhooks.docs": {
+		"defaultMessage": "Webhook Documentation"
+	},
+	"webhooks.edit": {
+		"defaultMessage": "Edit Webhook"
+	},
+	"webhooks.enabled": {
+		"defaultMessage": "Enabled"
+	},
+	"webhooks.event.certificate.expiring": {
+		"defaultMessage": "Certificate Expiring"
+	},
+	"webhooks.event.certificate.expiring.help": {
+		"defaultMessage": "14 days and 3 days before, and when it has expired."
+	},
+	"webhooks.event.login.failed": {
+		"defaultMessage": "Failed Sign-In"
+	},
+	"webhooks.event.login.failed.help": {
+		"defaultMessage": "Wrong password, code or passkey, or refused single sign-on."
+	},
+	"webhooks.event.login.succeeded": {
+		"defaultMessage": "Sign-In"
+	},
+	"webhooks.event.login.succeeded.help": {
+		"defaultMessage": "Someone signed in."
+	},
+	"webhooks.event.stack.action": {
+		"defaultMessage": "Stack Action"
+	},
+	"webhooks.event.stack.action.help": {
+		"defaultMessage": "Deployed, updated, restarted, stopped, taken down, paused or resumed, and whether it worked."
+	},
+	"webhooks.event.stack.backup-failed": {
+		"defaultMessage": "Backup Failed"
+	},
+	"webhooks.event.stack.backup-failed.help": {
+		"defaultMessage": "A backup, or the check that it restores, failed."
+	},
+	"webhooks.event.stack.backup-succeeded": {
+		"defaultMessage": "Backup Succeeded"
+	},
+	"webhooks.event.stack.backup-succeeded.help": {
+		"defaultMessage": "A backup finished."
+	},
+	"webhooks.event.stack.down": {
+		"defaultMessage": "Service Down"
+	},
+	"webhooks.event.stack.down.help": {
+		"defaultMessage": "A service that should run doesn't, and it wasn't stopped here."
+	},
+	"webhooks.event.stack.drift": {
+		"defaultMessage": "Drift Detected"
+	},
+	"webhooks.event.stack.drift.help": {
+		"defaultMessage": "The stack no longer matches what was set up, such as a compose file changed outside CompHost."
+	},
+	"webhooks.event.stack.recovered": {
+		"defaultMessage": "Running Again"
+	},
+	"webhooks.event.stack.recovered.help": {
+		"defaultMessage": "All services that were down are back."
+	},
+	"webhooks.event.stack.update-available": {
+		"defaultMessage": "Update Available"
+	},
+	"webhooks.event.stack.update-available.help": {
+		"defaultMessage": "There is a newer image. Checked twice a day."
+	},
+	"webhooks.event.storage.low": {
+		"defaultMessage": "Storage Low"
+	},
+	"webhooks.event.storage.low.help": {
+		"defaultMessage": "Little space is left on the disk."
+	},
+	"webhooks.event.webhook.test": {
+		"defaultMessage": "Test Message"
+	},
+	"webhooks.events": {
+		"defaultMessage": "Events"
+	},
+	"webhooks.for-server": {
+		"defaultMessage": "About This Server"
+	},
+	"webhooks.for-stacks": {
+		"defaultMessage": "About Stacks"
+	},
+	"webhooks.help": {
+		"defaultMessage": "Sends a signed JSON message to a URL when something happens on this server or in a stack. If the receiver doesn't answer, the message is sent again over about ten hours. A webhook belongs to the admin who makes it, and stops while they are disabled or once they are deleted or no longer an admin."
+	},
+	"webhooks.last": {
+		"defaultMessage": "Last Message"
+	},
+	"webhooks.last.none": {
+		"defaultMessage": "none yet"
+	},
+	"webhooks.message": {
+		"defaultMessage": "Message"
+	},
+	"webhooks.name": {
+		"defaultMessage": "Name"
+	},
+	"webhooks.name.placeholder": {
+		"defaultMessage": "Alerts"
+	},
+	"webhooks.next-attempt": {
+		"defaultMessage": "next try {date}"
+	},
+	"webhooks.none": {
+		"defaultMessage": "No webhooks yet."
+	},
+	"webhooks.off": {
+		"defaultMessage": "Off"
+	},
+	"webhooks.problem.deleted": {
+		"defaultMessage": "Off: Admin Deleted"
+	},
+	"webhooks.problem.disabled": {
+		"defaultMessage": "Off: Admin Disabled"
+	},
+	"webhooks.problem.help": {
+		"defaultMessage": "A webhook works only while the admin and the API key that made it are active. Saving it as an admin makes it yours."
+	},
+	"webhooks.problem.key-expired": {
+		"defaultMessage": "Off: API Key Expired"
+	},
+	"webhooks.problem.key-revoked": {
+		"defaultMessage": "Off: API Key Revoked"
+	},
+	"webhooks.problem.not-admin": {
+		"defaultMessage": "Off: No Longer an Admin"
+	},
+	"webhooks.refresh": {
+		"defaultMessage": "Refresh"
+	},
+	"webhooks.resend": {
+		"defaultMessage": "Send Again"
+	},
+	"webhooks.secret": {
+		"defaultMessage": "Signing Secret"
+	},
+	"webhooks.secret.copy-now": {
+		"defaultMessage": "Copy the signing secret now: it isn't shown again."
+	},
+	"webhooks.secret.renew": {
+		"defaultMessage": "Make New Secret"
+	},
+	"webhooks.secret.renew.help": {
+		"defaultMessage": "The old one stops being used at once."
+	},
+	"webhooks.secret.renewed": {
+		"defaultMessage": "New Signing Secret"
+	},
+	"webhooks.secret.usage": {
+		"defaultMessage": "The receiver uses it to check that a message really comes from this server. If yours doesn't check, you don't need it."
+	},
+	"webhooks.stacks": {
+		"defaultMessage": "Stacks"
+	},
+	"webhooks.status.failed": {
+		"defaultMessage": "Failed"
+	},
+	"webhooks.status.ok": {
+		"defaultMessage": "Sent"
+	},
+	"webhooks.status.pending": {
+		"defaultMessage": "Waiting"
+	},
+	"webhooks.storage-percent": {
+		"defaultMessage": "Warn When Less Than This Is Free"
+	},
+	"webhooks.test": {
+		"defaultMessage": "Send Test Message"
+	},
+	"webhooks.test.ok": {
+		"defaultMessage": "The test message was received."
+	},
+	"webhooks.url": {
+		"defaultMessage": "URL"
+	},
+	"webhooks.url.help": {
+		"defaultMessage": "Gets a POST with JSON. Addresses in your own network work too."
 	}
 }

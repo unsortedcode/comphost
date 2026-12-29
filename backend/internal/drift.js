@@ -18,6 +18,7 @@
 import { isIP } from "node:net";
 import { isBusy } from "../lib/compose/busy.js";
 import orchestrator from "../lib/compose/orchestrator.js";
+import { report } from "../lib/events.js";
 import { global as logger } from "../logger.js";
 import proxyHostModel from "../models/proxy_host.js";
 import stackModel from "../models/stack.js";
@@ -174,6 +175,13 @@ const audit = async (stack, list) => {
 			})
 			.catch((err) => logger.warn(`Drift audit entry failed: ${err.message}`));
 		logger[f.repaired ? "info" : "warn"](`Drift in stack ${stack.name}: ${f.message}`);
+		if (!f.repaired) {
+			report("stack.drift", {
+				stack,
+				message: `${stack.name}: ${f.message}`,
+				data: { code: f.code, service: f.service ?? null },
+			});
+		}
 	}
 	for (const key of reported) {
 		if (key.startsWith(`${stack.id}:`) && !live.has(key)) reported.delete(key);

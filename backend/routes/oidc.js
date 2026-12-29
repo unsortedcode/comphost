@@ -5,6 +5,7 @@
 import express from "express";
 import internalOidc, { OidcError } from "../internal/oidc.js";
 import internalToken from "../internal/token.js";
+import { report } from "../lib/events.js";
 import { isSecure, parseCookies, setSessionCookie } from "../lib/express/cookies.js";
 import jwtdecode from "../lib/express/jwt-decode.js";
 import { safePath, sendSessionPage } from "../lib/express/session-page.js";
@@ -50,6 +51,14 @@ router.get("/callback", async (req, res) => {
 	} catch (err) {
 		const code = err instanceof OidcError ? err.code : "failed";
 		globalLogger.warn(`SSO sign-in refused (${code}): ${err.message}`);
+		// Someone the provider knows was turned away; "expired" is only an old tab.
+		if (!["expired", "off"].includes(code)) {
+			const account = ["no-user", "disabled"].includes(code) ? err.message : null;
+			report("login.failed", {
+				message: `Failed single sign-on${account ? ` as ${account}` : ""} from ${req.ip}`,
+				data: { account, ip: req.ip || null, method: "sso", locked_out: false },
+			});
+		}
 		toLogin(res, code);
 	}
 });

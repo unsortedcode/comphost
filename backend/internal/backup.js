@@ -315,6 +315,7 @@ const internalBackup = {
 						const result = await internalRestore.test(stack, target, run.run_time);
 						if (!result.ok) {
 							logger.warn(`Test restore of ${stack.name} from ${target.name} failed: ${result.error}`);
+							internalSnapshot.reportBackup(stack, target, `Test restore failed: ${result.error}`);
 							if (policy.notify)
 								await internalSnapshot.notifyFailure(
 									stack,
