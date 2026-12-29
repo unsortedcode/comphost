@@ -1618,6 +1618,8 @@ const internalStack = {
 	/**
 	 * Pull latest images, then (re)deploy. Then check for updates again: the
 	 * count shown everywhere is the last check's, and would still say there are.
+	 * A failed pull doesn't stop it (images built here can't be pulled), so
+	 * `pulled` says whether it worked.
 	 */
 	updateStack: async (access, data, onData) => {
 		const result = await internalStack.runLifecycle(
@@ -1626,7 +1628,12 @@ const internalStack = {
 			async (dir, o) => {
 				const pullRes = await orchestrator.pull(dir, undefined, o);
 				const upRes = await orchestrator.up(dir, undefined, o);
-				return { exitCode: upRes.exitCode, stdout: pullRes.stdout + upRes.stdout, stderr: pullRes.stderr + upRes.stderr };
+				return {
+					exitCode: upRes.exitCode,
+					pulled: pullRes.exitCode === 0,
+					stdout: pullRes.stdout + upRes.stdout,
+					stderr: pullRes.stderr + upRes.stderr,
+				};
 			},
 			"updated",
 			onData,

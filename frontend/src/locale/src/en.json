@@ -158,6 +158,9 @@
 	"api-keys.created": {
 		"defaultMessage": "API Key Created"
 	},
+	"api-keys.docs": {
+		"defaultMessage": "API Documentation"
+	},
 	"api-keys.done": {
 		"defaultMessage": "Done"
 	},

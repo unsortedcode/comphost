@@ -7,6 +7,7 @@ import { formatDateTime, intl, T } from "src/locale";
 import { showApiKeyModal, showDeleteConfirmModal } from "src/modals";
 
 const queryKey = ["api-keys"];
+const DOCS = "https://github.com/unsortedcode/comphost/blob/develop/comphost-docs/API.md";
 
 /**
  * Keys for scripts and dashboards on /api/v1: each reads, or also operates,
@@ -47,7 +48,10 @@ export default function ApiKeysSettings() {
 				</Button>
 			</div>
 			<p className="text-secondary">
-				<T id="api-keys.help" />
+				<T id="api-keys.help" />{" "}
+				<a href={DOCS} target="_blank" rel="noopener noreferrer">
+					<T id="api-keys.docs" />
+				</a>
 			</p>
 			{keys.isError && <div className="text-danger">{(keys.error as Error).message}</div>}
 			{keys.isSuccess && !keys.data.length && (

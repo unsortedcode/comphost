@@ -528,17 +528,12 @@ update or restore they start, is checked first:
   apart, with when and from where each was last used. Revoking one takes
   effect at once. A key belongs to the admin who made it: it stops working
   while they are disabled, and for good once they are deleted.
-  - `GET /api/v1` — this server's name, version and health (load, memory,
-    disk, Docker), and what the key may do.
-  - `GET /api/v1/stacks`, `GET /api/v1/stacks/<id>` — each stack's status,
-    image updates (count, last check), open drift, last backup, domains and
-    published ports, storage (its volumes and folders, as last measured), and
-    per container its state, CPU and memory.
-  - Keys that may operate: `POST /api/v1/stacks/<id>/<action>` with `deploy`,
-    `restart`, `stop`, `down`, `pause`, `resume`, `update` or
-    `check-updates` (answers the output's last lines and the stack after it),
-    and `GET /api/v1/stacks/<id>/logs?tail=200`. Actions are in the audit log
-    with the key's name.
+  - Any key lists stacks with their status, updates, drift, backup, domains,
+    storage, and CPU and memory per container, and reads this server's health.
+  - Keys that may operate also start, stop, upgrade, restart, pause, resume and
+    take down stacks, check for updates and read logs. Actions are in the audit
+    log with the key's name.
+  - Endpoints, fields and examples: [API.md](API.md).
 - **Private registry logins** — validated via `docker login` and persisted to a
   shared `DOCKER_CONFIG`, so stack pulls and update checks authenticate.
 - **Audit log** — stack lifecycle, expose, backup, shell and log-view events with

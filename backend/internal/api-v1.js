@@ -185,6 +185,8 @@ const internalApiV1 = {
 		return {
 			ok: result?.exitCode === undefined || result.exitCode === 0,
 			exit_code: result?.exitCode ?? null,
+			// An update whose pull failed still starts the images it has.
+			...(action === "update" ? { pulled: !!result?.pulled } : {}),
 			output: lines.join("\n").trim().split("\n").slice(-200).join("\n"),
 			stack: await internalApiV1.stack(key, id),
 		};
