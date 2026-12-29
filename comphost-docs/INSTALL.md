@@ -28,7 +28,7 @@ waits until it answers. Re-run it any time to change settings: it offers the
 current values as defaults and keeps a copy of the old `.env` as `.env.bak`.
 
 If the admin domain already points at the server, say yes to "Set up HTTPS"
-and the installer does what Settings → Secure admin panel would: it checks the
+and the installer does what Settings → Secure Admin Panel would: it checks the
 domain resolves to this server, requests the Let's Encrypt certificate, creates
 the proxy host and confirms `https://<domain>` answers. Only then, if you chose
 to, it limits port 81 to the server itself. When DNS isn't ready yet it says
@@ -139,7 +139,7 @@ a passkey works only on an `https://` domain or `localhost`, and only on the
 domain it was added on, so add another once the admin panel has its domain.
 
 Lost the phone and the backup codes? Another admin can reset it (Users → ⋮ →
-Reset two-factor). The only admin: set `COMPHOST_DISABLE_2FA=true` in `.env`,
+Reset Two-Factor). The only admin: set `COMPHOST_DISABLE_2FA=true` in `.env`,
 `docker compose up -d`, sign in, set up a new one, and remove the line again.
 `COMPHOST_ADMIN_2FA=optional` makes the second step optional for admins.
 
@@ -147,7 +147,7 @@ Reset two-factor). The only admin: set `COMPHOST_DISABLE_2FA=true` in `.env`,
 
 Once a domain points at the server and port 80 is reachable:
 
-1. **Settings → Secure admin panel** → enter the domain → **Request certificate & secure**.
+1. **Settings → Secure Admin Panel** → enter the domain → **Request Certificate & Secure**.
    This requests an LE cert (HTTP-01) and creates a proxy host forwarding the
    domain to `127.0.0.1:81` with SSL forced and HSTS on. With Cloudflare set up
    (Settings → Cloudflare), leave "Point the domain at this server in
@@ -206,7 +206,7 @@ you; these are the ones you'll notice:
 - **Paired servers** (0.20, 0.24). Pairings must use `https://` addresses;
   pairings made over plain http stop working until you pair again. Pairings
   from before 0.24 keep everything they could do; new ones allow only the Fleet
-  view until an admin allows more (Settings → Paired instances).
+  view until an admin allows more (Settings → Paired Instances).
 - **The admin UI listens on `127.0.0.1:81`** (0.19, 0.20) when `.env` doesn't
   set `COMPHOST_ADMIN_PORT`. Use an SSH tunnel or the admin domain, or set
   `COMPHOST_ADMIN_PORT=81` to open it to the network again.

@@ -114,12 +114,15 @@ export function Field({
 /** A checkbox with its text. */
 export function Check({
 	label,
+	hint,
 	checked,
 	disabled,
 	onChange,
 	isSwitch,
 }: {
 	label: string;
+	/** What the label has no room for, as a sentence below it. */
+	hint?: string;
 	checked: boolean;
 	disabled?: boolean;
 	onChange: (v: boolean) => void;
@@ -137,6 +140,11 @@ export function Check({
 			<span className="form-check-label">
 				<T id={label} />
 			</span>
+			{hint && (
+				<span className="form-check-description">
+					<T id={hint} />
+				</span>
+			)}
 		</label>
 	);
 }

@@ -1,12 +1,12 @@
 {
 	"2fa.backup-codes-remaining": {
-		"defaultMessage": "Backup codes remaining: {count}"
+		"defaultMessage": "Backup Codes Remaining: {count}"
 	},
 	"2fa.backup-warning": {
 		"defaultMessage": "Save these backup codes in a secure place. Each code can only be used once."
 	},
 	"2fa.disable": {
-		"defaultMessage": "Disable two-factor authentication"
+		"defaultMessage": "Disable Two-Factor Authentication"
 	},
 	"2fa.disable-confirm": {
 		"defaultMessage": "Disable 2FA"
@@ -18,31 +18,31 @@
 		"defaultMessage": "Disabled"
 	},
 	"2fa.done": {
-		"defaultMessage": "I have saved my backup codes"
+		"defaultMessage": "I Have Saved My Backup Codes"
 	},
 	"2fa.enable": {
-		"defaultMessage": "Enable two-factor authentication"
+		"defaultMessage": "Enable Two-Factor Authentication"
 	},
 	"2fa.enabled": {
 		"defaultMessage": "Enabled"
 	},
 	"2fa.enter-code": {
-		"defaultMessage": "Enter verification code"
+		"defaultMessage": "Enter Verification Code"
 	},
 	"2fa.enter-code-disable": {
-		"defaultMessage": "Enter verification code to disable"
+		"defaultMessage": "Enter Verification Code to Disable"
 	},
 	"2fa.regenerate": {
 		"defaultMessage": "Regenerate"
 	},
 	"2fa.regenerate-backup": {
-		"defaultMessage": "Regenerate backup codes"
+		"defaultMessage": "Regenerate Backup Codes"
 	},
 	"2fa.regenerate-instructions": {
 		"defaultMessage": "Enter a verification code to generate new backup codes. Your old codes will be invalidated."
 	},
 	"2fa.secret-key": {
-		"defaultMessage": "Secret key"
+		"defaultMessage": "Secret Key"
 	},
 	"2fa.setup-instructions": {
 		"defaultMessage": "Scan this QR code with your authenticator app, or enter the secret manually."
@@ -51,13 +51,13 @@
 		"defaultMessage": "Status"
 	},
 	"2fa.title": {
-		"defaultMessage": "Two-factor authentication"
+		"defaultMessage": "Two-Factor Authentication"
 	},
 	"2fa.verify-enable": {
-		"defaultMessage": "Verify and enable"
+		"defaultMessage": "Verify and Enable"
 	},
 	"access-list": {
-		"defaultMessage": "Access list"
+		"defaultMessage": "Access List"
 	},
 	"access-list.access-count": {
 		"defaultMessage": "{count} {count, plural, one {Rule} other {Rules}}"
@@ -72,10 +72,10 @@
 		"defaultMessage": "Note that the allow and deny directives will be applied in the order they are defined."
 	},
 	"access-list.pass-auth": {
-		"defaultMessage": "Pass auth to upstream"
+		"defaultMessage": "Pass Auth to Upstream"
 	},
 	"access-list.public": {
-		"defaultMessage": "Publicly accessible"
+		"defaultMessage": "Publicly Accessible"
 	},
 	"access-list.public.subtitle": {
 		"defaultMessage": "No basic auth required"
@@ -84,19 +84,19 @@
 		"defaultMessage": "192.168.1.100 or 192.168.1.0/24 or 2001:0db8::/32"
 	},
 	"access-list.satisfy-any": {
-		"defaultMessage": "Satisfy any"
+		"defaultMessage": "Satisfy Any"
 	},
 	"access-list.subtitle": {
 		"defaultMessage": "{users} {users, plural, one {User} other {Users}}, {rules} {rules, plural, one {Rule} other {Rules}} - Created: {date}"
 	},
 	"access-lists": {
-		"defaultMessage": "Access lists"
+		"defaultMessage": "Access Lists"
 	},
 	"action.add": {
 		"defaultMessage": "Add"
 	},
 	"action.add-location": {
-		"defaultMessage": "Add location"
+		"defaultMessage": "Add Location"
 	},
 	"action.allow": {
 		"defaultMessage": "Allow"
@@ -135,13 +135,13 @@
 		"defaultMessage": "Stop"
 	},
 	"action.view-details": {
-		"defaultMessage": "View details"
+		"defaultMessage": "View Details"
 	},
 	"api-key": {
-		"defaultMessage": "API key"
+		"defaultMessage": "API Key"
 	},
 	"api-keys.add": {
-		"defaultMessage": "Add API key"
+		"defaultMessage": "Add API Key"
 	},
 	"api-keys.copied": {
 		"defaultMessage": "Copied"
@@ -153,22 +153,22 @@
 		"defaultMessage": "Copy the key now: it isn't shown again. CompHost keeps only a fingerprint of it."
 	},
 	"api-keys.create": {
-		"defaultMessage": "Create key"
+		"defaultMessage": "Create Key"
 	},
 	"api-keys.created": {
-		"defaultMessage": "API key created"
+		"defaultMessage": "API Key Created"
 	},
 	"api-keys.done": {
 		"defaultMessage": "Done"
 	},
 	"api-keys.expired": {
-		"defaultMessage": "expired"
+		"defaultMessage": "Expired"
 	},
 	"api-keys.expires": {
 		"defaultMessage": "Expires"
 	},
 	"api-keys.expires.days": {
-		"defaultMessage": "in {days} days"
+		"defaultMessage": "In {days} Days"
 	},
 	"api-keys.expires.never": {
 		"defaultMessage": "Never"
@@ -180,10 +180,10 @@
 		"defaultMessage": "Send it in the Authorization header as Bearer (or in X-API-Key), e.g. to /api/v1/stacks."
 	},
 	"api-keys.key": {
-		"defaultMessage": "API key"
+		"defaultMessage": "API Key"
 	},
 	"api-keys.last-used": {
-		"defaultMessage": "Last used"
+		"defaultMessage": "Last Used"
 	},
 	"api-keys.level": {
 		"defaultMessage": "Can"
@@ -213,22 +213,22 @@
 		"defaultMessage": "No API keys yet."
 	},
 	"api-keys.off.deleted": {
-		"defaultMessage": "off: admin deleted"
+		"defaultMessage": "Off: Admin Deleted"
 	},
 	"api-keys.off.disabled": {
-		"defaultMessage": "off: admin disabled"
+		"defaultMessage": "Off: Admin Disabled"
 	},
 	"api-keys.off.help": {
 		"defaultMessage": "A key works only while the admin who made it is an active admin."
 	},
 	"api-keys.off.not-admin": {
-		"defaultMessage": "off: no longer an admin"
+		"defaultMessage": "Off: No Longer an Admin"
 	},
 	"api-keys.owner": {
 		"defaultMessage": "Admin"
 	},
 	"api-keys.revoke": {
-		"defaultMessage": "Revoke key"
+		"defaultMessage": "Revoke Key"
 	},
 	"api-keys.revoke-confirm": {
 		"defaultMessage": "Revoke {name}? Scripts and dashboards using it stop working at once."
@@ -237,13 +237,13 @@
 		"defaultMessage": "Stacks"
 	},
 	"api-keys.stacks.all": {
-		"defaultMessage": "All stacks"
+		"defaultMessage": "All Stacks"
 	},
 	"api-keys.stacks.chosen": {
-		"defaultMessage": "Chosen stacks"
+		"defaultMessage": "Chosen Stacks"
 	},
 	"api-keys.stacks.count": {
-		"defaultMessage": "{count, plural, one {# stack} other {# stacks}}"
+		"defaultMessage": "{count, plural, one {# Stack} other {# Stacks}}"
 	},
 	"api-keys.stacks.none": {
 		"defaultMessage": "No stacks yet."
@@ -252,16 +252,16 @@
 		"defaultMessage": "Event"
 	},
 	"auditlog.filter.all-actions": {
-		"defaultMessage": "All events"
+		"defaultMessage": "All Events"
 	},
 	"auditlog.filter.all-objects": {
-		"defaultMessage": "All objects"
+		"defaultMessage": "All Objects"
 	},
 	"auditlog.filter.all-stacks": {
-		"defaultMessage": "All stacks"
+		"defaultMessage": "All Stacks"
 	},
 	"auditlog.filter.clear": {
-		"defaultMessage": "Clear filters"
+		"defaultMessage": "Clear Filters"
 	},
 	"auditlog.filter.count": {
 		"defaultMessage": "{count} matching {count, plural, one {entry} other {entries}}"
@@ -270,37 +270,37 @@
 		"defaultMessage": "Domain…"
 	},
 	"auditlog.filter.object-type": {
-		"defaultMessage": "Object type"
+		"defaultMessage": "Object Type"
 	},
 	"auditlog.filter.stack": {
 		"defaultMessage": "Stack"
 	},
 	"auditlogs": {
-		"defaultMessage": "Audit logs"
+		"defaultMessage": "Audit Logs"
 	},
 	"auto": {
 		"defaultMessage": "Auto"
 	},
 	"backup-target": {
-		"defaultMessage": "Backup target"
+		"defaultMessage": "Backup Target"
 	},
 	"backups": {
 		"defaultMessage": "Backups"
 	},
 	"backups.add": {
-		"defaultMessage": "Add backup"
+		"defaultMessage": "Add Backup"
 	},
 	"backups.done": {
 		"defaultMessage": "Backup saved ({size} new)."
 	},
 	"backups.edit": {
-		"defaultMessage": "Edit backup"
+		"defaultMessage": "Edit Backup"
 	},
 	"backups.enabled": {
-		"defaultMessage": "Back up on this schedule"
+		"defaultMessage": "Back Up on This Schedule"
 	},
 	"backups.failed-badge": {
-		"defaultMessage": "backup failed"
+		"defaultMessage": "Backup Failed"
 	},
 	"backups.history": {
 		"defaultMessage": "History"
@@ -327,25 +327,25 @@
 		"defaultMessage": "Restore"
 	},
 	"backups.kind.test-restore": {
-		"defaultMessage": "Test restore"
+		"defaultMessage": "Test Restore"
 	},
 	"backups.last": {
-		"defaultMessage": "Last backup"
+		"defaultMessage": "Last Backup"
 	},
 	"backups.mode.default": {
 		"defaultMessage": "Default ({mode})"
 	},
 	"backups.mode.dump": {
-		"defaultMessage": "Database dump"
+		"defaultMessage": "Database Dump"
 	},
 	"backups.mode.live": {
-		"defaultMessage": "Copy while running"
+		"defaultMessage": "Copy While Running"
 	},
 	"backups.mode.skip": {
-		"defaultMessage": "Leave out"
+		"defaultMessage": "Leave Out"
 	},
 	"backups.mode.stop": {
-		"defaultMessage": "Stop briefly"
+		"defaultMessage": "Stop Briefly"
 	},
 	"backups.never": {
 		"defaultMessage": "not yet"
@@ -363,31 +363,34 @@
 		"defaultMessage": "No backups yet."
 	},
 	"backups.notify": {
-		"defaultMessage": "Email the owner when a scheduled backup fails (needs the mail relay)"
+		"defaultMessage": "Email the Owner When a Scheduled Backup Fails"
+	},
+	"backups.notify.help": {
+		"defaultMessage": "Needs the mail relay."
 	},
 	"backups.now": {
-		"defaultMessage": "Back up now"
+		"defaultMessage": "Back Up Now"
 	},
 	"backups.paused": {
-		"defaultMessage": "no schedule"
+		"defaultMessage": "No Schedule"
 	},
 	"backups.remove-confirm": {
 		"defaultMessage": "Stop backing up {stack} to {target}? What is saved there stays, and can still be restored."
 	},
 	"backups.remove-policy": {
-		"defaultMessage": "Stop backing up to this target"
+		"defaultMessage": "Stop Backing Up to This Target"
 	},
 	"backups.saved": {
 		"defaultMessage": "Backup settings saved."
 	},
 	"backups.saved-runs": {
-		"defaultMessage": "Saved backups in"
+		"defaultMessage": "Saved Backups in"
 	},
 	"backups.schedule": {
 		"defaultMessage": "When"
 	},
 	"backups.schedule.6h": {
-		"defaultMessage": "Every 6 hours"
+		"defaultMessage": "Every 6 Hours"
 	},
 	"backups.schedule.daily": {
 		"defaultMessage": "Daily 03:00"
@@ -396,19 +399,22 @@
 		"defaultMessage": "Weekly"
 	},
 	"backups.status.failed": {
-		"defaultMessage": "failed"
+		"defaultMessage": "Failed"
 	},
 	"backups.status.ok": {
-		"defaultMessage": "ok"
+		"defaultMessage": "OK"
 	},
 	"backups.status.running": {
-		"defaultMessage": "running"
+		"defaultMessage": "Running"
 	},
 	"backups.target": {
 		"defaultMessage": "Target"
 	},
 	"backups.test-restore": {
-		"defaultMessage": "After each scheduled backup, check that it restores (unpacks everything and reads the dumps, without starting anything)"
+		"defaultMessage": "Check That Each Scheduled Backup Restores"
+	},
+	"backups.test-restore.help": {
+		"defaultMessage": "Unpacks everything and reads the dumps, without starting anything."
 	},
 	"backups.what": {
 		"defaultMessage": "What"
@@ -423,13 +429,13 @@
 		"defaultMessage": "Certificate"
 	},
 	"certificate.custom-certificate-key": {
-		"defaultMessage": "Certificate key"
+		"defaultMessage": "Certificate Key"
 	},
 	"certificate.custom-intermediate": {
-		"defaultMessage": "Intermediate certificate"
+		"defaultMessage": "Intermediate Certificate"
 	},
 	"certificate.in-use": {
-		"defaultMessage": "In use"
+		"defaultMessage": "In Use"
 	},
 	"certificate.none.subtitle": {
 		"defaultMessage": "No certificate assigned"
@@ -441,25 +447,25 @@
 		"defaultMessage": "None"
 	},
 	"certificate.not-in-use": {
-		"defaultMessage": "Not used"
+		"defaultMessage": "Not Used"
 	},
 	"certificate.renew": {
-		"defaultMessage": "Renew certificate"
+		"defaultMessage": "Renew Certificate"
 	},
 	"certificates": {
 		"defaultMessage": "Certificates"
 	},
 	"certificates.custom": {
-		"defaultMessage": "Custom certificate"
+		"defaultMessage": "Custom Certificate"
 	},
 	"certificates.custom.warning": {
 		"defaultMessage": "Key files protected with a passphrase are not supported."
 	},
 	"certificates.dns.cloudflare-saved": {
-		"defaultMessage": "Use the Cloudflare token from Settings → Cloudflare"
+		"defaultMessage": "Use the Cloudflare Token from Settings → Cloudflare"
 	},
 	"certificates.dns.credentials": {
-		"defaultMessage": "Credentials file content"
+		"defaultMessage": "Credentials File Content"
 	},
 	"certificates.dns.credentials-note": {
 		"defaultMessage": "This plugin requires a configuration file containing an API token or other credentials for your provider"
@@ -468,13 +474,13 @@
 		"defaultMessage": "This data will be stored as plaintext in the database and in a file!"
 	},
 	"certificates.dns.propagation-seconds": {
-		"defaultMessage": "Propagation seconds"
+		"defaultMessage": "Propagation Seconds"
 	},
 	"certificates.dns.propagation-seconds-note": {
 		"defaultMessage": "Leave empty to use the plugins default value. Number of seconds to wait for DNS propagation."
 	},
 	"certificates.dns.provider": {
-		"defaultMessage": "DNS provider"
+		"defaultMessage": "DNS Provider"
 	},
 	"certificates.dns.provider.placeholder": {
 		"defaultMessage": "Select a provider..."
@@ -501,13 +507,13 @@
 		"defaultMessage": "There is a server found at this domain but it returned an unexpected data. Is it the NPM server? Please make sure your domain points to the IP where your NPM instance is running."
 	},
 	"certificates.http.test-results": {
-		"defaultMessage": "Test results"
+		"defaultMessage": "Test Results"
 	},
 	"certificates.http.warning": {
 		"defaultMessage": "These domains must be already configured to point to this installation."
 	},
 	"certificates.key-type": {
-		"defaultMessage": "Key type"
+		"defaultMessage": "Key Type"
 	},
 	"certificates.key-type-description": {
 		"defaultMessage": "RSA is widely compatible, ECDSA is faster and more secure but may not be supported by older systems"
@@ -522,10 +528,10 @@
 		"defaultMessage": "with Let's Encrypt"
 	},
 	"certificates.request.title": {
-		"defaultMessage": "Request a new certificate"
+		"defaultMessage": "Request a New Certificate"
 	},
 	"cloudflare.create-dns": {
-		"defaultMessage": "Create DNS record in Cloudflare"
+		"defaultMessage": "Create DNS Record in Cloudflare"
 	},
 	"cloudflare.dns-elsewhere": {
 		"defaultMessage": "{domain} already has a {type} record pointing at {content}, not this server ({serverIp}). It will be left alone — a certificate request will fail until it points here."
@@ -549,7 +555,7 @@
 		"defaultMessage": "Authorizations"
 	},
 	"column.custom-locations": {
-		"defaultMessage": "Custom locations"
+		"defaultMessage": "Custom Locations"
 	},
 	"column.destination": {
 		"defaultMessage": "Destination"
@@ -570,10 +576,10 @@
 		"defaultMessage": "Expires"
 	},
 	"column.http-code": {
-		"defaultMessage": "HTTP code"
+		"defaultMessage": "HTTP Code"
 	},
 	"column.incoming-port": {
-		"defaultMessage": "Incoming port"
+		"defaultMessage": "Incoming Port"
 	},
 	"column.name": {
 		"defaultMessage": "Name"
@@ -648,7 +654,7 @@
 		"defaultMessage": "Domain"
 	},
 	"domain-names": {
-		"defaultMessage": "Domain names"
+		"defaultMessage": "Domain Names"
 	},
 	"domain-names.max": {
 		"defaultMessage": "{count} domain names maximum"
@@ -666,7 +672,7 @@
 		"defaultMessage": "Domains"
 	},
 	"domains.add.expose": {
-		"defaultMessage": "Expose a stack service"
+		"defaultMessage": "Expose a Stack Service"
 	},
 	"domains.advanced": {
 		"defaultMessage": "Advanced"
@@ -675,16 +681,16 @@
 		"defaultMessage": "Force SSL"
 	},
 	"domains.hsts-enabled": {
-		"defaultMessage": "HSTS enabled"
+		"defaultMessage": "HSTS Enabled"
 	},
 	"domains.hsts-subdomains": {
-		"defaultMessage": "HSTS subdomains"
+		"defaultMessage": "HSTS Subdomains"
 	},
 	"domains.http2-support": {
-		"defaultMessage": "HTTP/2 support"
+		"defaultMessage": "HTTP/2 Support"
 	},
 	"domains.link": {
-		"defaultMessage": "Link to stack {stack}"
+		"defaultMessage": "Link to Stack {stack}"
 	},
 	"domains.link-suggestion": {
 		"defaultMessage": "Runs in stack {stack} ▸ {service}, not linked"
@@ -693,13 +699,13 @@
 		"defaultMessage": "Linked {domains} to stack {stack}"
 	},
 	"domains.needs-attention": {
-		"defaultMessage": "Needs attention ({count})"
+		"defaultMessage": "Needs Attention ({count})"
 	},
 	"domains.open-stack": {
-		"defaultMessage": "Open stack"
+		"defaultMessage": "Open Stack"
 	},
 	"domains.problem": {
-		"defaultMessage": "{count, plural, one {# problem} other {# problems}}"
+		"defaultMessage": "{count, plural, one {# Problem} other {# Problems}}"
 	},
 	"domains.problem.offline": {
 		"defaultMessage": "nginx rejected this host's configuration, so it isn't being served"
@@ -711,28 +717,28 @@
 		"defaultMessage": "{count, plural, one {+ # other domain on this host} other {+ # other domains on this host}}"
 	},
 	"domains.trust-forwarded-proto": {
-		"defaultMessage": "Trust upstream forwarded proto headers"
+		"defaultMessage": "Trust Upstream Forwarded Proto Headers"
 	},
 	"domains.unlink": {
-		"defaultMessage": "Unlink from stack"
+		"defaultMessage": "Unlink from Stack"
 	},
 	"domains.unlinked": {
 		"defaultMessage": "Unlinked {domains} from stack {stack}"
 	},
 	"domains.use-dns": {
-		"defaultMessage": "Use DNS challenge"
+		"defaultMessage": "Use DNS Challenge"
 	},
 	"drift": {
 		"defaultMessage": "Drift"
 	},
 	"drift.accept": {
-		"defaultMessage": "Accept as new baseline"
+		"defaultMessage": "Accept as New Baseline"
 	},
 	"drift.accepted": {
 		"defaultMessage": "Compose file accepted as the new baseline"
 	},
 	"drift.badge": {
-		"defaultMessage": "{count, plural, one {# drift problem} other {# drift problems}}"
+		"defaultMessage": "{count, plural, one {# Drift Problem} other {# Drift Problems}}"
 	},
 	"drift.checked": {
 		"defaultMessage": "Last checked {date}"
@@ -750,7 +756,7 @@
 		"defaultMessage": "Repaired"
 	},
 	"email-address": {
-		"defaultMessage": "Email address"
+		"defaultMessage": "Email Address"
 	},
 	"empty-search": {
 		"defaultMessage": "No results found"
@@ -816,7 +822,7 @@
 		"defaultMessage": "{name}: {action} failed. {why}"
 	},
 	"fleet.action.check-updates": {
-		"defaultMessage": "Check updates"
+		"defaultMessage": "Check Updates"
 	},
 	"fleet.action.deploy": {
 		"defaultMessage": "Deploy"
@@ -861,10 +867,10 @@
 		"defaultMessage": "Back to Fleet"
 	},
 	"fleet.by.servers": {
-		"defaultMessage": "By server"
+		"defaultMessage": "By Server"
 	},
 	"fleet.by.stacks": {
-		"defaultMessage": "By stack"
+		"defaultMessage": "By Stack"
 	},
 	"fleet.column.server": {
 		"defaultMessage": "Server"
@@ -885,13 +891,13 @@
 		"defaultMessage": "Disk"
 	},
 	"fleet.drift": {
-		"defaultMessage": "{count} drift"
+		"defaultMessage": "{count} Drift"
 	},
 	"fleet.filter.all": {
 		"defaultMessage": "All ({count})"
 	},
 	"fleet.filter.attention": {
-		"defaultMessage": "Needs attention ({count})"
+		"defaultMessage": "Needs Attention ({count})"
 	},
 	"fleet.free": {
 		"defaultMessage": "{size} free"
@@ -906,7 +912,7 @@
 		"defaultMessage": "Memory"
 	},
 	"fleet.no-edit": {
-		"defaultMessage": "{name} doesn't let this server change compose files and .env. Its admin can allow that there, under Settings → Paired instances."
+		"defaultMessage": "{name} doesn't let this server change compose files and .env. Its admin can allow that there, under Settings → Paired Instances."
 	},
 	"fleet.no-match": {
 		"defaultMessage": "No stacks match."
@@ -924,19 +930,19 @@
 		"defaultMessage": "Open"
 	},
 	"fleet.open-here": {
-		"defaultMessage": "Open its page"
+		"defaultMessage": "Open Its Page"
 	},
 	"fleet.open-stack": {
-		"defaultMessage": "Open on its server"
+		"defaultMessage": "Open on Its Server"
 	},
 	"fleet.refresh": {
 		"defaultMessage": "Refresh"
 	},
 	"fleet.role.follower": {
-		"defaultMessage": "this server follows it"
+		"defaultMessage": "This Server Follows It"
 	},
 	"fleet.role.master": {
-		"defaultMessage": "follows this server"
+		"defaultMessage": "Follows This Server"
 	},
 	"fleet.search": {
 		"defaultMessage": "Search by stack, server or owner"
@@ -945,19 +951,19 @@
 		"defaultMessage": "{count} stacks, {running} running"
 	},
 	"fleet.standby-copies": {
-		"defaultMessage": "Standby copies kept here"
+		"defaultMessage": "Standby Copies Kept Here"
 	},
 	"fleet.standby-copy": {
 		"defaultMessage": "{stack} for {peer}, run {run}"
 	},
 	"fleet.this": {
-		"defaultMessage": "this server"
+		"defaultMessage": "This Server"
 	},
 	"fleet.updates": {
-		"defaultMessage": "{count, plural, one {# update} other {# updates}}"
+		"defaultMessage": "{count, plural, one {# Update} other {# Updates}}"
 	},
 	"fleet.view-only": {
-		"defaultMessage": "{name} lets this server see its stacks but not run them. Its admin can allow that under Settings → Paired instances."
+		"defaultMessage": "{name} lets this server see its stacks but not run them. Its admin can allow that under Settings → Paired Instances."
 	},
 	"fleet.volumes": {
 		"defaultMessage": "{size} in volumes"
@@ -969,7 +975,7 @@
 		"defaultMessage": "Yes"
 	},
 	"footer.github-fork": {
-		"defaultMessage": "Fork me on GitHub"
+		"defaultMessage": "Fork Me on GitHub"
 	},
 	"host-kind.dead": {
 		"defaultMessage": "404"
@@ -984,22 +990,22 @@
 		"defaultMessage": "Stream"
 	},
 	"host.flags.block-exploits": {
-		"defaultMessage": "Block common exploits"
+		"defaultMessage": "Block Common Exploits"
 	},
 	"host.flags.cache-assets": {
-		"defaultMessage": "Cache assets"
+		"defaultMessage": "Cache Assets"
 	},
 	"host.flags.preserve-path": {
-		"defaultMessage": "Preserve path"
+		"defaultMessage": "Preserve Path"
 	},
 	"host.flags.protocols": {
 		"defaultMessage": "Protocols"
 	},
 	"host.flags.websockets-upgrade": {
-		"defaultMessage": "WebSockets support"
+		"defaultMessage": "WebSockets Support"
 	},
 	"host.forward-port": {
-		"defaultMessage": "Forward port"
+		"defaultMessage": "Forward Port"
 	},
 	"host.forward-scheme": {
 		"defaultMessage": "Scheme"
@@ -1008,7 +1014,7 @@
 		"defaultMessage": "Hosts"
 	},
 	"http-only": {
-		"defaultMessage": "HTTP only"
+		"defaultMessage": "HTTP Only"
 	},
 	"lets-encrypt": {
 		"defaultMessage": "Let's Encrypt"
@@ -1023,7 +1029,7 @@
 		"defaultMessage": "Loading…"
 	},
 	"login.2fa-code": {
-		"defaultMessage": "Verification code"
+		"defaultMessage": "Verification Code"
 	},
 	"login.2fa-code-placeholder": {
 		"defaultMessage": "Enter code"
@@ -1032,13 +1038,13 @@
 		"defaultMessage": "Enter the code from your authenticator app"
 	},
 	"login.2fa-title": {
-		"defaultMessage": "Two-factor authentication"
+		"defaultMessage": "Two-Factor Authentication"
 	},
 	"login.2fa-verify": {
 		"defaultMessage": "Verify"
 	},
 	"login.passkey": {
-		"defaultMessage": "Use a passkey"
+		"defaultMessage": "Use a Passkey"
 	},
 	"login.passkey-cancelled": {
 		"defaultMessage": "The passkey wasn't used. Try again, or use a code."
@@ -1047,7 +1053,7 @@
 		"defaultMessage": "or enter the code from your authenticator app"
 	},
 	"login.sso": {
-		"defaultMessage": "Sign in with {provider}"
+		"defaultMessage": "Sign In with {provider}"
 	},
 	"login.sso-error.denied": {
 		"defaultMessage": "The identity provider didn't sign you in."
@@ -1077,34 +1083,34 @@
 		"defaultMessage": "The identity provider doesn't vouch for your email address, so it can't be matched to an account here."
 	},
 	"login.sso.default-label": {
-		"defaultMessage": "Sign in with single sign-on"
+		"defaultMessage": "Sign In with Single Sign-On"
 	},
 	"login.sso.or": {
 		"defaultMessage": "or with a password"
 	},
 	"login.title": {
-		"defaultMessage": "Login to your account"
+		"defaultMessage": "Login to Your Account"
 	},
 	"mfa.required.app": {
-		"defaultMessage": "Set up an authenticator app"
+		"defaultMessage": "Set Up an Authenticator App"
 	},
 	"mfa.required.check": {
-		"defaultMessage": "I've set one up"
+		"defaultMessage": "I've Set One Up"
 	},
 	"mfa.required.help": {
 		"defaultMessage": "Admins sign in with a second step besides the password on this server. Add a passkey or set up an authenticator app now; until then, nothing else is available."
 	},
 	"mfa.required.passkey": {
-		"defaultMessage": "Add a passkey"
+		"defaultMessage": "Add a Passkey"
 	},
 	"mfa.required.passkey-needs-domain": {
 		"defaultMessage": "Passkeys need this page at its https:// domain. Here, use an authenticator app."
 	},
 	"mfa.required.title": {
-		"defaultMessage": "Second sign-in step needed"
+		"defaultMessage": "Second Sign-In Step Needed"
 	},
 	"move.action": {
-		"defaultMessage": "Move or copy…"
+		"defaultMessage": "Move or Copy…"
 	},
 	"move.action.copy": {
 		"defaultMessage": "Copy"
@@ -1119,13 +1125,16 @@
 		"defaultMessage": "Started here again. The other instance couldn't be reached — stop its copy there."
 	},
 	"move.badge": {
-		"defaultMessage": "moved to {peer}"
+		"defaultMessage": "Moved to {peer}"
 	},
 	"move.banner": {
 		"defaultMessage": "Moved to {peer} as {name} ({at}). It's stopped here and kept until you delete it."
 	},
 	"move.cloudflare": {
-		"defaultMessage": "Point the domains at that server through Cloudflare (its Cloudflare settings)"
+		"defaultMessage": "Point the Domains at That Server Through Cloudflare"
+	},
+	"move.cloudflare.help": {
+		"defaultMessage": "Uses that server's Cloudflare settings."
 	},
 	"move.done-copy": {
 		"defaultMessage": "Copied to {name}."
@@ -1134,7 +1143,7 @@
 		"defaultMessage": "Moved to {name}. It's stopped here."
 	},
 	"move.exposures": {
-		"defaultMessage": "Publish its domains and ports there"
+		"defaultMessage": "Publish Its Domains and Ports There"
 	},
 	"move.fits": {
 		"defaultMessage": "{name} has room for it."
@@ -1152,25 +1161,28 @@
 		"defaultMessage": "The stack, its files, volumes and databases go to the other instance and start there. Here it's stopped once the final copy is made and stays, stopped and marked as moved, until you delete it — so you can move it back."
 	},
 	"move.name": {
-		"defaultMessage": "Name there"
+		"defaultMessage": "Name There"
 	},
 	"move.start-here": {
-		"defaultMessage": "Start here again"
+		"defaultMessage": "Start Here Again"
 	},
 	"move.title": {
-		"defaultMessage": "Move or copy {name}"
+		"defaultMessage": "Move or Copy {name}"
 	},
 	"move.to": {
 		"defaultMessage": "To"
 	},
 	"move.warmup": {
-		"defaultMessage": "Copy once while it keeps running, so it's only stopped for the changes since (recommended)"
+		"defaultMessage": "Copy Once While It Keeps Running (Recommended)"
+	},
+	"move.warmup.help": {
+		"defaultMessage": "The stack is then only stopped to copy what changed since."
 	},
 	"nginx-config.admin-only": {
 		"defaultMessage": "Only an admin can change custom nginx configuration: it can reach the whole server."
 	},
 	"nginx-config.label": {
-		"defaultMessage": "Custom Nginx configuration"
+		"defaultMessage": "Custom Nginx Configuration"
 	},
 	"nginx-config.placeholder": {
 		"defaultMessage": "# Enter your custom Nginx configuration here at your own risk!"
@@ -1179,7 +1191,7 @@
 		"defaultMessage": "You do not have access to view this."
 	},
 	"notfound.action": {
-		"defaultMessage": "Take me home"
+		"defaultMessage": "Take Me Home"
 	},
 	"notfound.content": {
 		"defaultMessage": "We are sorry but the page you are looking for was not found"
@@ -1231,6 +1243,9 @@
 	},
 	"object.event.access-revoked": {
 		"defaultMessage": "Removed access to {object}"
+	},
+	"object.event.adopted": {
+		"defaultMessage": "Adopted {object}"
 	},
 	"object.event.api-check-updates": {
 		"defaultMessage": "Checked {object} for updates through the API"
@@ -1340,6 +1355,9 @@
 	"object.event.opened-peer": {
 		"defaultMessage": "Opened {object}"
 	},
+	"object.event.opened-shell": {
+		"defaultMessage": "Opened a console in {object}"
+	},
 	"object.event.paired": {
 		"defaultMessage": "Paired with {object}"
 	},
@@ -1351,6 +1369,9 @@
 	},
 	"object.event.received-move": {
 		"defaultMessage": "Received {object}"
+	},
+	"object.event.refused": {
+		"defaultMessage": "Compose policy refused {object}"
 	},
 	"object.event.renewed": {
 		"defaultMessage": "Renewed {object}"
@@ -1406,6 +1427,9 @@
 	"object.event.updated": {
 		"defaultMessage": "Updated {object}"
 	},
+	"object.event.viewed-secret-key": {
+		"defaultMessage": "Viewed the encryption key"
+	},
 	"offline": {
 		"defaultMessage": "Offline"
 	},
@@ -1416,7 +1440,7 @@
 		"defaultMessage": "Options"
 	},
 	"passkeys.add": {
-		"defaultMessage": "Add a passkey"
+		"defaultMessage": "Add a Passkey"
 	},
 	"passkeys.cancelled": {
 		"defaultMessage": "Cancelled, nothing was added."
@@ -1443,16 +1467,16 @@
 		"defaultMessage": "Password"
 	},
 	"password.generate": {
-		"defaultMessage": "Generate random password"
+		"defaultMessage": "Generate Random Password"
 	},
 	"password.hide": {
-		"defaultMessage": "Hide password"
+		"defaultMessage": "Hide Password"
 	},
 	"password.show": {
-		"defaultMessage": "Show password"
+		"defaultMessage": "Show Password"
 	},
 	"peer": {
-		"defaultMessage": "Paired instance"
+		"defaultMessage": "Paired Instance"
 	},
 	"peers.allowed": {
 		"defaultMessage": "allowed"
@@ -1473,25 +1497,25 @@
 		"defaultMessage": "Only for servers you run: these include passwords and keys"
 	},
 	"peers.category.access-lists": {
-		"defaultMessage": "Access lists"
+		"defaultMessage": "Access Lists"
 	},
 	"peers.category.backup-targets": {
-		"defaultMessage": "Backup targets"
+		"defaultMessage": "Backup Targets"
 	},
 	"peers.category.certificates": {
-		"defaultMessage": "Custom certificates"
+		"defaultMessage": "Custom Certificates"
 	},
 	"peers.category.cloudflare": {
 		"defaultMessage": "Cloudflare"
 	},
 	"peers.category.default-site": {
-		"defaultMessage": "Default site"
+		"defaultMessage": "Default Site"
 	},
 	"peers.category.mail-relay": {
-		"defaultMessage": "Mail relay"
+		"defaultMessage": "Mail Relay"
 	},
 	"peers.category.registries": {
-		"defaultMessage": "Registry logins"
+		"defaultMessage": "Registry Logins"
 	},
 	"peers.category.users": {
 		"defaultMessage": "Users"
@@ -1503,10 +1527,10 @@
 		"defaultMessage": "Create"
 	},
 	"peers.choice.keep": {
-		"defaultMessage": "Keep the receiving side's"
+		"defaultMessage": "Keep the Receiving Side's"
 	},
 	"peers.choice.rename": {
-		"defaultMessage": "Keep both"
+		"defaultMessage": "Keep Both"
 	},
 	"peers.choice.replace": {
 		"defaultMessage": "Replace"
@@ -1521,19 +1545,19 @@
 		"defaultMessage": "Nothing of this kind on the sending side."
 	},
 	"peers.copy.fetch": {
-		"defaultMessage": "From {name} to here"
+		"defaultMessage": "From {name} to Here"
 	},
 	"peers.copy.preview": {
 		"defaultMessage": "Compare"
 	},
 	"peers.copy.send": {
-		"defaultMessage": "From here to {name}"
+		"defaultMessage": "From Here to {name}"
 	},
 	"peers.copy.summary": {
 		"defaultMessage": "{new} new, {differs} different, {same} already the same. Choose what to do with each; nothing happens until you apply."
 	},
 	"peers.copy.title": {
-		"defaultMessage": "Copy settings — {name}"
+		"defaultMessage": "Copy Settings — {name}"
 	},
 	"peers.copy.users-created": {
 		"defaultMessage": "These users were created with a random password. Pass them on or set new ones now — they aren't shown again."
@@ -1548,13 +1572,13 @@
 		"defaultMessage": "Group"
 	},
 	"peers.group.connect": {
-		"defaultMessage": "Connect members"
+		"defaultMessage": "Connect Members"
 	},
 	"peers.group.help": {
 		"defaultMessage": "With {self} as master, the members get paired with each other directly, so each can see and run the others even while {self} is down. A server can join once its admin has allowed {self} to pair members (Group, in its permissions)."
 	},
 	"peers.group.member-scopes": {
-		"defaultMessage": "What each member may do on the others"
+		"defaultMessage": "What Each Member May Do on the Others"
 	},
 	"peers.group.no-consent": {
 		"defaultMessage": "(hasn't allowed {self} to pair it with members yet)"
@@ -1584,34 +1608,37 @@
 		"defaultMessage": "not allowed"
 	},
 	"peers.pair-scopes": {
-		"defaultMessage": "What the other server may do on {self}"
+		"defaultMessage": "What the Other Server May Do on {self}"
 	},
 	"peers.permissions.help": {
 		"defaultMessage": "Each server decides what the other may do on it. You set what {name} may do on {self}; {name}'s admin sets the other column, shown as {name} last said."
 	},
 	"peers.permissions.title": {
-		"defaultMessage": "Permissions between {self} and {name}"
+		"defaultMessage": "Permissions Between {self} and {name}"
 	},
 	"peers.scope.fleet.edit": {
-		"defaultMessage": "Change the stacks' compose files and .env. That is as good as full control of the server: only for servers you run"
+		"defaultMessage": "Change the Stacks' Compose Files and .env"
+	},
+	"peers.scope.fleet.edit.help": {
+		"defaultMessage": "As good as full control of the server: only for servers you run."
 	},
 	"peers.scope.fleet.manage": {
-		"defaultMessage": "Start, stop, update and redeploy the stacks, and read their logs"
+		"defaultMessage": "Start, Stop, Update and Redeploy the Stacks, and Read Their Logs"
 	},
 	"peers.scope.fleet.view": {
-		"defaultMessage": "See the health and stacks (Fleet page)"
+		"defaultMessage": "See the Health and Stacks (Fleet Page)"
 	},
 	"peers.scope.group": {
-		"defaultMessage": "Pair with the other members of its own group, and set what they may do"
+		"defaultMessage": "Pair with the Other Members of Its Own Group, and Set What They May Do"
 	},
 	"peers.scope.login": {
-		"defaultMessage": "Sign in as an admin, without a password (Open, on the Fleet page)"
+		"defaultMessage": "Sign In as an Admin, Without a Password (Open, on the Fleet Page)"
 	},
 	"peers.scope.settings.read": {
-		"defaultMessage": "Read the settings, to copy them"
+		"defaultMessage": "Read the Settings, to Copy Them"
 	},
 	"peers.scope.settings.write": {
-		"defaultMessage": "Copy its own settings in, over the ones there"
+		"defaultMessage": "Copy Its Own Settings In, Over the Ones There"
 	},
 	"peers.scope.short.fleet.edit": {
 		"defaultMessage": "edit"
@@ -1644,13 +1671,13 @@
 		"defaultMessage": "sync"
 	},
 	"peers.scope.stacks.receive": {
-		"defaultMessage": "Move and copy its own stacks in, with their backups"
+		"defaultMessage": "Move and Copy Its Own Stacks In, with Their Backups"
 	},
 	"peers.scope.standby": {
-		"defaultMessage": "Keep warm standby copies of its own stacks"
+		"defaultMessage": "Keep Warm Standby Copies of Its Own Stacks"
 	},
 	"peers.scope.sync": {
-		"defaultMessage": "Keep the settings in sync with its own, as master"
+		"defaultMessage": "Keep the Settings in Sync with Its Own, as Master"
 	},
 	"peers.scopes-saved": {
 		"defaultMessage": "Saved. {name} was told."
@@ -1659,19 +1686,19 @@
 		"defaultMessage": "Saved. {name} couldn't be reached to be told; it learns on its next call."
 	},
 	"peers.status.differs": {
-		"defaultMessage": "different"
+		"defaultMessage": "Different"
 	},
 	"peers.status.new": {
-		"defaultMessage": "new"
+		"defaultMessage": "New"
 	},
 	"peers.status.same": {
-		"defaultMessage": "same"
+		"defaultMessage": "Same"
 	},
 	"peers.unknown": {
 		"defaultMessage": "Not known yet: Test asks {name}"
 	},
 	"peers.who-where": {
-		"defaultMessage": "Who → where"
+		"defaultMessage": "Who → Where"
 	},
 	"permissions.hidden": {
 		"defaultMessage": "Hidden"
@@ -1680,28 +1707,28 @@
 		"defaultMessage": "Manage"
 	},
 	"permissions.policy": {
-		"defaultMessage": "Compose policy"
+		"defaultMessage": "Compose Policy"
 	},
 	"permissions.policy.build": {
-		"defaultMessage": "May build images (build: sections)"
+		"defaultMessage": "May Build Images (build: Sections)"
 	},
 	"permissions.policy.containers": {
-		"defaultMessage": "Containers across their stacks"
+		"defaultMessage": "Containers Across Their Stacks"
 	},
 	"permissions.policy.cpus": {
-		"defaultMessage": "CPUs across their stacks"
+		"defaultMessage": "CPUs Across Their Stacks"
 	},
 	"permissions.policy.memory": {
-		"defaultMessage": "Memory across their stacks (MB)"
+		"defaultMessage": "Memory Across Their Stacks (MB)"
 	},
 	"permissions.policy.ports": {
-		"defaultMessage": "Host ports they may publish (e.g. 20000-20099, 25565)"
+		"defaultMessage": "Host Ports They May Publish (e.g. 20000-20099, 25565)"
 	},
 	"permissions.policy.ports.none": {
 		"defaultMessage": "none: publish through Expose"
 	},
 	"permissions.policy.registries": {
-		"defaultMessage": "Registries images may come from (e.g. docker.io, ghcr.io)"
+		"defaultMessage": "Registries Images May Come From (e.g. docker.io, ghcr.io)"
 	},
 	"permissions.policy.registries.any": {
 		"defaultMessage": "any registry"
@@ -1710,46 +1737,46 @@
 		"defaultMessage": "Compose files and .env this user saves or deploys are checked: nothing outside the stack folder, no Docker socket, no privileged containers or host devices, no host networking, and only the published ports, builds and registries below."
 	},
 	"permissions.policy.trusted": {
-		"defaultMessage": "Trusted with the host (compose files aren't checked)"
+		"defaultMessage": "Trusted with the Host (Compose Files Aren't Checked)"
 	},
 	"permissions.policy.trusted-hint": {
 		"defaultMessage": "Whatever this user saves in a compose file runs as written, including host folders, the Docker socket and privileged containers. Give this only to people you'd give the server to."
 	},
 	"permissions.stacks.console": {
-		"defaultMessage": "May open a console in their stacks' containers"
+		"defaultMessage": "May Open a Console in Their Stacks' Containers"
 	},
 	"permissions.stacks.expose": {
-		"defaultMessage": "May publish their stacks on domains and ports"
+		"defaultMessage": "May Publish Their Stacks on Domains and Ports"
 	},
 	"permissions.stacks.hint": {
 		"defaultMessage": "\"View\" shows only stacks shared with this user; \"Manage\" also lets them create their own. What they may do with a shared stack is set on that stack's page."
 	},
 	"permissions.stacks.quota": {
-		"defaultMessage": "Stacks they may own"
+		"defaultMessage": "Stacks They May Own"
 	},
 	"permissions.stacks.quota.none": {
 		"defaultMessage": "no limit"
 	},
 	"permissions.view": {
-		"defaultMessage": "View only"
+		"defaultMessage": "View Only"
 	},
 	"permissions.visibility.all": {
-		"defaultMessage": "All items"
+		"defaultMessage": "All Items"
 	},
 	"permissions.visibility.title": {
-		"defaultMessage": "Item visibility"
+		"defaultMessage": "Item Visibility"
 	},
 	"permissions.visibility.user": {
-		"defaultMessage": "Created items only"
+		"defaultMessage": "Created Items Only"
 	},
 	"proxy-host": {
-		"defaultMessage": "Proxy host"
+		"defaultMessage": "Proxy Host"
 	},
 	"proxy-host.forward-host": {
-		"defaultMessage": "Forward hostname / IP"
+		"defaultMessage": "Forward Hostname / IP"
 	},
 	"proxy-hosts": {
-		"defaultMessage": "Proxy hosts"
+		"defaultMessage": "Proxy Hosts"
 	},
 	"proxy-hosts.count": {
 		"defaultMessage": "{count} {count, plural, one {Proxy Host} other {Proxy Hosts}}"
@@ -1758,49 +1785,49 @@
 		"defaultMessage": "Public"
 	},
 	"redirection-host": {
-		"defaultMessage": "Redirection host"
+		"defaultMessage": "Redirection Host"
 	},
 	"redirection-host.forward-domain": {
-		"defaultMessage": "Forward domain"
+		"defaultMessage": "Forward Domain"
 	},
 	"redirection-host.forward-http-code": {
-		"defaultMessage": "HTTP code"
+		"defaultMessage": "HTTP Code"
 	},
 	"redirection-hosts": {
-		"defaultMessage": "Redirection hosts"
+		"defaultMessage": "Redirection Hosts"
 	},
 	"redirection-hosts.count": {
 		"defaultMessage": "{count} {count, plural, one {Redirection Host} other {Redirection Hosts}}"
 	},
 	"redirection-hosts.http-code.300": {
-		"defaultMessage": "300 Multiple choices"
+		"defaultMessage": "300 Multiple Choices"
 	},
 	"redirection-hosts.http-code.301": {
-		"defaultMessage": "301 Moved permanently"
+		"defaultMessage": "301 Moved Permanently"
 	},
 	"redirection-hosts.http-code.302": {
-		"defaultMessage": "302 Moved temporarily"
+		"defaultMessage": "302 Moved Temporarily"
 	},
 	"redirection-hosts.http-code.303": {
-		"defaultMessage": "303 See other"
+		"defaultMessage": "303 See Other"
 	},
 	"redirection-hosts.http-code.307": {
-		"defaultMessage": "307 Temporary redirect"
+		"defaultMessage": "307 Temporary Redirect"
 	},
 	"redirection-hosts.http-code.308": {
-		"defaultMessage": "308 Permanent redirect"
+		"defaultMessage": "308 Permanent Redirect"
 	},
 	"refreshing": {
 		"defaultMessage": "Refreshing…"
 	},
 	"registry-credential": {
-		"defaultMessage": "Registry login"
+		"defaultMessage": "Registry Login"
 	},
 	"restore.action": {
 		"defaultMessage": "Restore…"
 	},
 	"restore.cloudflare": {
-		"defaultMessage": "Point the domains at this server through Cloudflare"
+		"defaultMessage": "Point the Domains at This Server Through Cloudflare"
 	},
 	"restore.done": {
 		"defaultMessage": "Restored."
@@ -1812,19 +1839,22 @@
 		"defaultMessage": "Everything"
 	},
 	"restore.exposures": {
-		"defaultMessage": "Publish its domains and ports again, where they're free here"
+		"defaultMessage": "Publish Its Domains and Ports Again"
+	},
+	"restore.exposures.help": {
+		"defaultMessage": "Only the ones that are free here."
 	},
 	"restore.from-backup": {
-		"defaultMessage": "Restore from backup"
+		"defaultMessage": "Restore from Backup"
 	},
 	"restore.from-run": {
 		"defaultMessage": "Saved run of {stack} from {time}."
 	},
 	"restore.mode.new": {
-		"defaultMessage": "Restore as a new stack"
+		"defaultMessage": "Restore as a New Stack"
 	},
 	"restore.mode.replace": {
-		"defaultMessage": "Replace this stack"
+		"defaultMessage": "Replace This Stack"
 	},
 	"restore.new-action": {
 		"defaultMessage": "Restore"
@@ -1833,13 +1863,13 @@
 		"defaultMessage": "It gets its own volumes. Fixed container names, ports in use and folders outside the stack that already hold data stop the restore, with the reason."
 	},
 	"restore.new-name": {
-		"defaultMessage": "Name of the new stack"
+		"defaultMessage": "Name of the New Stack"
 	},
 	"restore.no-sources": {
 		"defaultMessage": "Nothing has been backed up to this target yet."
 	},
 	"restore.open-stack": {
-		"defaultMessage": "Open the stack"
+		"defaultMessage": "Open the Stack"
 	},
 	"restore.part.bind": {
 		"defaultMessage": "Folder"
@@ -1848,37 +1878,37 @@
 		"defaultMessage": "Database of"
 	},
 	"restore.part.stack": {
-		"defaultMessage": "Stack files (compose, .env)"
+		"defaultMessage": "Stack Files (Compose, .env)"
 	},
 	"restore.part.volume": {
 		"defaultMessage": "Volume"
 	},
 	"restore.replace-action": {
-		"defaultMessage": "Replace with this run"
+		"defaultMessage": "Replace with This Run"
 	},
 	"restore.replace-warning": {
 		"defaultMessage": "The stack is stopped and its files, volumes and databases are replaced with the saved run. A backup of how it is now is taken first, so this can be undone."
 	},
 	"restore.run": {
-		"defaultMessage": "Saved run"
+		"defaultMessage": "Saved Run"
 	},
 	"restore.source-stack": {
 		"defaultMessage": "Stack"
 	},
 	"restore.target": {
-		"defaultMessage": "Backup target"
+		"defaultMessage": "Backup Target"
 	},
 	"restore.title": {
-		"defaultMessage": "Restore from backup"
+		"defaultMessage": "Restore from Backup"
 	},
 	"restore.type-name": {
-		"defaultMessage": "Type {name} to confirm"
+		"defaultMessage": "Type {name} to Confirm"
 	},
 	"role.admin": {
 		"defaultMessage": "Administrator"
 	},
 	"role.standard-user": {
-		"defaultMessage": "Standard user"
+		"defaultMessage": "Standard User"
 	},
 	"save": {
 		"defaultMessage": "Save"
@@ -1890,16 +1920,16 @@
 		"defaultMessage": "Settings"
 	},
 	"settings.api-keys": {
-		"defaultMessage": "API keys"
+		"defaultMessage": "API Keys"
 	},
 	"settings.backup": {
 		"defaultMessage": "Backup"
 	},
 	"settings.backup.add-target": {
-		"defaultMessage": "Add target"
+		"defaultMessage": "Add Target"
 	},
 	"settings.backup.check": {
-		"defaultMessage": "Check the repository"
+		"defaultMessage": "Check the Repository"
 	},
 	"settings.backup.check-failed": {
 		"defaultMessage": "check failed {date}"
@@ -1908,7 +1938,7 @@
 		"defaultMessage": "checked {date}"
 	},
 	"settings.backup.config": {
-		"defaultMessage": "CompHost itself"
+		"defaultMessage": "CompHost Itself"
 	},
 	"settings.backup.config-help": {
 		"defaultMessage": "Download a backup of CompHost's configuration: database, JWT keys, generated nginx configs, and each stack's compose file + .env. (Stack volume data is handled by scheduled volume backups.)"
@@ -1917,16 +1947,16 @@
 		"defaultMessage": "Done"
 	},
 	"settings.backup.download-config": {
-		"defaultMessage": "Download config backup"
+		"defaultMessage": "Download Config Backup"
 	},
 	"settings.backup.edit-target": {
-		"defaultMessage": "Edit target"
+		"defaultMessage": "Edit Target"
 	},
 	"settings.backup.edit-target.help": {
 		"defaultMessage": "Backups already made aren't moved: they stay where they were saved."
 	},
 	"settings.backup.field.access-key-id": {
-		"defaultMessage": "Access key ID"
+		"defaultMessage": "Access Key ID"
 	},
 	"settings.backup.field.bucket": {
 		"defaultMessage": "Bucket"
@@ -1941,13 +1971,13 @@
 		"defaultMessage": "Folder"
 	},
 	"settings.backup.field.path-prefix": {
-		"defaultMessage": "Path in the bucket"
+		"defaultMessage": "Path in the Bucket"
 	},
 	"settings.backup.field.port": {
 		"defaultMessage": "Port"
 	},
 	"settings.backup.field.private-key": {
-		"defaultMessage": "Private key"
+		"defaultMessage": "Private Key"
 	},
 	"settings.backup.field.private-key.hint": {
 		"defaultMessage": "Leave empty and CompHost makes a key pair; it then shows the public key to put on the server."
@@ -1956,7 +1986,7 @@
 		"defaultMessage": "Region"
 	},
 	"settings.backup.field.secret-access-key": {
-		"defaultMessage": "Secret access key"
+		"defaultMessage": "Secret Access Key"
 	},
 	"settings.backup.field.user": {
 		"defaultMessage": "User"
@@ -1971,19 +2001,19 @@
 		"defaultMessage": "No targets yet."
 	},
 	"settings.backup.public-key": {
-		"defaultMessage": "Public key"
+		"defaultMessage": "Public Key"
 	},
 	"settings.backup.public-key.help": {
 		"defaultMessage": "Add this line to ~/.ssh/authorized_keys of {user} on {host}, then use Test."
 	},
 	"settings.backup.public-key.title": {
-		"defaultMessage": "Put this key on the server"
+		"defaultMessage": "Put This Key on the Server"
 	},
 	"settings.backup.recovery-kit": {
-		"defaultMessage": "Recovery kit"
+		"defaultMessage": "Recovery Kit"
 	},
 	"settings.backup.remove-target": {
-		"defaultMessage": "Remove target"
+		"defaultMessage": "Remove Target"
 	},
 	"settings.backup.remove-target.confirm": {
 		"defaultMessage": "Remove {name}? Stacks stop backing up to it. The backups saved there stay, but you need its recovery kit to read them."
@@ -1995,22 +2025,22 @@
 		"defaultMessage": "Leave empty to keep"
 	},
 	"settings.backup.targets": {
-		"defaultMessage": "Backup targets"
+		"defaultMessage": "Backup Targets"
 	},
 	"settings.backup.targets-help": {
 		"defaultMessage": "Where stack backups go: an S3 bucket, or a folder on another server over SSH. Backups are encrypted; download each target's recovery kit and keep it somewhere safe — without it nobody can read them. What each stack backs up, and when, is set on the stack's page."
 	},
 	"settings.backup.test": {
-		"defaultMessage": "Test the connection"
+		"defaultMessage": "Test the Connection"
 	},
 	"settings.backup.trust-new-host-key": {
-		"defaultMessage": "Trust the new host key"
+		"defaultMessage": "Trust the New Host Key"
 	},
 	"settings.backup.type": {
 		"defaultMessage": "Type"
 	},
 	"settings.backup.type.s3": {
-		"defaultMessage": "S3 bucket"
+		"defaultMessage": "S3 Bucket"
 	},
 	"settings.backup.type.ssh": {
 		"defaultMessage": "SSH (SFTP)"
@@ -2028,7 +2058,7 @@
 		"defaultMessage": "Configured"
 	},
 	"settings.cloudflare.email": {
-		"defaultMessage": "Account email (Global API Key only)"
+		"defaultMessage": "Account Email (Global API Key Only)"
 	},
 	"settings.cloudflare.email-hint": {
 		"defaultMessage": "Leave blank if you pasted a scoped API Token. Only fill this in when using a legacy Global API Key — those need the account email and cannot be used as a token."
@@ -2037,34 +2067,34 @@
 		"defaultMessage": "Store a Cloudflare credential so CompHost can create DNS records when you expose a stack. Recommended: a scoped API Token (My Profile → API Tokens) with Zone:DNS:Edit + Zone:Read. A legacy Global API Key also works, but you must supply the account email below."
 	},
 	"settings.cloudflare.proxied": {
-		"defaultMessage": "Proxy records through Cloudflare (orange cloud)"
+		"defaultMessage": "Proxy Records Through Cloudflare (Orange Cloud)"
 	},
 	"settings.cloudflare.public-ip": {
-		"defaultMessage": "Public IP (optional)"
+		"defaultMessage": "Public IP (Optional)"
 	},
 	"settings.cloudflare.saved": {
 		"defaultMessage": "Cloudflare settings saved."
 	},
 	"settings.cloudflare.token": {
-		"defaultMessage": "API token"
+		"defaultMessage": "API Token"
 	},
 	"settings.cloudflare.token-hint": {
 		"defaultMessage": "Stored securely and never shown again. Leave blank to keep the existing token."
 	},
 	"settings.default-site": {
-		"defaultMessage": "Default site"
+		"defaultMessage": "Default Site"
 	},
 	"settings.default-site.404": {
 		"defaultMessage": "404 Page"
 	},
 	"settings.default-site.444": {
-		"defaultMessage": "No response (444)"
+		"defaultMessage": "No Response (444)"
 	},
 	"settings.default-site.congratulations": {
-		"defaultMessage": "Congratulations page"
+		"defaultMessage": "Congratulations Page"
 	},
 	"settings.default-site.description": {
-		"defaultMessage": "What to show when Nginx is hit with an unknown host"
+		"defaultMessage": "What to Show When Nginx Is Hit with an Unknown Host"
 	},
 	"settings.default-site.html": {
 		"defaultMessage": "Custom HTML"
@@ -2079,7 +2109,7 @@
 		"defaultMessage": "General"
 	},
 	"settings.general.name": {
-		"defaultMessage": "Server name"
+		"defaultMessage": "Server Name"
 	},
 	"settings.general.name-help": {
 		"defaultMessage": "Shown instead of “CompHost” in the header, the browser tab and on the login page, and to paired servers. Leave empty for “CompHost”."
@@ -2088,7 +2118,7 @@
 		"defaultMessage": "Saved."
 	},
 	"settings.peers": {
-		"defaultMessage": "Paired instances"
+		"defaultMessage": "Paired Instances"
 	},
 	"settings.peers.code-valid": {
 		"defaultMessage": "Valid for {minutes} minutes, once."
@@ -2097,13 +2127,13 @@
 		"defaultMessage": "Copy"
 	},
 	"settings.peers.copy-settings": {
-		"defaultMessage": "Copy settings"
+		"defaultMessage": "Copy Settings"
 	},
 	"settings.peers.help": {
 		"defaultMessage": "Pair this CompHost with another one to see and run both from one place, copy settings and move or copy stacks with their data. Each side decides what the other may do on it; a new pairing shares only the Fleet view until you allow more. Reading settings includes their secrets — allow that only to servers you run."
 	},
 	"settings.peers.make-code": {
-		"defaultMessage": "Create a pairing code"
+		"defaultMessage": "Create a Pairing Code"
 	},
 	"settings.peers.make-code-help": {
 		"defaultMessage": "Paste the code on the other server. It will reach this one at {url} — open this page at the https:// address the other server should use (not localhost or plain http)."
@@ -2118,13 +2148,13 @@
 		"defaultMessage": "Paired with {name}."
 	},
 	"settings.peers.pinned": {
-		"defaultMessage": "certificate pinned"
+		"defaultMessage": "Certificate Pinned"
 	},
 	"settings.peers.seen": {
 		"defaultMessage": "last seen {at}"
 	},
 	"settings.peers.self-name": {
-		"defaultMessage": "This instance's name (as the others show it)"
+		"defaultMessage": "This Instance's Name (As the Others Show It)"
 	},
 	"settings.peers.test": {
 		"defaultMessage": "Test"
@@ -2142,19 +2172,19 @@
 		"defaultMessage": "Its certificate isn't publicly trusted (self-signed): trust the one it presents now and pin it. Both servers must be on https."
 	},
 	"settings.peers.use-code": {
-		"defaultMessage": "Pair using a code from another instance"
+		"defaultMessage": "Pair Using a Code from Another Instance"
 	},
 	"settings.registries": {
 		"defaultMessage": "Registries"
 	},
 	"settings.registries.add": {
-		"defaultMessage": "Add registry login"
+		"defaultMessage": "Add Registry Login"
 	},
 	"settings.registries.help": {
 		"defaultMessage": "Add private container-registry logins so stacks can pull private images. Creating one runs docker login on the server to validate it; the token is stored securely and never shown again."
 	},
 	"settings.secret-key": {
-		"defaultMessage": "Encryption key"
+		"defaultMessage": "Encryption Key"
 	},
 	"settings.secret-key.file-differs": {
 		"defaultMessage": "{file} holds a different key than COMPHOST_SECRET_KEY. It is kept in case something stored still needs it."
@@ -2178,22 +2208,25 @@
 		"defaultMessage": "Add this line to .env, and pass COMPHOST_SECRET_KEY to the container (the docker-compose.yml from 0.25 does), then run docker compose up -d:"
 	},
 	"settings.secret-key.remove-file": {
-		"defaultMessage": "Remove the key file"
+		"defaultMessage": "Remove the Key File"
 	},
 	"settings.secret-key.show": {
-		"defaultMessage": "Show the key"
+		"defaultMessage": "Show the Key"
 	},
 	"settings.secret-key.then": {
 		"defaultMessage": "Back here afterwards, remove the key file. Keep a copy of the key outside this server too."
 	},
 	"settings.secure-admin": {
-		"defaultMessage": "Secure admin panel"
+		"defaultMessage": "Secure Admin Panel"
 	},
 	"settings.secure-admin.cloudflare": {
-		"defaultMessage": "Point the domain at this server in Cloudflare first (it is checked to answer before the certificate is requested)"
+		"defaultMessage": "Point the Domain at This Server in Cloudflare First"
+	},
+	"settings.secure-admin.cloudflare.help": {
+		"defaultMessage": "It's checked to answer before the certificate is requested."
 	},
 	"settings.secure-admin.domain": {
-		"defaultMessage": "Admin domain"
+		"defaultMessage": "Admin Domain"
 	},
 	"settings.secure-admin.domain-required": {
 		"defaultMessage": "A domain is required"
@@ -2208,25 +2241,25 @@
 		"defaultMessage": "Request a Let's Encrypt certificate for a domain and serve this admin panel over HTTPS. The domain must already point at this server and port 80 must be reachable."
 	},
 	"settings.secure-admin.port": {
-		"defaultMessage": "Admin port"
+		"defaultMessage": "Admin Port"
 	},
 	"settings.secure-admin.reachable": {
 		"defaultMessage": "Reachable"
 	},
 	"settings.secure-admin.submit": {
-		"defaultMessage": "Request certificate & secure"
+		"defaultMessage": "Request Certificate & Secure"
 	},
 	"settings.secure-admin.test": {
-		"defaultMessage": "Test reachability"
+		"defaultMessage": "Test Reachability"
 	},
 	"settings.smtp": {
-		"defaultMessage": "Mail relay"
+		"defaultMessage": "Mail Relay"
 	},
 	"settings.smtp.add-route": {
-		"defaultMessage": "Add route"
+		"defaultMessage": "Add Route"
 	},
 	"settings.smtp.add-upstream": {
-		"defaultMessage": "Add server"
+		"defaultMessage": "Add Server"
 	},
 	"settings.smtp.alias-conflict": {
 		"defaultMessage": "Another container on the comphost network already answers to \"smtp\", so CompHost didn't take the name. Remove that alias, then turn the relay off and on again."
@@ -2238,13 +2271,13 @@
 		"defaultMessage": "any sender"
 	},
 	"settings.smtp.edit-route": {
-		"defaultMessage": "Edit route"
+		"defaultMessage": "Edit Route"
 	},
 	"settings.smtp.edit-upstream": {
-		"defaultMessage": "Edit server"
+		"defaultMessage": "Edit Server"
 	},
 	"settings.smtp.enabled": {
-		"defaultMessage": "Relay mail for hosted services"
+		"defaultMessage": "Relay Mail for Hosted Services"
 	},
 	"settings.smtp.help": {
 		"defaultMessage": "Services on the comphost network send mail to smtp, port 25 or 587, with no login and no TLS. CompHost picks a server below by sender address and hands the message over; the sending app gets that server's answer, and nothing is queued or stored."
@@ -2253,7 +2286,7 @@
 		"defaultMessage": "Server"
 	},
 	"settings.smtp.keep-reply-to": {
-		"defaultMessage": "Keep a Reply-To the message already has"
+		"defaultMessage": "Keep a Reply-To the Message Already Has"
 	},
 	"settings.smtp.listening": {
 		"defaultMessage": "Listening on smtp:25 and smtp:587"
@@ -2280,7 +2313,7 @@
 		"defaultMessage": "Not listening"
 	},
 	"settings.smtp.other-containers": {
-		"defaultMessage": "Containers that aren't part of a stack CompHost manages may send too"
+		"defaultMessage": "Containers That Aren't Part of a Stack CompHost Manages May Send Too"
 	},
 	"settings.smtp.password": {
 		"defaultMessage": "Password"
@@ -2292,22 +2325,22 @@
 		"defaultMessage": "Port"
 	},
 	"settings.smtp.recent": {
-		"defaultMessage": "Recent messages"
+		"defaultMessage": "Recent Messages"
 	},
 	"settings.smtp.remove-route": {
-		"defaultMessage": "Remove route"
+		"defaultMessage": "Remove Route"
 	},
 	"settings.smtp.remove-route.confirm": {
 		"defaultMessage": "Remove the route for {match}? Its mail goes by the next route that matches, or is turned down."
 	},
 	"settings.smtp.remove-upstream": {
-		"defaultMessage": "Remove server"
+		"defaultMessage": "Remove Server"
 	},
 	"settings.smtp.remove-upstream.confirm": {
 		"defaultMessage": "Remove {name}?"
 	},
 	"settings.smtp.rewrite-from": {
-		"defaultMessage": "Send as"
+		"defaultMessage": "Send As"
 	},
 	"settings.smtp.rewrite-from.hint": {
 		"defaultMessage": "For servers that only accept their own address as the sender."
@@ -2325,13 +2358,13 @@
 		"defaultMessage": "Routes"
 	},
 	"settings.smtp.routes.help": {
-		"defaultMessage": "The most specific match wins: an exact address, then @domain, then *. With \"Send as\" set, the sender is replaced by that address (for servers that only accept their own); the original goes into Reply-To and X-Original-From."
+		"defaultMessage": "The most specific match wins: an exact address, then @domain, then *. With \"Send As\" set, the sender is replaced by that address (for servers that only accept their own); the original goes into Reply-To and X-Original-From."
 	},
 	"settings.smtp.security": {
 		"defaultMessage": "Security"
 	},
 	"settings.smtp.security.none": {
-		"defaultMessage": "No encryption"
+		"defaultMessage": "No Encryption"
 	},
 	"settings.smtp.security.starttls": {
 		"defaultMessage": "STARTTLS"
@@ -2346,16 +2379,16 @@
 		"defaultMessage": "Sent via {upstream} as {from}"
 	},
 	"settings.smtp.send-test": {
-		"defaultMessage": "Send a test message"
+		"defaultMessage": "Send a Test Message"
 	},
 	"settings.smtp.subnet": {
 		"defaultMessage": "(accepting {subnet})"
 	},
 	"settings.smtp.system-from": {
-		"defaultMessage": "Sender for CompHost's own notices"
+		"defaultMessage": "Sender for CompHost's Own Notices"
 	},
 	"settings.smtp.test": {
-		"defaultMessage": "test"
+		"defaultMessage": "Test"
 	},
 	"settings.smtp.test-from": {
 		"defaultMessage": "From"
@@ -2367,7 +2400,7 @@
 		"defaultMessage": "To"
 	},
 	"settings.smtp.test-upstream": {
-		"defaultMessage": "Test the login"
+		"defaultMessage": "Test the Login"
 	},
 	"settings.smtp.upstream": {
 		"defaultMessage": "Server"
@@ -2379,13 +2412,13 @@
 		"defaultMessage": "Username"
 	},
 	"settings.smtp.who": {
-		"defaultMessage": "Who may send"
+		"defaultMessage": "Who May Send"
 	},
 	"settings.smtp.who-help": {
 		"defaultMessage": "Each stack needs an admin's go-ahead on its page (Mail card). CompHost tells stacks apart by their container's address on the comphost network."
 	},
 	"settings.sso": {
-		"defaultMessage": "Single sign-on"
+		"defaultMessage": "Single Sign-On"
 	},
 	"setup.preamble": {
 		"defaultMessage": "Get started by creating your admin account."
@@ -2394,10 +2427,10 @@
 		"defaultMessage": "Welcome!"
 	},
 	"sign-in": {
-		"defaultMessage": "Sign in"
+		"defaultMessage": "Sign In"
 	},
 	"ssl-certificate": {
-		"defaultMessage": "SSL certificate"
+		"defaultMessage": "SSL Certificate"
 	},
 	"ssl-state.expired": {
 		"defaultMessage": "Expired"
@@ -2409,7 +2442,7 @@
 		"defaultMessage": "Expired"
 	},
 	"ssl-state.filter.expiring": {
-		"defaultMessage": "Expiring soon"
+		"defaultMessage": "Expiring Soon"
 	},
 	"ssl-state.filter.none": {
 		"defaultMessage": "No SSL"
@@ -2418,13 +2451,13 @@
 		"defaultMessage": "Valid"
 	},
 	"ssl-state.none": {
-		"defaultMessage": "HTTP only"
+		"defaultMessage": "HTTP Only"
 	},
 	"ssl-state.valid": {
 		"defaultMessage": "Valid · {days}d"
 	},
 	"sso.accept-unverified": {
-		"defaultMessage": "Accept email addresses the provider doesn't mark as verified"
+		"defaultMessage": "Accept Email Addresses the Provider Doesn't Mark as Verified"
 	},
 	"sso.accept-unverified.help": {
 		"defaultMessage": "Only if people can't change their own email address at the provider: otherwise anyone with an account there could sign in here as anyone, admins included."
@@ -2433,7 +2466,7 @@
 		"defaultMessage": "At your provider, create an OpenID Connect client (confidential, authorization code flow) with:"
 	},
 	"sso.base-url": {
-		"defaultMessage": "This server's address"
+		"defaultMessage": "This Server's Address"
 	},
 	"sso.base-url.help": {
 		"defaultMessage": "The address people open CompHost on. The redirect URI above is built from it, and signing in starts there."
@@ -2442,13 +2475,13 @@
 		"defaultMessage": "Client ID"
 	},
 	"sso.client-secret": {
-		"defaultMessage": "Client secret"
+		"defaultMessage": "Client Secret"
 	},
 	"sso.client-secret.kept": {
 		"defaultMessage": "Saved: leave empty to keep it"
 	},
 	"sso.enabled": {
-		"defaultMessage": "Offer single sign-on on the sign-in page"
+		"defaultMessage": "Offer Single Sign-On on the Sign-In Page"
 	},
 	"sso.help": {
 		"defaultMessage": "Let people who already have an account here sign in through your identity provider (any OpenID Connect provider, e.g. Authentik, Authelia, Keycloak, Pocket ID or Zitadel). They are matched by email address: signing in never creates an account. Signing in with a password keeps working."
@@ -2457,10 +2490,10 @@
 		"defaultMessage": "Issuer URL"
 	},
 	"sso.label": {
-		"defaultMessage": "Button label (the provider's name)"
+		"defaultMessage": "Button Label (The Provider's Name)"
 	},
 	"sso.logo-url": {
-		"defaultMessage": "Logo for the app tile"
+		"defaultMessage": "Logo for the App Tile"
 	},
 	"sso.redirect-uri": {
 		"defaultMessage": "Redirect URI"
@@ -2481,16 +2514,16 @@
 		"defaultMessage": "Access"
 	},
 	"stack.access.add": {
-		"defaultMessage": "Give access"
+		"defaultMessage": "Give Access"
 	},
 	"stack.access.choose-user": {
-		"defaultMessage": "Choose a user"
+		"defaultMessage": "Choose a User"
 	},
 	"stack.access.email": {
-		"defaultMessage": "Their email address"
+		"defaultMessage": "Their Email Address"
 	},
 	"stack.access.give": {
-		"defaultMessage": "Give access"
+		"defaultMessage": "Give Access"
 	},
 	"stack.access.help": {
 		"defaultMessage": "People besides the owner who may work on this stack. Viewer: status and logs. Operator: also deploy, restart, stop and update. Editor: also the compose file, .env and settings. Owner: also publish, delete and manage access. For people who aren't trusted with the host (Users → Permissions), compose files and .env are checked by the compose policy, so they can't reach outside the stack."
@@ -2502,7 +2535,7 @@
 		"defaultMessage": "No active user has that email address"
 	},
 	"stack.access.owner": {
-		"defaultMessage": "owner"
+		"defaultMessage": "Owner"
 	},
 	"stack.access.role.editor": {
 		"defaultMessage": "Editor"
@@ -2517,16 +2550,16 @@
 		"defaultMessage": "Viewer"
 	},
 	"stack.action.check-updates": {
-		"defaultMessage": "Check for updates"
+		"defaultMessage": "Check for Updates"
 	},
 	"stack.action.console": {
 		"defaultMessage": "Console"
 	},
 	"stack.action.deploy": {
-		"defaultMessage": "Deploy (up)"
+		"defaultMessage": "Deploy (Up)"
 	},
 	"stack.action.down": {
-		"defaultMessage": "Down (remove)"
+		"defaultMessage": "Down (Remove)"
 	},
 	"stack.action.edit-compose": {
 		"defaultMessage": "Edit Compose File and .env"
@@ -2535,13 +2568,13 @@
 		"defaultMessage": "Environment (.env)"
 	},
 	"stack.action.expose": {
-		"defaultMessage": "Expose on domain"
+		"defaultMessage": "Expose on Domain"
 	},
 	"stack.action.logs": {
 		"defaultMessage": "Logs"
 	},
 	"stack.action.mounts": {
-		"defaultMessage": "Backup settings"
+		"defaultMessage": "Backup Settings"
 	},
 	"stack.action.pause": {
 		"defaultMessage": "Pause"
@@ -2556,19 +2589,19 @@
 		"defaultMessage": "Working…"
 	},
 	"stack.action.status-settings": {
-		"defaultMessage": "Status settings"
+		"defaultMessage": "Status Settings"
 	},
 	"stack.action.stop": {
 		"defaultMessage": "Stop"
 	},
 	"stack.action.stream": {
-		"defaultMessage": "Expose TCP/UDP port"
+		"defaultMessage": "Expose TCP/UDP Port"
 	},
 	"stack.action.update": {
-		"defaultMessage": "Update (pull & up)"
+		"defaultMessage": "Update (Pull & Up)"
 	},
 	"stack.adopt.action": {
-		"defaultMessage": "Adopt existing"
+		"defaultMessage": "Adopt Existing"
 	},
 	"stack.adopt.browse-empty": {
 		"defaultMessage": "No sub-directories here."
@@ -2589,7 +2622,7 @@
 		"defaultMessage": "Compose projects already running on this host that CompHost does not manage yet. Adopting registers a project in place — no files are moved and the running containers are untouched."
 	},
 	"stack.adopt.managed": {
-		"defaultMessage": "already managed"
+		"defaultMessage": "Already Managed"
 	},
 	"stack.adopt.name-hint": {
 		"defaultMessage": "Lowercase letters, numbers, - and _ only. This becomes the compose project name CompHost uses."
@@ -2610,13 +2643,13 @@
 		"defaultMessage": "Detected"
 	},
 	"stack.adopt.title": {
-		"defaultMessage": "Adopt existing compose projects"
+		"defaultMessage": "Adopt Existing Compose Projects"
 	},
 	"stack.adopt.use-current": {
-		"defaultMessage": "Adopt this directory ({file})"
+		"defaultMessage": "Adopt This Directory ({file})"
 	},
 	"stack.alias": {
-		"defaultMessage": "Network alias"
+		"defaultMessage": "Network Alias"
 	},
 	"stack.back": {
 		"defaultMessage": "Back to the Stack"
@@ -2730,7 +2763,7 @@
 		"defaultMessage": "This compose file doesn't reference any variables, and .env has none yet."
 	},
 	"stack.env.not-in-file": {
-		"defaultMessage": "Used by the compose file, not in .env yet"
+		"defaultMessage": "Used by the Compose File, Not in .env Yet"
 	},
 	"stack.env.not-in-file.help": {
 		"defaultMessage": "Added to the end of .env once you give them a value."
@@ -2754,7 +2787,7 @@
 		"defaultMessage": "Environment Variables"
 	},
 	"stack.env.unused": {
-		"defaultMessage": "unused"
+		"defaultMessage": "Unused"
 	},
 	"stack.env.unused.help": {
 		"defaultMessage": "In .env, but the compose file doesn't use it"
@@ -2781,16 +2814,19 @@
 		"defaultMessage": "Raw"
 	},
 	"stack.expose.basic-auth": {
-		"defaultMessage": "Protect with HTTP basic auth"
+		"defaultMessage": "Protect with HTTP Basic Auth"
 	},
 	"stack.expose.cloudflare": {
-		"defaultMessage": "Point DNS at this server via Cloudflare"
+		"defaultMessage": "Point DNS at This Server via Cloudflare"
 	},
 	"stack.expose.dns-challenge": {
-		"defaultMessage": "Validate through DNS (Cloudflare token) instead of HTTP — works without port 80"
+		"defaultMessage": "Validate Through DNS Instead of HTTP"
+	},
+	"stack.expose.dns-challenge.help": {
+		"defaultMessage": "Uses the Cloudflare token, and works without port 80."
 	},
 	"stack.expose.domains": {
-		"defaultMessage": "Domain names"
+		"defaultMessage": "Domain Names"
 	},
 	"stack.expose.domains.hint": {
 		"defaultMessage": "Comma-separate multiple domains"
@@ -2799,31 +2835,31 @@
 		"defaultMessage": "Publish a running service on a domain. CompHost attaches it to the proxy network and creates a proxy host — no terminal needed."
 	},
 	"stack.expose.port": {
-		"defaultMessage": "Container port"
+		"defaultMessage": "Container Port"
 	},
 	"stack.expose.progress": {
 		"defaultMessage": "Progress"
 	},
 	"stack.expose.scheme": {
-		"defaultMessage": "Forward scheme"
+		"defaultMessage": "Forward Scheme"
 	},
 	"stack.expose.service": {
 		"defaultMessage": "Service"
 	},
 	"stack.expose.ssl": {
-		"defaultMessage": "Request Let's Encrypt certificate (HTTPS)"
+		"defaultMessage": "Request Let's Encrypt Certificate (HTTPS)"
 	},
 	"stack.expose.submit": {
 		"defaultMessage": "Expose"
 	},
 	"stack.expose.target": {
-		"defaultMessage": "Proxy target:"
+		"defaultMessage": "Proxy Target:"
 	},
 	"stack.expose.title": {
-		"defaultMessage": "Expose service"
+		"defaultMessage": "Expose Service"
 	},
 	"stack.exposures": {
-		"defaultMessage": "Exposed as"
+		"defaultMessage": "Exposed As"
 	},
 	"stack.import-run": {
 		"defaultMessage": "Import from Docker Run"
@@ -2832,7 +2868,7 @@
 		"defaultMessage": "Logs"
 	},
 	"stack.mail.add": {
-		"defaultMessage": "Allow mail"
+		"defaultMessage": "Allow Mail"
 	},
 	"stack.mail.add-help": {
 		"defaultMessage": "This stack's containers can then send mail through CompHost at smtp, port 25, without a login."
@@ -2844,28 +2880,28 @@
 		"defaultMessage": "This stack can't send mail through CompHost. Ask an admin to allow it."
 	},
 	"stack.mail.edit": {
-		"defaultMessage": "Edit senders"
+		"defaultMessage": "Edit Senders"
 	},
 	"stack.mail.none": {
 		"defaultMessage": "This stack can't send mail through CompHost."
 	},
 	"stack.mail.relay-off": {
-		"defaultMessage": "the relay is off"
+		"defaultMessage": "Relay Off"
 	},
 	"stack.mail.remove": {
-		"defaultMessage": "Stop allowing mail"
+		"defaultMessage": "Stop Allowing Mail"
 	},
 	"stack.mail.remove-confirm": {
 		"defaultMessage": "This stack can no longer send mail through CompHost."
 	},
 	"stack.mail.senders": {
-		"defaultMessage": "Senders it may use"
+		"defaultMessage": "Senders It May Use"
 	},
 	"stack.mail.senders.hint": {
 		"defaultMessage": "One per line: an address, or @example.com for everyone there. Empty: any sender the relay has a route for."
 	},
 	"stack.mail.sends-as": {
-		"defaultMessage": "Sends as"
+		"defaultMessage": "Sends As"
 	},
 	"stack.mail.through": {
 		"defaultMessage": "Through"
@@ -2874,7 +2910,7 @@
 		"defaultMessage": "Mail"
 	},
 	"stack.mounts.backup": {
-		"defaultMessage": "Back up"
+		"defaultMessage": "Back Up"
 	},
 	"stack.mounts.help": {
 		"defaultMessage": "Choose a backup target and method for each of this stack's volumes and bind mounts. Named volumes are snapshotted with tar; bind mounts default to rsync, which is incremental and preserves the directory layout."
@@ -2886,13 +2922,13 @@
 		"defaultMessage": "This stack has no named volumes or bind mounts."
 	},
 	"stack.mounts.source": {
-		"defaultMessage": "Volume / path"
+		"defaultMessage": "Volume / Path"
 	},
 	"stack.mounts.target": {
 		"defaultMessage": "Target"
 	},
 	"stack.mounts.title": {
-		"defaultMessage": "Backup settings"
+		"defaultMessage": "Backup Settings"
 	},
 	"stack.name": {
 		"defaultMessage": "Name"
@@ -2907,13 +2943,13 @@
 		"defaultMessage": "Users who aren't trusted with the host have their compose files checked before saving and deploying. Exempt a stack that needs more, such as a monitoring agent with the Docker socket: those users may still run it as you left it, but can't change its compose file or .env."
 	},
 	"stack.policy.exempt": {
-		"defaultMessage": "Exempt this stack from the compose policy"
+		"defaultMessage": "Exempt This Stack from the Compose Policy"
 	},
 	"stack.policy.exempt-badge": {
-		"defaultMessage": "exempt"
+		"defaultMessage": "Exempt"
 	},
 	"stack.policy.title": {
-		"defaultMessage": "Compose policy"
+		"defaultMessage": "Compose Policy"
 	},
 	"stack.policy.user-exempt": {
 		"defaultMessage": "An admin exempted this stack from the compose policy: you may run it as it is, but not change its compose file or .env."
@@ -2934,7 +2970,7 @@
 		"defaultMessage": "No services found. Deploy the stack first."
 	},
 	"stack.status-settings.title": {
-		"defaultMessage": "Status settings"
+		"defaultMessage": "Status Settings"
 	},
 	"stack.status.created": {
 		"defaultMessage": "Created"
@@ -2964,16 +3000,16 @@
 		"defaultMessage": "The port clients connect to on this server."
 	},
 	"stack.stream.incoming-port": {
-		"defaultMessage": "Incoming port"
+		"defaultMessage": "Incoming Port"
 	},
 	"stack.stream.submit": {
-		"defaultMessage": "Expose port"
+		"defaultMessage": "Expose Port"
 	},
 	"stack.stream.title": {
-		"defaultMessage": "Expose TCP/UDP port"
+		"defaultMessage": "Expose TCP/UDP Port"
 	},
 	"stack.updates.available": {
-		"defaultMessage": "update available"
+		"defaultMessage": "Update Available"
 	},
 	"stack.updates.confirm": {
 		"defaultMessage": "Pull the new {count, plural, one {image} other {images}} and recreate {services}? Recreated containers are unavailable for a moment, and lose any files not kept in a volume or bind mount."
@@ -2985,7 +3021,7 @@
 		"defaultMessage": "Image"
 	},
 	"stack.updates.recheck": {
-		"defaultMessage": "Check again"
+		"defaultMessage": "Check Again"
 	},
 	"stack.updates.registry": {
 		"defaultMessage": "Registry"
@@ -2997,49 +3033,49 @@
 		"defaultMessage": "Service"
 	},
 	"stack.updates.title": {
-		"defaultMessage": "Image updates"
+		"defaultMessage": "Image Updates"
 	},
 	"stack.updates.up-to-date": {
 		"defaultMessage": "All images are up to date."
 	},
 	"stack.updates.update-now": {
-		"defaultMessage": "Update now"
+		"defaultMessage": "Update Now"
 	},
 	"stacks": {
 		"defaultMessage": "Stacks"
 	},
 	"standby.add": {
-		"defaultMessage": "Add standby"
+		"defaultMessage": "Add Standby"
 	},
 	"standby.cloudflare": {
-		"defaultMessage": "On failover, point the domains at that server through Cloudflare"
+		"defaultMessage": "On Failover, Point the Domains at That Server Through Cloudflare"
 	},
 	"standby.edit": {
-		"defaultMessage": "Edit standby"
+		"defaultMessage": "Edit Standby"
 	},
 	"standby.enabled": {
-		"defaultMessage": "Refresh on schedule"
+		"defaultMessage": "Refresh on Schedule"
 	},
 	"standby.every": {
-		"defaultMessage": "Refresh every"
+		"defaultMessage": "Refresh Every"
 	},
 	"standby.every-n": {
 		"defaultMessage": "every {minutes, plural, one {minute} other {# minutes}}"
 	},
 	"standby.exposures": {
-		"defaultMessage": "On failover, publish its domains and ports there"
+		"defaultMessage": "On Failover, Publish Its Domains and Ports There"
 	},
 	"standby.failover.action": {
-		"defaultMessage": "Fail over"
+		"defaultMessage": "Fail Over"
 	},
 	"standby.failover.done": {
 		"defaultMessage": "{name} runs here now."
 	},
 	"standby.failover.name": {
-		"defaultMessage": "Name here"
+		"defaultMessage": "Name Here"
 	},
 	"standby.failover.title": {
-		"defaultMessage": "Fail over {stack} to this server"
+		"defaultMessage": "Fail Over {stack} to This Server"
 	},
 	"standby.failover.warning": {
 		"defaultMessage": "This starts {stack} here from the copy {peer} last sent (run {run}). Changes made on {peer} since then aren't in it. {peer} is told to stop its own copy; if it can't be reached it stops it as soon as it's back."
@@ -3057,13 +3093,13 @@
 		"defaultMessage": "No standby yet. Add one to keep a ready copy of this stack on a paired server."
 	},
 	"standby.on": {
-		"defaultMessage": "Standby on"
+		"defaultMessage": "Standby On"
 	},
 	"standby.paused": {
-		"defaultMessage": "paused"
+		"defaultMessage": "Paused"
 	},
 	"standby.remove": {
-		"defaultMessage": "Remove standby"
+		"defaultMessage": "Remove Standby"
 	},
 	"standby.remove-confirm": {
 		"defaultMessage": "Remove the standby of {stack} on {peer}? {peer} forgets its copy and stops watching this stack, so it can no longer take it over."
@@ -3078,25 +3114,25 @@
 		"defaultMessage": "The copy is kept on this server. To keep it on another one, remove this standby and add a new one."
 	},
 	"standby.state.alerted": {
-		"defaultMessage": "primary down"
+		"defaultMessage": "Primary Down"
 	},
 	"standby.state.failed_over": {
-		"defaultMessage": "failed over"
+		"defaultMessage": "Failed Over"
 	},
 	"standby.state.watching": {
-		"defaultMessage": "ready"
+		"defaultMessage": "Ready"
 	},
 	"standby.status.at": {
 		"defaultMessage": "refreshed {at}"
 	},
 	"standby.status.failed": {
-		"defaultMessage": "last refresh failed {at}"
+		"defaultMessage": "Last Refresh Failed {at}"
 	},
 	"standby.status.never": {
 		"defaultMessage": "not refreshed yet"
 	},
 	"standby.sync-now": {
-		"defaultMessage": "Refresh now"
+		"defaultMessage": "Refresh Now"
 	},
 	"standby.synced": {
 		"defaultMessage": "Standby refreshed."
@@ -3111,13 +3147,13 @@
 		"defaultMessage": "Stream"
 	},
 	"stream.forward-host": {
-		"defaultMessage": "Forward host"
+		"defaultMessage": "Forward Host"
 	},
 	"stream.forward-host.placeholder": {
 		"defaultMessage": "example.com or 10.0.0.1 or 2001:db8:3333:4444:5555:6666:7777:8888"
 	},
 	"stream.incoming-port": {
-		"defaultMessage": "Incoming port"
+		"defaultMessage": "Incoming Port"
 	},
 	"streams": {
 		"defaultMessage": "Streams"
@@ -3132,7 +3168,7 @@
 		"defaultMessage": "UDP"
 	},
 	"sync.action": {
-		"defaultMessage": "Keep in sync…"
+		"defaultMessage": "Keep in Sync…"
 	},
 	"sync.done": {
 		"defaultMessage": "Synced: {changed} changed."
@@ -3147,19 +3183,19 @@
 		"defaultMessage": "synced {at}"
 	},
 	"sync.managed-by": {
-		"defaultMessage": "managed by {master}"
+		"defaultMessage": "Managed by {master}"
 	},
 	"sync.managed-notice": {
 		"defaultMessage": "Some of these settings are kept in sync by {master}; change those there."
 	},
 	"sync.now": {
-		"defaultMessage": "Sync now"
+		"defaultMessage": "Sync Now"
 	},
 	"sync.role.follower": {
-		"defaultMessage": "this server follows {name}"
+		"defaultMessage": "This Server Follows {name}"
 	},
 	"sync.role.master": {
-		"defaultMessage": "follows this server"
+		"defaultMessage": "Follows This Server"
 	},
 	"sync.save": {
 		"defaultMessage": "Save"
@@ -3168,13 +3204,13 @@
 		"defaultMessage": "{count, plural, one {# item} other {# items}} already there stay its own"
 	},
 	"sync.start": {
-		"defaultMessage": "Start syncing"
+		"defaultMessage": "Start Syncing"
 	},
 	"sync.stop": {
-		"defaultMessage": "Stop syncing"
+		"defaultMessage": "Stop Syncing"
 	},
 	"sync.stop-following": {
-		"defaultMessage": "Stop following"
+		"defaultMessage": "Stop Following"
 	},
 	"sync.stop-following-confirm": {
 		"defaultMessage": "This server stops following {name}. The settings it kept in sync stay as they are and become this server's own to change."
@@ -3183,7 +3219,7 @@
 		"defaultMessage": "{name} keeps its settings as they are and manages them itself again."
 	},
 	"sync.title": {
-		"defaultMessage": "Keep {name} in sync with this server"
+		"defaultMessage": "Keep {name} in Sync with This Server"
 	},
 	"sync.users-note": {
 		"defaultMessage": "Users sync with their passwords and two-factor setup, so the same login works on {name}. An account that already exists there with the same email stays as it is. Admins there keep admin, and its last admin is never removed."
@@ -3192,64 +3228,64 @@
 		"defaultMessage": "Test"
 	},
 	"update-available": {
-		"defaultMessage": "Update available: {latestVersion}"
+		"defaultMessage": "Update Available: {latestVersion}"
 	},
 	"user": {
 		"defaultMessage": "User"
 	},
 	"user.change-password": {
-		"defaultMessage": "Change password"
+		"defaultMessage": "Change Password"
 	},
 	"user.confirm-password": {
-		"defaultMessage": "Confirm password"
+		"defaultMessage": "Confirm Password"
 	},
 	"user.current-password": {
-		"defaultMessage": "Current password"
+		"defaultMessage": "Current Password"
 	},
 	"user.edit-profile": {
-		"defaultMessage": "Edit profile"
+		"defaultMessage": "Edit Profile"
 	},
 	"user.full-name": {
-		"defaultMessage": "Full name"
+		"defaultMessage": "Full Name"
 	},
 	"user.login-as": {
-		"defaultMessage": "Sign in as {name}"
+		"defaultMessage": "Sign In as {name}"
 	},
 	"user.logout": {
 		"defaultMessage": "Logout"
 	},
 	"user.new-password": {
-		"defaultMessage": "New password"
+		"defaultMessage": "New Password"
 	},
 	"user.nickname": {
 		"defaultMessage": "Nickname"
 	},
 	"user.reset-two-factor": {
-		"defaultMessage": "Reset two-factor"
+		"defaultMessage": "Reset Two-Factor"
 	},
 	"user.reset-two-factor-confirm": {
 		"defaultMessage": "Removes this user's authenticator app and passkeys and signs them out everywhere. They sign in with their password alone; an admin is asked to set up a new second step right away."
 	},
 	"user.set-password": {
-		"defaultMessage": "Set password"
+		"defaultMessage": "Set Password"
 	},
 	"user.set-permissions": {
-		"defaultMessage": "Set permissions for {name}"
+		"defaultMessage": "Set Permissions for {name}"
 	},
 	"user.sign-out-everywhere": {
-		"defaultMessage": "Sign out everywhere"
+		"defaultMessage": "Sign Out Everywhere"
 	},
 	"user.sign-out-everywhere-confirm": {
 		"defaultMessage": "Every session of your account ends, on every device and browser, this one included. You sign in again afterwards."
 	},
 	"user.switch-dark": {
-		"defaultMessage": "Switch to dark mode"
+		"defaultMessage": "Switch to Dark Mode"
 	},
 	"user.switch-light": {
-		"defaultMessage": "Switch to light mode"
+		"defaultMessage": "Switch to Light Mode"
 	},
 	"user.two-factor": {
-		"defaultMessage": "Two-factor auth"
+		"defaultMessage": "Two-Factor Auth"
 	},
 	"username": {
 		"defaultMessage": "Username"
@@ -3261,16 +3297,16 @@
 		"defaultMessage": "Volume"
 	},
 	"volumes.all-stacks": {
-		"defaultMessage": "All stacks"
+		"defaultMessage": "All Stacks"
 	},
 	"volumes.backed-up": {
-		"defaultMessage": "backed up"
+		"defaultMessage": "Backed Up"
 	},
 	"volumes.column.containers": {
-		"defaultMessage": "Used by"
+		"defaultMessage": "Used By"
 	},
 	"volumes.column.name": {
-		"defaultMessage": "Volume or folder"
+		"defaultMessage": "Volume or Folder"
 	},
 	"volumes.column.size": {
 		"defaultMessage": "Size"
@@ -3279,13 +3315,13 @@
 		"defaultMessage": "Stack"
 	},
 	"volumes.delete": {
-		"defaultMessage": "Delete unused volume"
+		"defaultMessage": "Delete Unused Volume"
 	},
 	"volumes.delete-confirm": {
 		"defaultMessage": "Delete {name} ({size})? No container uses it. Its data is gone for good unless it's in a backup."
 	},
 	"volumes.disk-free": {
-		"defaultMessage": "Free disk"
+		"defaultMessage": "Free Disk"
 	},
 	"volumes.filter.all": {
 		"defaultMessage": "All"
@@ -3294,19 +3330,19 @@
 		"defaultMessage": "Unused"
 	},
 	"volumes.filter.other": {
-		"defaultMessage": "Other containers"
+		"defaultMessage": "Other Containers"
 	},
 	"volumes.filter.stacks": {
-		"defaultMessage": "In stacks"
+		"defaultMessage": "In Stacks"
 	},
 	"volumes.measuring": {
 		"defaultMessage": "Measuring folders…"
 	},
 	"volumes.orphan": {
-		"defaultMessage": "unused"
+		"defaultMessage": "Unused"
 	},
 	"volumes.refresh": {
-		"defaultMessage": "Measure again"
+		"defaultMessage": "Measure Again"
 	},
 	"volumes.search": {
 		"defaultMessage": "Search"
@@ -3315,13 +3351,13 @@
 		"defaultMessage": "{count} shown"
 	},
 	"volumes.sort.name": {
-		"defaultMessage": "By name"
+		"defaultMessage": "By Name"
 	},
 	"volumes.sort.size": {
-		"defaultMessage": "Largest first"
+		"defaultMessage": "Largest First"
 	},
 	"volumes.sort.stack": {
-		"defaultMessage": "By stack"
+		"defaultMessage": "By Stack"
 	},
 	"volumes.storage": {
 		"defaultMessage": "Storage: {size} in {count} volumes and folders"
@@ -3330,13 +3366,13 @@
 		"defaultMessage": "Volumes"
 	},
 	"volumes.total-binds": {
-		"defaultMessage": "Stack folders"
+		"defaultMessage": "Stack Folders"
 	},
 	"volumes.total-images": {
-		"defaultMessage": "Images and build cache"
+		"defaultMessage": "Images and Build Cache"
 	},
 	"volumes.total-orphaned": {
-		"defaultMessage": "Unused volumes"
+		"defaultMessage": "Unused Volumes"
 	},
 	"volumes.total-volumes": {
 		"defaultMessage": "Volumes"

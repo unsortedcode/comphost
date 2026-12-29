@@ -6,7 +6,7 @@ import Modal from "react-bootstrap/Modal";
 import { type Peer, type PeerScope, setPeerScopes } from "src/api/backend";
 import { Button } from "src/components";
 import { T } from "src/locale";
-import { AreaName, SCOPE_AREAS } from "src/pages/Settings/PeerScopes";
+import { AreaName, SCOPE_AREAS, ScopeText } from "src/pages/Settings/PeerScopes";
 
 interface ShowProps {
 	/** this server's name */
@@ -105,7 +105,7 @@ const PeerScopesModal = EasyModal.create(({ self, peer, visible, remove, resolve
 										<tr key={s}>
 											<td className="small">
 												<label htmlFor={id} className="mb-0">
-													<T id={`peers.scope.${s}`} />
+													<ScopeText scope={s} />
 												</label>
 											</td>
 											<td className="text-center">

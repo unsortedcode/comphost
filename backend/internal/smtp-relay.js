@@ -545,7 +545,7 @@ const internalSmtpRelay = {
 	 */
 	assertPortFree: async (port) => {
 		if (RELAY_PORTS.includes(Number(port)) && (await getSettings()).enabled) {
-			throw new errs.ValidationError(`Port ${port} is used by the SMTP relay (Settings → Mail relay)`);
+			throw new errs.ValidationError(`Port ${port} is used by the SMTP relay (Settings → Mail Relay)`);
 		}
 	},
 
@@ -587,7 +587,7 @@ const internalSmtpRelay = {
 		return internalSmtpRelay.getConfig();
 	},
 
-	/** Stacks allowed to send, with their senders (for Settings → Mail relay). */
+	/** Stacks allowed to send, with their senders (for Settings → Mail Relay). */
 	stackList: async () => {
 		const rows = await stackMailRelayModel.query().where("enabled", 1);
 		if (!rows.length) return [];
@@ -734,12 +734,12 @@ const internalSmtpRelay = {
 		const settings = await getSettings();
 		if (!settings.enabled) throw new Error("the mail relay is off");
 		if (!settings.system_from) {
-			throw new Error("no sender is set for CompHost's own mail (Settings → Mail relay)");
+			throw new Error("no sender is set for CompHost's own mail (Settings → Mail Relay)");
 		}
 		// Subjects carry stack and server names: never let one start a new header.
 		if (!PLAIN_ADDRESS.test(String(to))) throw new Error(`"${oneLine(to)}" isn't an email address`);
 		if (!PLAIN_ADDRESS.test(String(settings.system_from))) {
-			throw new Error("CompHost's sender address isn't a plain email address (Settings → Mail relay)");
+			throw new Error("CompHost's sender address isn't a plain email address (Settings → Mail Relay)");
 		}
 		const raw = Buffer.from(
 			[
@@ -769,7 +769,7 @@ const internalSmtpRelay = {
 				"MIME-Version: 1.0",
 				"Content-Type: text/plain; charset=utf-8",
 				"",
-				"This message was sent from Settings → Mail relay in CompHost.",
+				"This message was sent from Settings → Mail Relay in CompHost.",
 				"",
 			].join("\r\n"),
 		);

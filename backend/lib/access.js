@@ -67,7 +67,7 @@ export default function (tokenString) {
 				.first();
 
 			if (user) {
-				// "Sign out everywhere" (or an admin's password reset) ended every
+				// "Sign Out Everywhere" (or an admin's password reset) ended every
 				// session issued before then.
 				if (sessionEnded(user, tokenData.iat)) {
 					throw new errs.AuthError("This session was signed out");

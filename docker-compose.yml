@@ -58,7 +58,7 @@ services:
       default:
       comphost:
         # Hosted services send mail to smtp:25 when the relay is on
-        # (Settings → Mail relay). Older installs get this alias at startup.
+        # (Settings → Mail Relay). Older installs get this alias at startup.
         aliases: [smtp]
 
 networks:

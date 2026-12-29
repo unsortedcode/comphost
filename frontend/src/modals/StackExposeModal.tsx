@@ -207,6 +207,7 @@ const StackExposeModal = EasyModal.create(({ id: initialId, visible, remove }: P
 						<label className="form-check ms-4">
 							<input className="form-check-input" type="checkbox" checked={dnsChallenge} onChange={(e) => setDnsChallenge(e.target.checked)} />
 							<span className="form-check-label"><T id="stack.expose.dns-challenge" /></span>
+							<span className="form-check-description"><T id="stack.expose.dns-challenge.help" /></span>
 						</label>
 					)}
 					<label className="form-check">

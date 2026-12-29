@@ -1,4 +1,4 @@
-// /api/v1 — for scripts and dashboards, with an API key (Settings → API keys):
+// /api/v1 — for scripts and dashboards, with an API key (Settings → API Keys):
 //   Authorization: Bearer chk_…   or   X-API-Key: chk_…
 // Every key reads; keys that may operate also run actions and read logs.
 import express from "express";

@@ -304,12 +304,12 @@ Next steps:
 EOF
 if [ -n "${DOMAIN:-}" ]; then
 	cat <<EOF
-  2. DNS: point $DOMAIN at ${IP:-this server}, then Settings → Secure admin panel → request a Let's Encrypt cert.
+  2. DNS: point $DOMAIN at ${IP:-this server}, then Settings → Secure Admin Panel → request a Let's Encrypt cert.
 $(case "$ADMIN_PORT" in 127.0.0.1:*) : ;; *) echo "  3. Once https://$DOMAIN works, keep port 81 to this server: set COMPHOST_ADMIN_PORT=127.0.0.1:81 in $ENV_FILE and run docker compose up -d (and ufw delete allow 81/tcp)" ;; esac)
 EOF
 else
 	cat <<EOF
-  2. Point a domain at this server, then Settings → Secure admin panel to get HTTPS on 443.
+  2. Point a domain at this server, then Settings → Secure Admin Panel to get HTTPS on 443.
 EOF
 fi
 cat <<EOF

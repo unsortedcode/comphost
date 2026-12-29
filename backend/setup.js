@@ -93,7 +93,7 @@ const setupDefaultSettings = async () => {
 
 	if (!row?.id) {
 		// Unknown domains get a plain 404 on a new install, rather than a page
-		// saying what software answers. Changeable in Settings → Default site.
+		// saying what software answers. Changeable in Settings → Default Site.
 		const created = await settingModel
 			.query()
 			.insertAndFetch({

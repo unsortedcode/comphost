@@ -718,7 +718,7 @@ const internalRestore = {
 		return { id: stack.id, warnings };
 	},
 
-	/** Stacks with runs in a target — what "Restore from backup" offers. */
+	/** Stacks with runs in a target — what "Restore from Backup" offers. */
 	sources: async (access, targetId) => {
 		await access.can("stacks:create", {});
 		const target = await internalSnapshot.targetRaw(targetId);

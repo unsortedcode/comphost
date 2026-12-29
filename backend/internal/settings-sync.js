@@ -2,7 +2,7 @@
 //
 // A pairing is independent (each side keeps its own settings), or one side is
 // the master for chosen categories and the other follows. The master pushes
-// those categories every few minutes (and on "Sync now"); the follower creates
+// those categories every few minutes (and on "Sync Now"); the follower creates
 // what's new, replaces what differs and removes what the master no longer has
 // — but only what it took from the master, recorded in peer_sync_item. Those
 // settings are read-only on the follower (internal/sync-guard.js); its own

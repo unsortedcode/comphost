@@ -53,7 +53,7 @@ const internalPeerGroup = {
 			const fresh = await peerModel.query().findById(peer.id);
 			if (!(fresh.meta?.granted || []).includes("group")) {
 				throw new errs.ValidationError(
-					`${peer.name} hasn't allowed this server to manage its group membership; its admin can allow "group" in its Paired instances`,
+					`${peer.name} hasn't allowed this server to manage its group membership; its admin can allow "group" in its Paired Instances`,
 				);
 			}
 		}

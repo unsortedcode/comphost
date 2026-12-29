@@ -86,11 +86,11 @@ const assertDomainsResolve = async (certificate) => {
 		if (cf.configured) {
 			const managed = cf.domains.filter((d) => d.inZone).map((d) => d.domain);
 			if (managed.length === unresolved.length) {
-				hint = `Tick "Create DNS record in Cloudflare" when saving${
+				hint = `Tick "Create DNS Record in Cloudflare" when saving${
 					cf.serverIp ? ` (it will point at ${cf.serverIp})` : ""
 				}, or add the record manually.`;
 			} else if (managed.length) {
-				hint = `${managed.join(", ")} can be created by ticking "Create DNS record in Cloudflare"; the rest are not in a Cloudflare zone this token can see.`;
+				hint = `${managed.join(", ")} can be created by ticking "Create DNS Record in Cloudflare"; the rest are not in a Cloudflare zone this token can see.`;
 			} else {
 				hint = "These domains are not in any Cloudflare zone this token can see, so add the DNS record with your DNS provider.";
 			}

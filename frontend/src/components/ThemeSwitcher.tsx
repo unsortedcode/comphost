@@ -17,8 +17,8 @@ function ThemeSwitcher({ className }: Props) {
 				className={cn("btn-ghost-dark", "hide-theme-dark", styles.lightBtn)}
 				data-bs-toggle="tooltip"
 				data-bs-placement="bottom"
-				aria-label="Enable dark mode"
-				data-bs-original-title="Enable dark mode"
+				aria-label="Enable Dark Mode"
+				data-bs-original-title="Enable Dark Mode"
 				onClick={() => setTheme("dark")}
 			>
 				<IconMoon width={24} />
@@ -28,8 +28,8 @@ function ThemeSwitcher({ className }: Props) {
 				className={cn("btn-ghost-light", "hide-theme-light", styles.darkBtn)}
 				data-bs-toggle="tooltip"
 				data-bs-placement="bottom"
-				aria-label="Enable dark mode"
-				data-bs-original-title="Enable dark mode"
+				aria-label="Enable Light Mode"
+				data-bs-original-title="Enable Light Mode"
 				onClick={() => setTheme("light")}
 			>
 				<IconSun width={24} />

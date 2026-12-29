@@ -123,7 +123,7 @@ unchanged and aren't repeated here — this is what the fork adds or fixes.
 - **TCP/UDP exposure** — publish a non-HTTP service (game server, database) as an
   nginx stream host over the same alias mechanism, with ports pre-filled from the
   container's exposed ports.
-- **"Exposed as" column** — proxy domains (with a lock icon when SSL is on) and
+- **"Exposed As" column** — proxy domains (with a lock icon when SSL is on) and
   stream ports listed inline per stack, linking to the stack's Domains view.
 - **Cascade cleanup** — deleting a stack removes the proxy hosts *and* stream
   hosts CompHost created for it. Adopted stacks keep their directory.
@@ -137,20 +137,20 @@ unchanged and aren't repeated here — this is what the fork adds or fixes.
 - CompHost picks one of the configured **upstream servers by sender address**:
   an exact address, then `@domain`, then `*`. A sender with no route is refused
   with a 550, so the app sees a real error.
-- **Send as**: a route can replace the sender with the address the upstream
+- **Send As**: a route can replace the sender with the address the upstream
   accepts. The original sender goes into `Reply-To` (an existing one can be
   kept) and `X-Original-From`. Only the headers change; the body passes through
   byte for byte.
 - **Pass-through**: a message is accepted only once the upstream accepted it,
   and the upstream's error is relayed otherwise. Nothing is queued or stored.
-- Settings → Mail relay: lists of upstream servers (with a connection test) and
+- Settings → Mail Relay: lists of upstream servers (with a connection test) and
   routes, each added and edited in a dialog, a test message, and the last 50
   deliveries.
 - **Per stack**: CompHost tells which stack is sending by the container's
   address on the `comphost` network. A stack sends only once an admin allows it
   (the stack's Mail card), optionally only as listed addresses or `@domains`,
   checked against both the envelope sender and the `From:` line. Containers
-  outside managed stacks need "may send too" in Settings → Mail relay. On
+  outside managed stacks need "may send too" in Settings → Mail Relay. On
   upgrade, stacks that existed while the relay was on keep access, and so do
   other containers; new stacks start without.
 - Only the `comphost` subnet is admitted. New installs get the `smtp` alias from
@@ -170,7 +170,7 @@ unchanged and aren't repeated here — this is what the fork adds or fixes.
   form warns before saving if the name already resolves elsewhere, or isn't in a
   zone the token can see.
 - **DNS before the certificate** — the certificate form (Let's Encrypt),
-  Settings → Secure admin panel and a stack's Expose can point the domain at
+  Settings → Secure Admin Panel and a stack's Expose can point the domain at
   this server through Cloudflare first: the record is created, unproxied for
   an HTTP challenge, and CompHost waits until the zone's nameservers answer
   before asking Let's Encrypt, so the challenge on port 80 reaches this server.
@@ -257,7 +257,7 @@ update or restore they start, is checked first:
   the domain sends HSTS. Admin domains secured before 0.21 get HSTS on the
   first start of 0.28, if https is forced with a Let's Encrypt certificate
   (with a self-signed one a browser couldn't click through a warning any more);
-  an admin who turns it off again afterwards is left alone. **Sign out everywhere** (user menu) ends every session
+  an admin who turns it off again afterwards is left alone. **Sign Out Everywhere** (user menu) ends every session
   of your account; an admin resetting someone's password ends theirs.
 - **Second sign-in step:** an authenticator app (TOTP, with backup codes) or
   passkeys (user menu → Passkeys: a phone, security key or password manager).
@@ -268,7 +268,7 @@ update or restore they start, is checked first:
   setup) aren't held to this. `COMPHOST_ADMIN_2FA=optional` in `.env` drops the
   requirement; `COMPHOST_DISABLE_2FA=true` turns the second step off for
   everyone — the way back in after losing phone and backup codes.
-- **Single sign-on** (Settings → Single sign-on) — sign in through an OpenID
+- **Single Sign-On** (Settings → Single Sign-On) — sign in through an OpenID
   Connect provider (Authentik, Authelia, Keycloak, Pocket ID, Zitadel, …) with
   the authorization code flow and PKCE; the ID token's signature is checked
   against the provider's published keys. Only people who already have an
@@ -281,8 +281,8 @@ update or restore they start, is checked first:
   for its app tile (`/logo.svg`). The client secret is stored encrypted and
   never shown again.
 - **Resetting someone else's sign-in:** an admin can give a user a new
-  password (Users → ⋮ → Set password, with Generate) or remove their second
-  step (Users → ⋮ → Reset two-factor: their authenticator app and passkeys go).
+  password (Users → ⋮ → Set Password, with Generate) or remove their second
+  step (Users → ⋮ → Reset Two-Factor: their authenticator app and passkeys go).
   Either ends that user's sessions and is in the audit log. After a reset the
   user signs in with the password alone; an admin is then asked to set up a
   new second step. Nobody resets their own this way, and a user another server
@@ -341,7 +341,7 @@ update or restore they start, is checked first:
   refused while a volume has a fixed `name:` the original also uses.
 - **SFTP backups** learn the backup server's SSH host key on the first
   connection and refuse a different one afterwards. If you replaced that server
-  on purpose, Test the target and choose "Trust the new host key".
+  on purpose, Test the target and choose "Trust the New Host Key".
 - **Paired servers:** calls to another server have a hard deadline and a size
   limit on answers; a server can only report a failover for a stack that keeps
   its standby there; names and stack names it sends are checked before they
@@ -349,7 +349,7 @@ update or restore they start, is checked first:
   2 GB is free; `COMPHOST_PEER_REPO_MAX_GB` caps each one.
 - **Keep in sync** never takes over what a follower already has under the same
   name (a user account with the same email stays as it is), and a follower can
-  **Stop following** from its own Paired instances page.
+  **Stop Following** from its own Paired Instances page.
 - **Installers** remove the first admin's password from `.env` and the
   container once the admin exists.
 
@@ -376,7 +376,7 @@ update or restore they start, is checked first:
   now is taken first), or restore it beside the original as a new stack with its
   own volumes. Databases are restored into a fresh container and their dump
   loaded once they're up.
-- **Restore from backup** (Stacks page) — pick a target and any stack saved
+- **Restore from Backup** (Stacks page) — pick a target and any stack saved
   there, including ones from another server, and bring it up here under a name
   you choose; its domains and ports can be published again where they're free,
   and pointed here through Cloudflare. Fixed container names, ports in use and
@@ -404,7 +404,7 @@ update or restore they start, is checked first:
 
 ## Paired instances
 
-- **Pairing** (Settings → Paired instances) — one instance makes a pairing code
+- **Pairing** (Settings → Paired Instances) — one instance makes a pairing code
   (valid ten minutes, once), the other pastes it. Both servers must be reached
   on their `https://` admin address (not plain http, not localhost). Each side
   then holds a key for calling the other, stored hashed where it's checked.
@@ -431,12 +431,12 @@ update or restore they start, is checked first:
   over that server, and the compose policy doesn't hold a paired server's admin
   back. A group's master can't hand it out; each server's admin grants it.
 - **Groups** — a server can act as master for others that allowed it the group
-  permission: "Connect members" pairs every member with every other one
+  permission: "Connect Members" pairs every member with every other one
   directly (the master vouches for their pinned certificates) with the
   permissions it sets for members, and updates those permissions later on the
   pairings it made. Members keep seeing and running each other while the master
   is down. Taking back the group permission ends the master's say; pairings stay.
-- **Copy settings** — in either direction: Cloudflare, registry logins, backup
+- **Copy Settings** — in either direction: Cloudflare, registry logins, backup
   targets (with their repository passwords, so backups made by one instance can
   be restored on the other), the mail relay (settings, servers, routes), access
   lists, custom certificates, the default site, and users with their
@@ -450,7 +450,7 @@ update or restore they start, is checked first:
   failed backups, stacks down, certificates expiring within 14 days). Deploy,
   restart, update, stop, take down, check for updates and read logs on any
   server's stacks from here; the server running them records it in its audit
-  log, with who asked. **By server** shows a card per server, **By stack** one
+  log, with who asked. **By Server** shows a card per server, **By Stack** one
   list of every stack with the server it's on, to search, sort and filter.
   Where a server allows it, a stack's compose file and `.env` open in the same
   editors as here: the other server checks the file before keeping it, refuses
@@ -459,27 +459,27 @@ update or restore they start, is checked first:
   else the admin who made the pairing. Each server's card offers only what
   that server lets this one do: without permission to run its stacks the
   actions and logs are hidden, without sign-in there's no Open, and a server
-  that doesn't share its status says so. **By stack** keeps every action in the
+  that doesn't share its status says so. **By Stack** keeps every action in the
   same column and disables what a server doesn't allow. After an action the row
   says it's refreshing until it shows the new state; an update also checks for
   updates again, so the badge goes away. Paired servers keep their own settings
   unless you set up syncing.
-- **Keep in sync** (Paired instances → Keep in sync…) — make this server the
-  master of another for chosen kinds of settings (the same ones Copy settings
+- **Keep in Sync** (Paired Instances → Keep in Sync…) — make this server the
+  master of another for chosen kinds of settings (the same ones Copy Settings
   knows). The other server gets them now and every five minutes after (or on
-  **Sync now**), and removes them when they're removed on the master. On that
+  **Sync Now**), and removes them when they're removed on the master. On that
   server they're read-only and marked "managed by <master>"; its own settings
   stay its own and are never touched. Users sync with their password hashes
   and two-factor setup, so one login works on both; admins there keep admin and
   its last admin is never removed. One master per kind of setting; a failing
   sync is mailed to the admins. Stopping leaves everything as it is, editable
   again.
-- **Warm standby** (stack page → Standby → Add standby) — keep a copy of a
+- **Warm standby** (stack page → Standby → Add Standby) — keep a copy of a
   stack on a paired server, refreshed every few minutes (only changes travel; images are pulled
   there ahead of time). That server watches this one: when the stack isn't
   running here, or this server can't be reached, for five minutes, its admins
   get an email (again every six hours while it lasts, and once it's back), and
-  a stale copy is reported too. **Fail over** there (Fleet page, confirmed by
+  a stale copy is reported too. **Fail Over** there (Fleet page, confirmed by
   typing the stack's name) starts the latest copy, publishes its domains and
   ports and repoints them through Cloudflare if chosen, and tells this server
   to stop its own copy — or this server stops it as soon as it's back.
@@ -495,7 +495,7 @@ update or restore they start, is checked first:
   databases, takes a final copy with the databases dumped, and starts the stack
   there — publishing its domains and ports again, and pointing them there
   through Cloudflare if you ask. The original stays here, stopped and marked as
-  moved, until you delete it; **Start here again** undoes the move and stops
+  moved, until you delete it; **Start Here Again** undoes the move and stops
   the copy on the other side. A copy leaves the original running. The data
   travels in a deduplicated, encrypted restic repository the receiving instance
   keeps for each pairing, so moving the same stack again sends only changes.
@@ -513,14 +513,14 @@ update or restore they start, is checked first:
 - **Image update checking** — compares local image digests against the registry
   and badges stacks that have updates. The count is cached on the row so the list
   doesn't make a per-stack registry round trip; a modal shows per-service local
-  vs registry digests with a re-check button, and **Update now** (after a
+  vs registry digests with a re-check button, and **Update Now** (after a
   confirmation naming the services) pulls the new images and recreates them,
   with the live output as for the Update action.
 - **Stack page toolbar** — the stack's actions as icons, grouped (look, run,
   configure, publish or move); each names itself on hover. **Pause** freezes a
   stack's containers in place (`docker compose pause`; the list shows it as
   Paused) and **Resume** carries on where they were.
-- **API keys** (Settings → API keys) — for scripts and dashboards, on
+- **API Keys** (Settings → API Keys) — for scripts and dashboards, on
   `/api/v1` with `Authorization: Bearer <key>` or `X-API-Key: <key>`. Each key
   either reads or also operates, all stacks or the ones chosen for it, and
   can expire (30, 90 or 365 days, or never). A key is shown once when it is
@@ -570,7 +570,7 @@ update or restore they start, is checked first:
 - **Guided Ubuntu installer** — installs Docker, prompts for the admin account,
   domain and stacks directory, writes `.env`, builds or pulls, waits for
   readiness, and optionally configures ufw.
-- **Secure admin panel** — request a certificate for the admin UI itself and
+- **Secure Admin Panel** — request a certificate for the admin UI itself and
   serve it over HTTPS.
 - **docker-socket-proxy overlay** — optional hardening so the raw Docker socket
   isn't mounted.

@@ -156,7 +156,7 @@ const StackAdoptModal = EasyModal.create(({ visible, remove, resolve }: Props) =
 									<tr>
 										<th>Project</th>
 										<th>Status</th>
-										<th>Compose file</th>
+										<th>Compose File</th>
 										<th />
 									</tr>
 								</thead>

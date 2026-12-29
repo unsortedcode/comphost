@@ -36,7 +36,7 @@ export function SiteHeader() {
 					data-bs-target="#navbar-menu"
 					aria-controls="navbar-menu"
 					aria-expanded="false"
-					aria-label="Toggle navigation"
+					aria-label="Toggle Navigation"
 				>
 					<span className="navbar-toggler-icon" />
 				</button>
@@ -72,7 +72,7 @@ export function SiteHeader() {
 								href="/"
 								className="nav-link d-flex lh-1"
 								data-bs-toggle="dropdown"
-								aria-label="Open user menu"
+								aria-label="Open User Menu"
 							>
 								<span
 									className="avatar avatar-sm"

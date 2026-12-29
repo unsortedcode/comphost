@@ -449,7 +449,7 @@ fi
 
 # --- 7. HTTPS for the admin domain ----------------------------------------------
 
-# The same two steps as Settings → Secure admin panel: a Let's Encrypt
+# The same two steps as Settings → Secure Admin Panel: a Let's Encrypt
 # certificate for the domain, and a proxy host sending it to the admin UI.
 ADMIN_HTTPS=""
 if [ "$SECURE_ADMIN" -eq 1 ]; then
@@ -563,7 +563,7 @@ NODE
 				;;
 		esac
 	fi
-	[ -n "$ADMIN_HTTPS" ] || note "You can finish this later in Settings → Secure admin panel."
+	[ -n "$ADMIN_HTTPS" ] || note "You can finish this later in Settings → Secure Admin Panel."
 
 	# Close the plain admin port only once the HTTPS route is confirmed working.
 	if [ -n "$ADMIN_HTTPS" ] && [ "$CLOSE_ADMIN_PORT" -eq 1 ]; then
@@ -622,7 +622,7 @@ EOF
 if [ -n "$ADMIN_HTTPS" ]; then
 	echo "The admin UI is on $ADMIN_HTTPS."
 elif [ -n "${DOMAIN:-}" ]; then
-	echo "Next: point $DOMAIN at ${IP:-this server}, then Settings → Secure admin panel for HTTPS."
+	echo "Next: point $DOMAIN at ${IP:-this server}, then Settings → Secure Admin Panel for HTTPS."
 else
-	echo "Next: point a domain at this server, then Settings → Secure admin panel for HTTPS."
+	echo "Next: point a domain at this server, then Settings → Secure Admin Panel for HTTPS."
 fi

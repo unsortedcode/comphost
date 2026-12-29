@@ -2,7 +2,7 @@
 //
 // The sending side backs the stack up into a restic repository the receiving
 // side keeps for it (routes/peer-repo.js), then asks the receiver to restore
-// that run as a new stack (the same engine as "Restore from backup"). A move
+// that run as a new stack (the same engine as "Restore from Backup"). A move
 // first takes a warm-up run while the stack keeps working, then stops what
 // isn't a database, takes the final run with the databases dumped, and leaves
 // the original stopped and marked as moved until it's deleted — "Start here

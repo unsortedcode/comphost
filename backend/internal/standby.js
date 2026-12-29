@@ -354,7 +354,7 @@ const internalStandby = {
 				await standbyCopyModel.query().patch({ state: "alerted", meta }).where("id", c.id);
 				await internalSettingsSync.notifyAdmins(
 					`${c.source_stack}: ${peer.name} needs attention`,
-					`${why} — for ${Math.round(downFor / 60000)} minutes.\n\nThis server keeps a standby copy of ${c.source_stack}, last refreshed ${c.last_update} (run ${c.last_run_time}). To start it here, open the Fleet page on this server and choose Fail over. Changes made on ${peer.name} since that refresh aren't in the copy.\n\nNothing is started automatically.`,
+					`${why} — for ${Math.round(downFor / 60000)} minutes.\n\nThis server keeps a standby copy of ${c.source_stack}, last refreshed ${c.last_update} (run ${c.last_run_time}). To start it here, open the Fleet page on this server and choose Fail Over. Changes made on ${peer.name} since that refresh aren't in the copy.\n\nNothing is started automatically.`,
 				);
 				logger.warn(`Standby alert: ${why}`);
 			}

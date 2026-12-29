@@ -8,13 +8,17 @@ import { intl, T } from "src/locale";
 import { showEventDetailsModal } from "src/modals";
 import Table from "./Table";
 
-/** Turn "proxy-host" / "api-restart" into "Proxy host" / "API restart". */
-const humanize = (value: string) => {
-	const spaced = value.replace(/[-_]/g, " ").replace(/\bapi\b/g, "API");
-	return spaced.charAt(0).toUpperCase() + spaced.slice(1);
-};
+/** Turn "proxy-host" / "signed-in-from-fleet" into "Proxy Host" / "Signed In from Fleet". */
+const humanize = (value: string) =>
+	value
+		.split(/[-_]/)
+		.map((w) => {
+			if (w === "api" || w === "sso") return w.toUpperCase();
+			return w === "from" || w === "to" ? w : w.charAt(0).toUpperCase() + w.slice(1);
+		})
+		.join(" ");
 
-/** An object type's own label ("Paired instance") where there is one. */
+/** An object type's own label ("Paired Instance") where there is one. */
 const objectLabel = (type: string) => (intl.messages[type] ? intl.formatMessage({ id: type }) : humanize(type));
 
 export default function TableWrapper() {

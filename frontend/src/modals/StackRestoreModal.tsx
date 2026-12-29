@@ -318,6 +318,9 @@ const StackRestoreModal = EasyModal.create(({ visible, remove, resolve, from }: 
 									<span className="text-secondary"> ({domains.join(", ")})</span>
 								) : null}
 							</span>
+							<span className="form-check-description">
+								<T id="restore.exposures.help" />
+							</span>
 						</label>
 						{exposures && (
 							<label className="form-check ms-4">

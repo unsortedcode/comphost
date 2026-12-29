@@ -230,9 +230,15 @@ const BackupPolicyModal = EasyModal.create(
 				))}
 
 				<div className="mt-4">
-					<Check label="backups.notify" checked={policy.notify} onChange={(notify) => set({ notify })} />
+					<Check
+						label="backups.notify"
+						hint="backups.notify.help"
+						checked={policy.notify}
+						onChange={(notify) => set({ notify })}
+					/>
 					<Check
 						label="backups.test-restore"
+						hint="backups.test-restore.help"
 						checked={policy.testRestore}
 						onChange={(testRestore) => set({ testRestore })}
 					/>

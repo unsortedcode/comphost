@@ -166,7 +166,7 @@ const CATEGORIES = {
 			const routes = await smtpRouteModel.query();
 			const nameOf = (id) => upstreams.find((u) => u.id === id)?.name || "";
 			return [
-				...(settings ? [{ key: "settings", name: "Relay settings", data: settings }] : []),
+				...(settings ? [{ key: "settings", name: "Relay Settings", data: settings }] : []),
 				...upstreams.map((u) => ({
 					key: `upstream:${u.name}`,
 					name: `Server ${u.name}`,
@@ -322,7 +322,7 @@ const CATEGORIES = {
 		export: async () => {
 			const row = await settingModel.query().findById("default-site");
 			return row
-				? [{ key: "default-site", name: "Default site", data: { value: row.value, meta: row.meta || {} } }]
+				? [{ key: "default-site", name: "Default Site", data: { value: row.value, meta: row.meta || {} } }]
 				: [];
 		},
 		local: async () => {

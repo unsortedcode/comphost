@@ -151,6 +151,9 @@ const MoveStackModal = EasyModal.create(({ visible, remove, resolve, stackId, st
 								<span className="form-check-label">
 									<T id="move.warmup" />
 								</span>
+								<span className="form-check-description">
+									<T id="move.warmup.help" />
+								</span>
 							</label>
 						)}
 						<label className="form-check">
@@ -176,6 +179,9 @@ const MoveStackModal = EasyModal.create(({ visible, remove, resolve, stackId, st
 								/>
 								<span className="form-check-label">
 									<T id="move.cloudflare" />
+								</span>
+								<span className="form-check-description">
+									<T id="move.cloudflare.help" />
 								</span>
 							</label>
 						)}

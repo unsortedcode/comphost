@@ -212,7 +212,7 @@ router
 
 /**
  * Stacks with saved runs in a target — GET /api/stacks/restore-sources?target_id=
- * (what "Restore from backup" offers).
+ * (what "Restore from Backup" offers).
  */
 router
 	.route("/restore-sources")

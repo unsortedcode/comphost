@@ -38,6 +38,20 @@ export function AreaName({ area }: { area: (typeof SCOPE_AREAS)[number] }) {
 	);
 }
 
+/** What one permission allows, with a warning for the one that hands over the server. */
+export function ScopeText({ scope }: { scope: PeerScope }) {
+	return (
+		<>
+			<T id={`peers.scope.${scope}`} />
+			{scope === "fleet.edit" && (
+				<span className="form-check-description">
+					<T id="peers.scope.fleet.edit.help" />
+				</span>
+			)}
+		</>
+	);
+}
+
 /** Checkboxes, by area, for what one server may do on another. */
 export function ScopePicker({
 	value,
@@ -84,7 +98,9 @@ export function ScopePicker({
 										)
 									}
 								/>
-								<span className="form-check-label small">{describe(s)}</span>
+								<span className="form-check-label small">
+									<ScopeText scope={s} />
+								</span>
 							</label>
 						))}
 					</div>

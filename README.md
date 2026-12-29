@@ -120,7 +120,7 @@ you@server`, then open `http://localhost:81` — and sign in with the email and
 password from `.env`; change the password right away. Admins set up a second
 sign-in step before anything else: an authenticator app works over the tunnel,
 a passkey once the admin panel is on HTTPS (or on `localhost`). Once a domain
-points at the server, **Settings → Secure admin panel** serves it on HTTPS.
+points at the server, **Settings → Secure Admin Panel** serves it on HTTPS.
 
 There is also a guided installer for Ubuntu that installs Docker, prompts for the
 admin account, domain and stacks directory, and waits for readiness — see

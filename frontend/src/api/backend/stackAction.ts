@@ -23,10 +23,10 @@ export async function stackAction(id: number, action: StackAction): Promise<Stac
 /** Human label for each lifecycle action (used in the progress modal). */
 export const stackActionLabels: Record<StackAction, string> = {
 	deploy: "Deploying",
-	down: "Stopping & removing",
+	down: "Stopping & Removing",
 	stop: "Stopping",
 	restart: "Restarting",
 	pause: "Pausing",
 	unpause: "Resuming",
-	update: "Updating (pull & up)",
+	update: "Updating (Pull & Up)",
 };

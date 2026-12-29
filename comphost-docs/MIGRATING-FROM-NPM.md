@@ -133,7 +133,7 @@ Your existing hosts keep working untouched. To start using the new half:
 - **Set up a backup target** (Settings → Backup) before you need one, download
   its recovery kit, and turn on backups for each stack on its page.
 
-- **Mail relay** (Settings → Mail relay) is off until you turn it on. The `smtp`
+- **Mail Relay** (Settings → Mail Relay) is off until you turn it on. The `smtp`
   name it needs on the `comphost` network is added automatically, so your
   compose file doesn't have to change. Adding it reconnects CompHost to that
   network once, which interrupts proxied traffic to stacks for under a second.

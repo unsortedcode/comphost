@@ -186,6 +186,9 @@ export default function SecureAdmin() {
 							<span className="form-check-label">
 								<T id="settings.secure-admin.cloudflare" />
 							</span>
+							<span className="form-check-description">
+								<T id="settings.secure-admin.cloudflare.help" />
+							</span>
 						</label>
 					)}
 					{testResult && <p>{testResult}</p>}

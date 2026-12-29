@@ -99,7 +99,7 @@ export default function RegistriesSettings() {
 							/>
 						</div>
 						<div className="col-md-6 mb-2">
-							<label className="form-label small mb-0">Registry host</label>
+							<label className="form-label small mb-0">Registry Host</label>
 							<input
 								className="form-control form-control-sm"
 								placeholder="ghcr.io (or docker.io, registry.example.com)"
@@ -117,7 +117,7 @@ export default function RegistriesSettings() {
 							/>
 						</div>
 						<div className="col-md-6 mb-2">
-							<label className="form-label small mb-0">Password / token</label>
+							<label className="form-label small mb-0">Password / Token</label>
 							<input
 								type="password"
 								className="form-control form-control-sm"

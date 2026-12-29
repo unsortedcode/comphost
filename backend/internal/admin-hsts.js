@@ -1,6 +1,6 @@
 // HSTS for admin domains set up before 0.21.
 //
-// Since 0.21 the installer and Settings → Secure admin panel turn on HSTS for
+// Since 0.21 the installer and Settings → Secure Admin Panel turn on HSTS for
 // the admin domain's proxy host. Hosts made earlier have it off. This turns it
 // on once, at start, for the admin host only, and only where it's safe: https
 // is forced with a Let's Encrypt certificate (a browser that has seen HSTS
