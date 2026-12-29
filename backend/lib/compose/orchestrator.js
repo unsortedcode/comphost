@@ -15,6 +15,7 @@ import { execFileSync, spawn } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import errs from "../error.js";
 import { acceptedComposeFileNames } from "./constants.js";
 import { parseImage, remoteDigest } from "./registry-digest.js";
 
@@ -93,6 +94,8 @@ export const childEnv = () => ({
 /**
  * Run a docker command, capturing output. Never rejects on a non-zero exit code
  * (that is returned in the result); only rejects if the process cannot spawn.
+ * A missing working folder is one such case: Node reports it as if docker
+ * weren't there ("spawn docker ENOENT"), so it gets an error that says so.
  * @param   {string[]} args
  * @param   {Object}   [opts]
  * @param   {string}   [opts.cwd]
@@ -123,7 +126,10 @@ export const run = (args, opts = {}) =>
 				opts.onData(s);
 			}
 		});
-		child.on("error", (err) => reject(err));
+		child.on("error", (err) => {
+			const noFolder = err.code === "ENOENT" && opts.cwd && !fs.existsSync(opts.cwd);
+			reject(noFolder ? new errs.ValidationError(`The stack's folder is missing: ${opts.cwd}`, err) : err);
+		});
 		child.on("close", (code) => resolve({ exitCode: code ?? -1, stdout, stderr }));
 	});
 
