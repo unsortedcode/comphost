@@ -169,6 +169,11 @@ export default function PeersSettings() {
 													/>
 												</span>
 											)}
+											{p.meta?.sync && !p.meta.sync.ok && (
+												<div className="text-red" style={{ overflowWrap: "anywhere" }}>
+													{p.meta.sync.error || p.meta.sync.failed?.join("; ")}
+												</div>
+											)}
 											{!!p.meta?.sync?.skipped?.length && (
 												<span
 													className="ms-2 text-secondary"

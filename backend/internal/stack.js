@@ -1202,12 +1202,24 @@ const internalStack = {
 			orchestrator.composeContainers().catch(() => []),
 			stackModel.query().where("is_deleted", 0),
 		]);
-		const byDir = new Map(stacks.map((s) => [path.normalize(stackPathOf(s)), s]));
-		const byName = new Map(stacks.map((s) => [s.name, s]));
+		const stackOf = internalStack.finder(stacks);
 		return containers.map((c) => {
-			const stack = (c.workingDir && byDir.get(path.normalize(c.workingDir))) || byName.get(c.project) || null;
+			const stack = stackOf(c);
 			return { ...c, stack_id: stack?.id ?? null, stack_name: stack?.name ?? null };
 		});
+	},
+
+	/**
+	 * Which of these stacks a container belongs to, by what compose labels it
+	 * with: the folder it was started from, else the project's name.
+	 * @param   {Array<Object>} stacks  database rows
+	 * @returns {(labels: {workingDir: string, project: string}) => Object|null}
+	 */
+	finder: (stacks) => {
+		const byDir = new Map(stacks.map((s) => [path.normalize(stackPathOf(s)), s]));
+		const byName = new Map(stacks.map((s) => [s.name, s]));
+		return ({ workingDir, project }) =>
+			(workingDir && byDir.get(path.normalize(workingDir))) || byName.get(project) || null;
 	},
 
 	/**

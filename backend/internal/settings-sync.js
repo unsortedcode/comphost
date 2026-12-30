@@ -24,6 +24,7 @@ import internalAccessList from "./access-list.js";
 import internalAuditLog from "./audit-log.js";
 import internalBackup from "./backup.js";
 import internalCertificate from "./certificate.js";
+import internalObservability from "./observability.js";
 import internalPeer from "./peer.js";
 import internalRegistry from "./registry.js";
 import internalSettingsTransfer from "./settings-transfer.js";
@@ -68,6 +69,7 @@ const REMOVE = {
 	},
 	"access-lists": (access, id) => internalAccessList.delete(access, { id }),
 	certificates: (access, id) => internalCertificate.delete(access, { id }),
+	observability: (access, id) => internalObservability.remove(access, id),
 	users: async (access, id) => {
 		const user = await userModel.query().findById(id);
 		if ((user?.roles || []).includes("admin")) {
@@ -82,6 +84,22 @@ const REMOVE = {
 
 /** The categories a master may sync, as settings-transfer knows them. */
 const categoryKeys = () => internalSettingsTransfer.categories().map((c) => c.key);
+
+/** What every version that syncs knows; one before 1.4.0 doesn't say what it follows. */
+const FIRST_CATEGORIES = [
+	"cloudflare",
+	"registries",
+	"backup-targets",
+	"mail-relay",
+	"access-lists",
+	"certificates",
+	"default-site",
+	"users",
+];
+
+/** Tell a server to follow this one for these kinds of settings. */
+const askToFollow = (peer, categories) =>
+	internalPeer.callOk(peer, "POST", "/api/peer/sync/role", { role: "follower", categories }, `${peer.name} refused`);
 
 /** Export for a follower: the transfer bundle, plus users' password hashes and 2FA. */
 const exportForSync = async (categories) => {
@@ -128,13 +146,16 @@ const internalSettingsSync = {
 		const cats = role === "master" ? (categories || []).filter((c) => categoryKeys().includes(c)) : [];
 		if (role === "master" && !cats.length)
 			throw new errs.ValidationError("Choose at least one kind of setting to sync");
-		await internalPeer.callOk(
-			peer,
-			"POST",
-			"/api/peer/sync/role",
-			{ role: role === "master" ? "follower" : "independent", categories: cats },
-			`${peer.name} refused`,
-		);
+		if (role === "master") await askToFollow(peer, cats);
+		else {
+			await internalPeer.callOk(
+				peer,
+				"POST",
+				"/api/peer/sync/role",
+				{ role: "independent", categories: [] },
+				`${peer.name} refused`,
+			);
+		}
 		await peerModel.query().patch({ role, sync_categories: cats }).where("id", peer.id);
 		await internalAuditLog.add(access, {
 			action: role === "master" ? "sync-started" : "sync-stopped",
@@ -156,23 +177,36 @@ const internalSettingsSync = {
 		const started = Date.now();
 		let status;
 		try {
-			const bundle = await exportForSync(peer.sync_categories || []);
-			const result = await internalPeer.callOk(
-				peer,
-				"POST",
-				"/api/peer/sync/apply",
-				{ bundle },
-				`${peer.name} couldn't apply the sync`,
-				{ timeoutMs: 5 * 60 * 1000 },
-			);
+			const wanted = peer.sync_categories || [];
+			const bundle = await exportForSync(wanted);
+			const send = () =>
+				internalPeer.callOk(
+					peer,
+					"POST",
+					"/api/peer/sync/apply",
+					{ bundle },
+					`${peer.name} couldn't apply the sync`,
+					{ timeoutMs: 5 * 60 * 1000 },
+				);
+			let result = await send();
+			// A kind of setting it didn't know when it was asked to follow. Updated
+			// since, it's asked again; else say so, rather than leave it out quietly.
+			const unknown = (r) => wanted.filter((c) => !(r.following || FIRST_CATEGORIES).includes(c));
+			if (result.following && unknown(result).length) {
+				await askToFollow(peer, wanted);
+				result = await send();
+			}
 			const changed = (result.applied || []).filter((a) => !["same", "kept", "skipped"].includes(a.action));
 			const failed = (result.applied || []).filter((a) => a.action === "failed");
 			const skipped = (result.applied || []).filter((a) => a.action === "skipped");
 			status = {
 				at: stamp(),
-				ok: !failed.length,
+				ok: !failed.length && !unknown(result).length,
 				changed: changed.length,
-				failed: failed.map((f) => `${f.category} ${f.name}: ${f.note}`),
+				failed: [
+					...failed.map((f) => `${f.category} ${f.name}: ${f.note}`),
+					...unknown(result).map((c) => `${c}: ${peer.name} runs a CompHost too old for it. Update it there`),
+				],
 				skipped: skipped.map((f) => `${f.category} ${f.name}`),
 				ms: Date.now() - started,
 			};
@@ -466,7 +500,7 @@ const internalSettingsSync = {
 				},
 			})
 			.where("id", peer.id);
-		return { applied };
+		return { applied, following: peer.sync_categories || [] };
 	},
 
 	/** For the UI: which local settings a master manages (badges, disabled buttons). */

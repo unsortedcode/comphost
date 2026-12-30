@@ -1,4 +1,5 @@
 import {
+	IconActivity,
 	IconArchive,
 	IconArrowsCross,
 	IconBolt,
@@ -97,6 +98,9 @@ const getIcon = (row: AuditLog) => {
 			break;
 		case "webhook":
 			ico = <IconWebhook size={16} className={c} />;
+			break;
+		case "otlp-destination":
+			ico = <IconActivity size={16} className={c} />;
 			break;
 	}
 

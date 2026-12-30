@@ -854,6 +854,9 @@
 	"fleet.alert.drift": {
 		"defaultMessage": "{count, plural, one {# stack was} other {# stacks were}} changed outside CompHost"
 	},
+	"fleet.alert.observability": {
+		"defaultMessage": "Metrics don't reach {name}: {error}"
+	},
 	"fleet.alert.standby": {
 		"defaultMessage": "Standby of {stack}: {peer} isn't answering"
 	},
@@ -1430,6 +1433,126 @@
 	"object.event.viewed-secret-key": {
 		"defaultMessage": "Viewed the encryption key"
 	},
+	"observability.add": {
+		"defaultMessage": "Add Destination"
+	},
+	"observability.auth": {
+		"defaultMessage": "Sign-In"
+	},
+	"observability.auth.basic": {
+		"defaultMessage": "User and Password"
+	},
+	"observability.auth.bearer": {
+		"defaultMessage": "Token (Bearer)"
+	},
+	"observability.auth.none": {
+		"defaultMessage": "None"
+	},
+	"observability.delete": {
+		"defaultMessage": "Delete Destination"
+	},
+	"observability.delete.confirm": {
+		"defaultMessage": "Stop sending metrics to {name}? What is stored there stays."
+	},
+	"observability.docs": {
+		"defaultMessage": "Setup, metrics and example queries"
+	},
+	"observability.edit": {
+		"defaultMessage": "Edit Destination"
+	},
+	"observability.enabled": {
+		"defaultMessage": "Enabled"
+	},
+	"observability.failing": {
+		"defaultMessage": "Failing"
+	},
+	"observability.headers": {
+		"defaultMessage": "Extra Headers"
+	},
+	"observability.headers.help": {
+		"defaultMessage": "Optional, one per line. Stored values show as dots; leave them like that to keep them."
+	},
+	"observability.help": {
+		"defaultMessage": "Pushes how this server and its stacks are doing (processor, memory, disk, network) to an observability stack such as Prometheus and Grafana, every minute, over OTLP."
+	},
+	"observability.host-metrics": {
+		"defaultMessage": "Server Metrics"
+	},
+	"observability.host-metrics.help": {
+		"defaultMessage": "Processor time and load, memory, and how full its disks are."
+	},
+	"observability.last": {
+		"defaultMessage": "last accepted {at}"
+	},
+	"observability.name": {
+		"defaultMessage": "Name"
+	},
+	"observability.none": {
+		"defaultMessage": "Nothing is sent yet. Add the address of your observability stack."
+	},
+	"observability.off": {
+		"defaultMessage": "Off"
+	},
+	"observability.ok": {
+		"defaultMessage": "Sending"
+	},
+	"observability.password": {
+		"defaultMessage": "Password"
+	},
+	"observability.sends": {
+		"defaultMessage": "What to Send"
+	},
+	"observability.stack-metrics": {
+		"defaultMessage": "Stack Metrics"
+	},
+	"observability.stack-metrics.help": {
+		"defaultMessage": "Processor time, memory, network and disk use per container, and what each stack keeps on disk."
+	},
+	"observability.stacks": {
+		"defaultMessage": "Stacks"
+	},
+	"observability.stacks.all": {
+		"defaultMessage": "The metrics of all stacks are sent, future ones included."
+	},
+	"observability.stacks.choose": {
+		"defaultMessage": "Choose Stacks"
+	},
+	"observability.stacks.except": {
+		"defaultMessage": "The metrics of all stacks are sent, future ones included, except: {names}"
+	},
+	"observability.stacks.help": {
+		"defaultMessage": "Take the tick off a stack to leave it out. New stacks take part."
+	},
+	"observability.starting": {
+		"defaultMessage": "Starting"
+	},
+	"observability.status": {
+		"defaultMessage": "Status"
+	},
+	"observability.test": {
+		"defaultMessage": "Send Now and Check"
+	},
+	"observability.test.ok": {
+		"defaultMessage": "Accepted {count, plural, one {# value} other {# values}}."
+	},
+	"observability.token": {
+		"defaultMessage": "Token"
+	},
+	"observability.unencrypted": {
+		"defaultMessage": "This address isn't encrypted (http): the sign-in can be read on the way. Use it only inside your own network."
+	},
+	"observability.url": {
+		"defaultMessage": "Address"
+	},
+	"observability.url.help": {
+		"defaultMessage": "The OTLP address over HTTP, without /v1/metrics. Prometheus's own one ends in /api/v1/otlp."
+	},
+	"observability.username": {
+		"defaultMessage": "User"
+	},
+	"observability.waiting": {
+		"defaultMessage": "{count, plural, one {# push waits} other {# pushes wait}} and will be sent later"
+	},
 	"offline": {
 		"defaultMessage": "Offline"
 	},
@@ -1438,6 +1561,9 @@
 	},
 	"options": {
 		"defaultMessage": "Options"
+	},
+	"otlp-destination": {
+		"defaultMessage": "Observability Destination"
 	},
 	"passkeys.add": {
 		"defaultMessage": "Add a Passkey"
@@ -1513,6 +1639,9 @@
 	},
 	"peers.category.mail-relay": {
 		"defaultMessage": "Mail Relay"
+	},
+	"peers.category.observability": {
+		"defaultMessage": "Observability"
 	},
 	"peers.category.registries": {
 		"defaultMessage": "Registry Logins"
@@ -2116,6 +2245,9 @@
 	},
 	"settings.general.saved": {
 		"defaultMessage": "Saved."
+	},
+	"settings.observability": {
+		"defaultMessage": "Observability"
 	},
 	"settings.peers": {
 		"defaultMessage": "Paired Instances"
@@ -3022,6 +3154,24 @@
 	},
 	"stack.stream.title": {
 		"defaultMessage": "Expose TCP/UDP Port"
+	},
+	"stack.telemetry.help": {
+		"defaultMessage": "Processor time, memory, network and disk use go to the destinations in Settings → Observability."
+	},
+	"stack.telemetry.nowhere": {
+		"defaultMessage": "No destination for stack metrics is set up in Settings → Observability."
+	},
+	"stack.telemetry.off": {
+		"defaultMessage": "An admin left this stack out: its metrics aren't sent to the observability stack."
+	},
+	"stack.telemetry.on": {
+		"defaultMessage": "This stack's metrics are sent to the server's observability stack."
+	},
+	"stack.telemetry.send": {
+		"defaultMessage": "Send This Stack's Metrics"
+	},
+	"stack.telemetry.title": {
+		"defaultMessage": "Observability"
 	},
 	"stack.updates.available": {
 		"defaultMessage": "Update Available"

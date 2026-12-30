@@ -5,6 +5,7 @@ import internalBackup from "./internal/backup.js";
 import internalCertificate from "./internal/certificate.js";
 import internalDrift from "./internal/drift.js";
 import internalIpRanges from "./internal/ip_ranges.js";
+import internalObservability from "./internal/observability.js";
 import internalRegistry from "./internal/registry.js";
 import internalSecrets from "./internal/secrets.js";
 import internalSettingsSync from "./internal/settings-sync.js";
@@ -59,6 +60,7 @@ async function appStart() {
 			internalSettingsSync.initTimer();
 			internalStandby.initTimer();
 			internalWebhook.init();
+			internalObservability.init();
 			internalDrift.initWatch();
 			internalSmtpRelay.init();
 			// Re-apply stored private-registry logins to DOCKER_CONFIG.

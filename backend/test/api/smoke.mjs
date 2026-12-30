@@ -12,6 +12,7 @@ import crypto from "node:crypto";
 import http from "node:http";
 import net from "node:net";
 import os from "node:os";
+import zlib from "node:zlib";
 
 const [BASE = "http://127.0.0.1:81", EMAIL = "admin@example.com", PASSWORD = "changeme"] = process.argv.slice(2);
 const API = `${BASE.replace(/\/$/, "")}/api`;
@@ -461,6 +462,51 @@ await call("DELETE", `/api-keys/${without?.id}`, { token: admin });
 for (const h of [hook, byKey]) if (h.json?.id) await call("DELETE", `/webhooks/${h.json.id}`, { token: admin });
 receiver.closeAllConnections();
 receiver.close();
+
+// --- observability: metrics pushed over OTLP, with a sign-in -------------------------
+const pushes = [];
+const otlp = http.createServer((req, res) => {
+	const chunks = [];
+	req.on("data", (c) => chunks.push(c));
+	req.on("end", () => {
+		const signedIn = req.headers.authorization === `Basic ${Buffer.from("smoke:pä:ss").toString("base64")}`;
+		if (signedIn) pushes.push({ path: req.url, headers: req.headers, body: zlib.gunzipSync(Buffer.concat(chunks)) });
+		res.writeHead(signedIn ? 200 : 401).end();
+	});
+});
+await new Promise((ok) => otlp.listen(0, "0.0.0.0", ok));
+const otlpUrl = `http://${myAddress}:${otlp.address().port}/otlp`;
+const goal = { name: "smoke", url: `${otlpUrl}/v1/metrics`, auth: "basic", username: "smoke", secret: "pä:ss" };
+const place = await call("POST", "/observability/destinations", { token: admin, body: goal });
+check("an admin adds where metrics go", place.json?.url === otlpUrl, why(place));
+check("…and its password isn't shown again", !!place.json && !JSON.stringify(place.json).includes(goal.secret));
+const placeUrl = `/observability/destinations/${place.json?.id}`;
+const pushed = await call("POST", `${placeUrl}/test`, { token: admin });
+check("…they arrive, signed in", pushed.json?.ok === true && pushes.length > 0, pushed.json?.error || why(pushed));
+const push = pushes[0] || { headers: {}, body: Buffer.alloc(0) };
+check(
+	"…as OTLP metrics of this server",
+	push.path === "/otlp/v1/metrics" &&
+		push.headers["content-type"] === "application/x-protobuf" &&
+		["system.memory.limit", "system.cpu.load_average.1m", "system.filesystem.usage", "service.instance.id"].every((s) =>
+			push.body.includes(s),
+		),
+	push.path,
+);
+await call("PUT", placeUrl, { token: admin, body: { secret: "wrong" } });
+const turnedAway = await call("POST", `${placeUrl}/test`, { token: admin });
+check("a wrong password is said", /401/.test(turnedAway.json?.error || ""), why(turnedAway));
+const elsewhere = await call("PUT", placeUrl, { token: admin, body: { url: "http://elsewhere.example/otlp" } });
+check("the password isn't taken along to another server", elsewhere.status === 400, why(elsewhere));
+const toItself = await call("PUT", placeUrl, { token: admin, body: { url: "http://127.0.0.1:3000/", secret: "x" } });
+check("metrics can't go to the server itself", toItself.status === 400, why(toItself));
+if (user) {
+	const peek = await call("GET", "/observability", { token: user });
+	check("only admins see where metrics go", peek.status === 403, why(peek));
+}
+if (place.json?.id) await call("DELETE", placeUrl, { token: admin });
+otlp.closeAllConnections();
+otlp.close();
 
 // --- an admin resets someone's second factor ---------------------------------------
 if (user) {

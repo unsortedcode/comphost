@@ -461,6 +461,7 @@ const runBackup = async (stack, target, o = {}) => {
 				dir: plan.dir,
 				project: plan.project,
 				ignore_services: stack.meta?.ignore_services || [],
+				telemetry: stack.telemetry,
 			},
 			services: plan.services.map(({ container_id, ...s }) => s),
 			mounts: plan.mounts,

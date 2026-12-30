@@ -679,6 +679,8 @@ const internalRestore = {
 				}),
 				status: 0,
 				owner_user_id: ownerUserId || access.token.getUserId(1),
+				// Left out of the metrics there: left out here too.
+				telemetry: manifest.stack.telemetry === "off" ? "off" : "on",
 				meta: {
 					...(meta || {}),
 					restored_from: { stack: sourceStack, run: runTime, target: target.name },

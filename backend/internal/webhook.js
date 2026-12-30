@@ -12,18 +12,14 @@
 // notices by itself (a stack that went down, a full disk, a new image, an
 // expiring certificate) is looked for here every minute, if a webhook asks.
 import { createHmac, randomBytes, randomUUID } from "node:crypto";
-import dns from "node:dns";
 import fs from "node:fs";
-import http from "node:http";
-import https from "node:https";
-import net from "node:net";
 import os from "node:os";
-import { ProxyAgent } from "proxy-agent";
 import Access from "../lib/access.js";
 import { isBusy } from "../lib/compose/busy.js";
 import orchestrator from "../lib/compose/orchestrator.js";
 import errs from "../lib/error.js";
 import { listen } from "../lib/events.js";
+import { checkUrl, post } from "../lib/outbound.js";
 import { global as logger } from "../logger.js";
 import apiKeyModel from "../models/api_key.js";
 import certificateModel from "../models/certificate.js";
@@ -85,83 +81,9 @@ const internalAccess = async () => {
 	return access;
 };
 
-// --- where a webhook may go -----------------------------------------------------
+// --- where a webhook goes ---------------------------------------------------------
 
-/**
- * This container itself, link-local (cloud metadata) and multicast. Other
- * private addresses are fine: receivers often live on the same network.
- */
-const blocked = new net.BlockList();
-blocked.addSubnet("0.0.0.0", 8);
-blocked.addSubnet("127.0.0.0", 8);
-blocked.addSubnet("169.254.0.0", 16);
-blocked.addSubnet("224.0.0.0", 4);
-blocked.addAddress("::", "ipv6");
-blocked.addAddress("::1", "ipv6");
-blocked.addSubnet("fe80::", 10, "ipv6");
-blocked.addSubnet("ff00::", 8, "ipv6");
-const isBlocked = (ip) => blocked.check(ip, net.isIPv6(ip) ? "ipv6" : "ipv4");
-
-/** dns.lookup that refuses those addresses, so a name can't lead there either. */
-const safeLookup = (host, options, done) => {
-	dns.lookup(host, { ...options, all: true }, (err, list) => {
-		if (err) return done(err);
-		const bad = list.find((a) => isBlocked(a.address));
-		if (bad) return done(new Error(`${host} leads to ${bad.address}, where webhooks can't go`));
-		return options.all ? done(null, list) : done(null, list[0].address, list[0].family);
-	});
-};
-
-const checkUrl = (value) => {
-	const text = String(value || "").trim();
-	let url;
-	try {
-		url = new URL(text);
-	} catch {
-		throw new errs.ValidationError("Enter the whole URL, like https://example.com/hook");
-	}
-	if (!["https:", "http:"].includes(url.protocol)) {
-		throw new errs.ValidationError("The URL must start with https:// or http://");
-	}
-	if (text.length > 2000) throw new errs.ValidationError("The URL is too long");
-	const host = url.hostname.replace(/^\[|\]$/g, "");
-	if (host === "localhost" || (net.isIP(host) && isBlocked(host))) {
-		throw new errs.ValidationError(
-			`${host} is CompHost's own container. Use an address other machines or containers can reach`,
-		);
-	}
-	return text;
-};
-
-const behindProxy = () =>
-	["HTTPS_PROXY", "HTTP_PROXY", "ALL_PROXY"].some((n) => process.env[n] || process.env[n.toLowerCase()]);
-
-/** POST and give back the status code. Redirects aren't followed. */
-const post = (url, headers, body) =>
-	new Promise((resolve, reject) => {
-		const target = new URL(checkUrl(url));
-		const req = (target.protocol === "https:" ? https : http).request(
-			target,
-			{
-				method: "POST",
-				headers: { ...headers, "Content-Length": Buffer.byteLength(body) },
-				lookup: safeLookup,
-				agent: behindProxy() ? new ProxyAgent() : false,
-				signal: AbortSignal.timeout(TIMEOUT_MS),
-			},
-			(res) => {
-				resolve(res.statusCode);
-				res.on("error", () => null);
-				res.destroy();
-			},
-		);
-		req.on("error", (err) =>
-			reject(
-				err.name === "TimeoutError" || err.code === "ABORT_ERR" ? new Error("No answer in 10 seconds") : err,
-			),
-		);
-		req.end(body);
-	});
+const checkHookUrl = (value) => checkUrl(value, "https://example.com/hook");
 
 const newSecret = () => `whsec_${randomBytes(32).toString("base64")}`;
 
@@ -213,17 +135,18 @@ const attempt = async (delivery, { once = false } = {}) => {
 	} else {
 		const timestamp = String(nowSec());
 		try {
-			patch.status_code = await post(
-				hook.url,
-				{
+			const answer = await post(checkHookUrl(hook.url), {
+				headers: {
 					"Content-Type": "application/json",
 					"User-Agent": `CompHost/${pjson.version}`,
 					"webhook-id": delivery.message_id,
 					"webhook-timestamp": timestamp,
 					"webhook-signature": sign(hook.secret, delivery.message_id, timestamp, delivery.body),
 				},
-				delivery.body,
-			);
+				body: delivery.body,
+				timeoutMs: TIMEOUT_MS,
+			});
+			patch.status_code = answer.status;
 			if (patch.status_code < 200 || patch.status_code > 299) {
 				patch.error =
 					patch.status_code >= 300 && patch.status_code < 400
@@ -731,7 +654,7 @@ const clean = async (d, key) => {
 	}
 	return {
 		name,
-		url: checkUrl(d.url),
+		url: checkHookUrl(d.url),
 		events: Object.keys(EVENTS).filter((e) => events.includes(e)),
 		stacks,
 		storage_percent: percent,

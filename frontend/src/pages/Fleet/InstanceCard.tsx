@@ -55,6 +55,12 @@ const alertsOf = (i: FleetInstance) => {
 			});
 		}
 	}
+	for (const d of i.observability?.failing || []) {
+		out.push({
+			level: "yellow",
+			text: <T id="fleet.alert.observability" data={{ name: d.name, error: d.error || "" }} />,
+		});
+	}
 	if (down) out.push({ level: "yellow", text: <T id="fleet.alert.down" data={{ count: down }} /> });
 	if (drift) out.push({ level: "yellow", text: <T id="fleet.alert.drift" data={{ count: drift }} /> });
 	if (updates) out.push({ level: "yellow", text: <T id="fleet.alert.updates" data={{ count: updates }} /> });

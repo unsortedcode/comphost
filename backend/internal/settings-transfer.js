@@ -13,6 +13,7 @@ import { global as logger } from "../logger.js";
 import accessListModel from "../models/access_list.js";
 import backupTargetModel from "../models/backup_target.js";
 import certificateModel from "../models/certificate.js";
+import otlpDestinationModel from "../models/otlp_destination.js";
 import registryCredentialModel from "../models/registry_credential.js";
 import settingModel from "../models/setting.js";
 import smtpRouteModel from "../models/smtp_route.js";
@@ -65,6 +66,19 @@ const PERMISSION_FIELDS = [
 	"stack_max_cpus",
 	"stack_max_containers",
 ];
+
+/** An observability destination, as it's the same on every server. */
+const destinationPortable = (d) => ({
+	name: d.name,
+	url: d.url,
+	auth: d.auth,
+	username: d.username,
+	secret: d.secret,
+	headers: d.headers,
+	send_host: bool(d.send_host),
+	send_stacks: bool(d.send_stacks),
+	enabled: bool(d.enabled),
+});
 
 /**
  * Each category: what it's called, how to export its items, find the local
@@ -155,6 +169,28 @@ const CATEGORIES = {
 				meta: {},
 			});
 			await ctx.audit("created", "backup-target", row.id, { name: row.name, type: row.type });
+		},
+	},
+
+	observability: {
+		help: "Where metrics are sent, with the sign-in (each server sends its own; stacks left out are each server's choice)",
+		rename: true,
+		export: async () =>
+			(await otlpDestinationModel.query()).map((d) => ({
+				key: d.name,
+				name: d.name,
+				data: destinationPortable(d),
+			})),
+		local: async (item) => otlpDestinationModel.query().where("name", item.key).first(),
+		compare: (item, local) => same(destinationPortable(item.data), destinationPortable(local)),
+		apply: async (item, local, choice, ctx) => {
+			const values = destinationPortable(item.data);
+			if (local && choice === "replace") {
+				await otlpDestinationModel.query().patch(values).where("id", local.id);
+				return;
+			}
+			const row = await otlpDestinationModel.query().insertAndFetch({ ...values, name: ctx.newName(item) });
+			await ctx.audit("created", "otlp-destination", row.id, { name: row.name });
 		},
 	},
 

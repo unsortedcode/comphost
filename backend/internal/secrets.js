@@ -9,6 +9,7 @@ import authModel from "../models/auth.js";
 import backupTargetModel from "../models/backup_target.js";
 import certificateModel from "../models/certificate.js";
 import comphostSettingModel from "../models/comphost_setting.js";
+import otlpDestinationModel from "../models/otlp_destination.js";
 import peerModel from "../models/peer.js";
 import registryCredentialModel from "../models/registry_credential.js";
 import smtpUpstreamModel from "../models/smtp_upstream.js";
@@ -23,6 +24,7 @@ const SEALED = [
 	{ model: peerModel, columns: ["their_key"], paths: { meta: ["repo_password"] } },
 	{ model: smtpUpstreamModel, columns: ["password"] },
 	{ model: webhookModel, columns: ["url", "secret"] },
+	{ model: otlpDestinationModel, columns: ["secret", "headers"] },
 	{ model: registryCredentialModel, columns: ["secret"] },
 	{ model: accessListAuthModel, columns: ["password"] },
 	{ model: standbyCopyModel, paths: { options: ["repo_password"] } },

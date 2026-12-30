@@ -53,6 +53,7 @@ import MailCard from "./MailCard";
 import PolicyCard from "./PolicyCard";
 import StandbyCard from "./StandbyCard";
 import { StackStatus } from "./Table";
+import TelemetryCard from "./TelemetryCard";
 
 /** What the drift watch found — problems first, then repairs, then info. */
 function DriftCard({
@@ -393,6 +394,8 @@ function StackDetail() {
 			{!!moveTargets.data?.length && <StandbyCard stackId={id} stackName={stack.name} peers={moveTargets.data} />}
 
 			<MailCard stackId={id} />
+
+			<TelemetryCard stackId={id} />
 
 			<PolicyCard stackId={id} />
 

@@ -6,7 +6,6 @@
 // helper container — the paths are the Docker host's — in the background, one
 // at a time, since a big folder can take a while. Both are cached.
 import fs from "node:fs";
-import path from "node:path";
 import orchestrator from "../lib/compose/orchestrator.js";
 import errs from "../lib/error.js";
 import { global as logger } from "../logger.js";
@@ -20,7 +19,7 @@ import internalStackAccess from "./stack-access.js";
 const CACHE_MS = 10 * 60 * 1000;
 const BIND_CACHE_MS = 60 * 60 * 1000;
 
-let cache = null; // { at, data }
+let cache = null; // { at, data, containerFiles }
 let building = null;
 /** host path → { bytes, at } */
 const bindSizes = new Map();
@@ -93,12 +92,16 @@ const build = async () => {
 	const ids = idsOut.split("\n").filter(Boolean);
 	const containers = ids.length ? JSON.parse(await runJson(["inspect", "--format", "json", ...ids])) : [];
 
-	const byDir = new Map(stacks.map((s) => [path.normalize(internalStack.pathOf(s)), s]));
 	const byName = new Map(stacks.map((s) => [s.name, s]));
-	const stackOfLabels = (labels = {}) => {
-		const dir = labels["com.docker.compose.project.working_dir"];
-		return (dir && byDir.get(path.normalize(dir))) || byName.get(labels["com.docker.compose.project"]) || null;
-	};
+	const stackOf = internalStack.finder(stacks);
+	const stackOfLabels = (labels = {}) =>
+		stackOf({
+			workingDir: labels["com.docker.compose.project.working_dir"],
+			project: labels["com.docker.compose.project"],
+		});
+	/** What each container wrote outside its volumes and folders. */
+	const containerFiles = [];
+	const writtenBy = new Map((df.Containers || []).map((c) => [c.ID, parseSize(c.Size)]));
 	const backedUp = new Set(policies.map((p) => p.stack_id));
 
 	const volumes = new Map();
@@ -113,6 +116,9 @@ const build = async () => {
 			stack_id: stack?.id ?? null,
 			stack_name: stack?.name ?? null,
 		};
+		if (stack && writtenBy.has(c.Id)) {
+			containerFiles.push({ name: user.name, stack_id: stack.id, size: writtenBy.get(c.Id) });
+		}
 		for (const m of c.Mounts || []) {
 			if (m.Type === "volume" && m.Name) {
 				const v = volumes.get(m.Name) || { containers: [] };
@@ -193,6 +199,7 @@ const build = async () => {
 	}
 	const sum = (arr, key = "Size") => arr.reduce((n, x) => n + (parseSize(x[key]) || 0), 0);
 	return {
+		containerFiles,
 		rows,
 		totals: {
 			volumes: rows.filter((r) => r.kind === "volume").reduce((n, r) => n + (r.size || 0), 0),
@@ -210,8 +217,8 @@ const load = async (refresh) => {
 	if (!refresh && cache && Date.now() - cache.at < CACHE_MS) return cache;
 	if (!building) {
 		building = build()
-			.then((data) => {
-				cache = { at: Date.now(), data };
+			.then(({ containerFiles, ...data }) => {
+				cache = { at: Date.now(), data, containerFiles };
 				return cache;
 			})
 			.finally(() => {
@@ -255,8 +262,9 @@ const internalVolumes = {
 	},
 
 	/**
-	 * Every row as last measured, folder sizes included — never waits, like
-	 * cachedTotals: null until the first measurement is done.
+	 * Every row as last measured, folder sizes included, and what stacks'
+	 * containers wrote outside them — never waits, like cachedTotals: null until
+	 * the first measurement is done.
 	 */
 	cachedRows: () => {
 		if (!cache || Date.now() - cache.at >= CACHE_MS) load(false).catch(() => null);
@@ -267,6 +275,7 @@ const internalVolumes = {
 				const known = r.kind === "bind" ? bindSizes.get(r.name) : null;
 				return known ? { ...r, size: known.bytes } : r;
 			}),
+			containers: cache.containerFiles,
 		};
 	},
 

@@ -6,6 +6,7 @@ import BackupSettings from "./BackupSettings";
 import CloudflareSettings from "./CloudflareSettings";
 import DefaultSite from "./DefaultSite";
 import GeneralSettings from "./GeneralSettings";
+import ObservabilitySettings from "./ObservabilitySettings";
 import PeersSettings from "./PeersSettings";
 import RegistriesSettings from "./RegistriesSettings";
 import SecureAdmin from "./SecureAdmin";
@@ -20,6 +21,7 @@ const TABS = [
 	{ key: "sso", label: "settings.sso", Component: SsoSettings },
 	{ key: "api-keys", label: "settings.api-keys", Component: ApiKeysSettings },
 	{ key: "webhooks", label: "settings.webhooks", Component: WebhooksSettings },
+	{ key: "observability", label: "settings.observability", Component: ObservabilitySettings },
 	{ key: "cloudflare", label: "settings.cloudflare", Component: CloudflareSettings },
 	{ key: "registries", label: "settings.registries", Component: RegistriesSettings },
 	{ key: "smtp", label: "settings.smtp", Component: SmtpSettings },

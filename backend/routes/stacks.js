@@ -6,6 +6,7 @@ import express from "express";
 import internalBackup from "../internal/backup.js";
 import internalComposePolicy from "../internal/compose-policy.js";
 import internalDrift from "../internal/drift.js";
+import internalObservability from "../internal/observability.js";
 import internalRestore from "../internal/restore.js";
 import internalSmtpRelay from "../internal/smtp-relay.js";
 import internalSnapshot, { MODES as SNAPSHOT_MODES } from "../internal/snapshot.js";
@@ -600,6 +601,38 @@ router
 							enabled: { type: "boolean" },
 							senders: { type: "array", maxItems: 50, items: { type: "string", maxLength: 254 } },
 						},
+					},
+					req.body,
+				),
+			),
+		),
+	);
+
+/**
+ * Whether its metrics go to the observability stack — GET /api/stacks/123/telemetry
+ * (anyone who sees the stack), PUT { enabled } (admins).
+ */
+router
+	.route("/:stack_id/telemetry")
+	.options((_, res) => res.sendStatus(204))
+	.all(jwtdecode())
+	.get(
+		answer(async (req, res) => {
+			const id = parseId(req.params.stack_id);
+			await internalStackAccess.require(res.locals.access, id, "viewer");
+			return internalObservability.stack(id);
+		}),
+	)
+	.put(
+		answer(async (req, res) =>
+			internalObservability.setStack(
+				res.locals.access,
+				parseId(req.params.stack_id),
+				await validator(
+					{
+						additionalProperties: false,
+						required: ["enabled"],
+						properties: { enabled: { type: "boolean" } },
 					},
 					req.body,
 				),
