@@ -1,14 +1,16 @@
 # Observability
 
 CompHost can push how its server and its stacks are doing to an observability
-stack such as Prometheus and Grafana: processor, memory, disks and network,
-every minute, over OTLP (the OpenTelemetry protocol). Nothing has to be
-installed on the server, and no port has to be opened on it.
+stack such as Prometheus, Loki and Grafana: processor, memory, disks and network
+every minute, and what the stacks log as it's written. It uses OTLP (the
+OpenTelemetry protocol). Nothing has to be installed on the server, and no port
+has to be opened on it.
 
 - [Set it up](#set-it-up)
 - [Several servers](#several-servers)
-- [Leave stacks out](#leave-stacks-out)
+- [What each stack sends](#what-each-stack-sends)
 - [Metrics](#metrics)
+- [Logs](#logs)
 - [Example queries](#example-queries)
 - [When the destination is down](#when-the-destination-is-down)
 - [Limits](#limits)
@@ -18,16 +20,20 @@ installed on the server, and no port has to be opened on it.
 ## Set it up
 
 **Settings → Observability → Add Destination.** Enter the address and how to sign
-in, and choose **Server Metrics**, **Stack Metrics** or both. **Send Now and
-Check** in the list sends the current figures right away and says what the other
-side answered.
+in, and choose what goes there: **Server Metrics**, **Stack Metrics**, **Stack
+Logs**. **Send Now and Check** in the list sends the current figures and a test
+line right away and says what the other side answered.
 
-The address is the OTLP one over HTTP, without `/v1/metrics`:
+If metrics and logs go to different places, such as Prometheus and Loki, add
+both, each with what it takes.
+
+The address is the OTLP one over HTTP, without `/v1/metrics` or `/v1/logs`:
 
 | Destination | Address | Sign-in |
 |---|---|---|
 | Prometheus | `https://prometheus.example.com/api/v1/otlp` | As in its `web.yml`, or in the proxy in front of it |
-| Grafana Cloud | `https://otlp-gateway-<region>.grafana.net/otlp` | User: the instance ID. Password: an access policy token that may write metrics |
+| Loki | `https://loki.example.com/otlp` | As in the proxy in front of it; Loki has none of its own. With tenants, also the extra header `X-Scope-OrgID: <tenant>` |
+| Grafana Cloud | `https://otlp-gateway-<region>.grafana.net/otlp` | User: the instance ID. Password: an access policy token that may write metrics and logs |
 | Grafana Mimir | `https://mimir.example.com/otlp` | User and password; with tenants, also the extra header `X-Scope-OrgID: <tenant>` |
 | OpenTelemetry Collector, Grafana Alloy | `https://collector.example.com:4318` | As set up in its receiver |
 
@@ -41,8 +47,12 @@ basic_auth_users:
   comphost: $2y$10$...
 ```
 
-- Use `https://` outside your own network. With `http://` the password can be
-  read on the way.
+Loki 3 takes OTLP as it comes. An older configuration needs
+`allow_structured_metadata: true` and a schema of version 13 with the `tsdb`
+index.
+
+- Use `https://` outside your own network. With `http://` the password and the
+  logs can be read on the way.
 - An observability stack that runs on the same server can be reached by its
   container name, such as `http://prometheus:9090/api/v1/otlp`, when it shares a
   Docker network with CompHost. `localhost` is CompHost's own container and is
@@ -65,21 +75,37 @@ they are read-only; a destination a server has of its own stays as it is.
   **Settings → General**, or the Docker host's name if that's empty, so give each
   server a name of its own. After a change of name the figures go on under the
   new one.
-- The other servers need CompHost 1.4.0 or later. An older one is named under
-  **Paired Instances** until it's updated, and then gets the destinations by
-  itself.
-- **Fleet** shows which server can't deliver its metrics.
-- Which stacks are left out isn't copied: each server has its own stacks.
+- The other servers need CompHost 1.4.0 or later for metrics and 1.5.0 for logs.
+  Update them before you add a destination for logs: 1.4.0 takes it for one
+  without anything to send and says it fails. Once updated, they send by
+  themselves.
+- **Fleet** shows which server can't deliver.
+- What each stack sends isn't copied: each server has its own stacks.
 
 ---
 
-## Leave stacks out
+## What each stack sends
 
-The metrics of all stacks are sent, also of those you add later. An admin can
-leave one out on its page (**Observability → Send This Stack's Metrics**), or
-several under **Settings → Observability → Choose Stacks**. The choice goes along
-when the stack is moved, copied, restored as a new one or taken over by a
-standby. What was sent before stays at the destination.
+All stacks send their metrics and logs, also those you add later. An admin can
+change that for one on its page (**Observability**), or for several under
+**Settings → Observability → Choose What Stacks Send**:
+
+| | |
+|---|---|
+| **Metrics and Logs** | Everything a destination takes. The default |
+| **Metrics Only** | Its logs stay here |
+| **Nothing** | It's left out |
+
+The choice goes along when the stack is moved, copied, restored as a new one or
+taken over by a standby. What was sent before stays at the destination. What a
+stack writes while its logs aren't sent isn't sent later either.
+
+**The stack that receives the logs** (Loki itself, or the collector in front of
+it, when CompHost runs it too) only sends its metrics unless you choose otherwise:
+its own logs would make each line sent write the next one. CompHost knows it by
+the destination's address: a domain of a proxy host here, or the name or address of
+one of its containers. If the address is the server's own IP, set that stack to
+**Metrics Only** yourself.
 
 ---
 
@@ -129,6 +155,33 @@ every hour; in between the last figure is sent.
 
 ---
 
+## Logs
+
+Every line the containers of your stacks write to their output arrives within
+about five seconds, whichever log driver they use. Sending starts with the lines
+written after you switched it on.
+
+Loki makes these labels of what CompHost sends:
+
+| Label | |
+|---|---|
+| `service_namespace` | The stack |
+| `service_name` | The service in its compose file |
+| `container_name` | The container |
+| `service_instance_id` | The server, as `instance` in Prometheus |
+
+`log_iostream` (`stdout` or `stderr`) is in each line's structured metadata, and
+Loki adds the level it finds in the line as `detected_level`.
+
+- **Private data:** logs can contain passwords and personal data. They leave the
+  server, and everyone who can read them in Grafana sees them.
+- A line longer than 250 KB is cut, because Loki refuses it otherwise. Empty lines
+  aren't sent.
+- Each line is an entry of its own, also those of a stack trace.
+- Containers with the log driver `none` have nothing to send.
+
+---
+
 ## Example queries
 
 For Prometheus (PromQL), for example in a Grafana panel:
@@ -163,14 +216,42 @@ max_over_time(system_uptime_seconds[1d]) unless system_uptime_seconds
 
 `rate()` needs at least two values, so give it 5 minutes or more.
 
+For Loki (LogQL):
+
+```logql
+# Everything a stack writes
+{service_namespace="shop"}
+
+# One service on one server, only errors
+{service_instance_id="alpha", service_namespace="shop", service_name="web"} | detected_level="error"
+
+# What containers write to stderr
+{service_namespace="shop"} | log_iostream="stderr"
+
+# Lines per second of each stack
+sum by (service_instance_id, service_namespace) (rate({service_namespace!=""}[5m]))
+```
+
 ---
 
 ## When the destination is down
 
-CompHost keeps the figures of the last 30 minutes and sends them, in order, once
-the destination answers again. What's older is dropped. It tries again after half
-a minute and then less often, at most every five minutes, or when the destination
-asks it to.
+**Metrics:** CompHost keeps the figures of the last 30 minutes and sends them, in
+order, once the destination answers again. What's older is dropped. What it
+refuses for good, such as a wrong password, isn't sent again.
+
+**Logs** wait where Docker keeps them. Once the destination takes lines again,
+CompHost goes on from the last one it accepted, up to a day back, also after a
+restart of CompHost. That includes a wrong password or address: correct it, and
+what was written meanwhile is sent. Lines are lost when Docker has discarded them:
+
+- A container that's replaced takes its log with it. An update or a changed compose
+  file does that.
+- Docker keeps a limited size per container, depending on its log driver's
+  settings (`local`: 100 MB, `json-file`: no limit unless you set one).
+
+It tries again after some seconds and then less often, at most every five minutes,
+or when the destination asks it to.
 
 The list in **Settings → Observability** says when it last worked and why it fails. After
 three minutes the server is also marked in **Fleet**.
@@ -179,11 +260,11 @@ three minutes the server is also marked in **Fleet**.
 
 ## Limits
 
-- Logs aren't sent yet.
 - Only OTLP over HTTP, not over gRPC.
 - Only the disks CompHost can see: Docker's, and those with the stacks folder and
   CompHost's data. Other disks of the server, such as a mounted NAS, aren't
   measured; a folder on them that a stack mounts is, in that stack's storage.
-- Only containers of stacks in CompHost, and only while they run.
+- Only containers of stacks in CompHost, and not those of a `docker compose run`.
+  Metrics come only from those that run.
 - With the [docker-socket-proxy overlay](FEATURES.md) the storage per stack is
   missing: it doesn't let CompHost ask Docker for it.

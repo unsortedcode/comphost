@@ -6,12 +6,12 @@ import now from "./now_helper.js";
 
 Model.knex(db());
 
-const boolFields = ["send_host", "send_stacks", "enabled"];
+const boolFields = ["send_host", "send_stacks", "send_logs", "enabled"];
 
 /** Sealed in the database (lib/secrets.js). `headers`: one "Name: value" per line. */
 const SECRET_COLUMNS = ["secret", "headers"];
 
-/** Where metrics are pushed (internal/observability.js). */
+/** Where metrics and logs are pushed (internal/observability.js). */
 class OtlpDestination extends Model {
 	$beforeInsert() {
 		this.created_on = now();

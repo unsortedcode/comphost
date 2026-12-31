@@ -25,7 +25,7 @@ import pjson from "../package.json" with { type: "json" };
 import internalAuditLog from "./audit-log.js";
 import internalBackup from "./backup.js";
 import internalDrift from "./drift.js";
-import internalPeer, { cleanPeerName } from "./peer.js";
+import internalPeer from "./peer.js";
 import internalSnapshot from "./snapshot.js";
 import internalStack from "./stack.js";
 import internalVolumes from "./volumes.js";
@@ -295,25 +295,9 @@ const internalFleet = {
 				(err) => ({ err }),
 			),
 		]);
-		const fresh = Array.isArray(hello?.scopes) ? hello.scopes : null;
-		if (fresh && JSON.stringify(fresh) !== JSON.stringify(p.meta?.granted ?? null)) {
-			await peerModel
-				.query()
-				.patch({ meta: { ...(p.meta || {}), granted: fresh } })
-				.where("id", p.id)
-				.catch(() => null);
-		}
-		const granted = fresh ?? p.meta?.granted ?? null;
-		// The name its admin gave it there, as a connection test takes it: a
-		// server named after pairing would otherwise keep showing its address.
-		const name = hello?.name ? cleanPeerName(hello.name) : p.name;
-		if (name !== p.name) {
-			await peerModel
-				.query()
-				.patch({ name })
-				.where("id", p.id)
-				.catch(() => null);
-		}
+		const known = (hello && (await internalPeer.noteHello(p, hello).catch(() => null))) || p;
+		const granted = known.meta?.granted ?? null;
+		const name = known.name;
 		const base = { peer_id: p.id, url: p.url, role: p.role || "independent", granted, name };
 		if (summary.err) {
 			const error =

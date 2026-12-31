@@ -51,6 +51,13 @@ router
 	.all(jwtdecode())
 	.get(answer((_, res) => internalPeer.list(res.locals.access)));
 
+/** POST /api/peers/refresh — the same, once every peer was asked for its name, version and permissions */
+router
+	.route("/refresh")
+	.options((_, res) => res.sendStatus(204))
+	.all(jwtdecode())
+	.post(answer((_, res) => internalPeer.refresh(res.locals.access)));
+
 /** PUT /api/peers/self { name } — how other instances show this one */
 router
 	.route("/self")

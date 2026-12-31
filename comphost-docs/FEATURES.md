@@ -542,14 +542,18 @@ update or restore they start, is checked first:
   listed with how they went. Can be managed through the API by keys with that
   right. A webhook stops with the admin, or the API key, that made it. Events,
   message format and checking the signature: [WEBHOOKS.md](WEBHOOKS.md).
-- **Observability** (Settings → Observability) — pushes metrics to Prometheus,
-  Grafana Cloud, an OpenTelemetry Collector and the like over OTLP, every
-  minute: the server's processor, load, memory and disks, and processor time,
-  memory, network, disk use and storage of each stack. Sign-in with user and
-  password, a token or extra headers. All stacks take part unless an admin
-  leaves one out. Destinations can be kept in sync to other servers; Fleet
-  shows a server that can't deliver. An outage of up to 30 minutes leaves no
-  gap. Setup, metrics and queries: [OBSERVABILITY.md](OBSERVABILITY.md).
+- **Observability** (Settings → Observability) — pushes metrics and logs to
+  Prometheus, Loki, Grafana Cloud, an OpenTelemetry Collector and the like over
+  OTLP. Every minute: the server's processor, load, memory and disks, and
+  processor time, memory, network, disk use and storage of each stack. Within
+  seconds: every line the stacks' containers write, with stack, service,
+  container and server as labels. Sign-in with user and password, a token or
+  extra headers. All stacks take part; an admin can set one to metrics only or
+  leave it out, and the stack that receives the logs doesn't send its own.
+  Destinations can be kept in sync to other servers; Fleet shows a server that
+  can't deliver. After an outage, metrics of up to 30 minutes and logs of up to
+  a day are sent later. Setup, metrics, logs and queries:
+  [OBSERVABILITY.md](OBSERVABILITY.md).
 - **Private registry logins** — validated via `docker login` and persisted to a
   shared `DOCKER_CONFIG`, so stack pulls and update checks authenticate.
 - **Audit log** — stack lifecycle, expose, backup, shell and log-view events with

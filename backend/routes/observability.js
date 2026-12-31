@@ -1,7 +1,7 @@
-// /api/observability — admins manage where metrics are sent, and which stacks
-// are left out (internal/observability.js).
+// /api/observability — admins manage where metrics and logs are sent, and what
+// each stack sends (internal/observability.js).
 import express from "express";
-import internalObservability from "../internal/observability.js";
+import internalObservability, { STACK_SENDS } from "../internal/observability.js";
 import jwtdecode from "../lib/express/jwt-decode.js";
 import validator from "../lib/validator/index.js";
 import { debug, express as logger } from "../logger.js";
@@ -23,9 +23,9 @@ router
 	.all(jwtdecode())
 	.get(answer((access) => internalObservability.get(access)));
 
-/** Leave out these stacks; every other one takes part */
+/** What these stacks send; the others stay as they are */
 router
-	.route("/left-out")
+	.route("/stacks")
 	.options((_, res) => res.sendStatus(204))
 	.all(jwtdecode())
 	.put(
@@ -34,11 +34,25 @@ router
 				{
 					additionalProperties: false,
 					required: ["stacks"],
-					properties: { stacks: { type: "array", maxItems: 10000, items: { type: "integer", minimum: 1 } } },
+					properties: {
+						stacks: {
+							type: "array",
+							maxItems: 10000,
+							items: {
+								type: "object",
+								additionalProperties: false,
+								required: ["id", "sends"],
+								properties: {
+									id: { type: "integer", minimum: 1 },
+									sends: { type: "string", enum: STACK_SENDS },
+								},
+							},
+						},
+					},
 				},
 				req.body,
 			);
-			return internalObservability.setLeftOut(access, stacks);
+			return internalObservability.setStacks(access, stacks);
 		}),
 	);
 
@@ -55,7 +69,7 @@ router
 	.put(answer((access, req) => internalObservability.update(access, req.params.destination_id, req.body || {})))
 	.delete(answer((access, req) => internalObservability.remove(access, req.params.destination_id)));
 
-/** Send the figures of right now and say how it went */
+/** Send the figures of right now and a line of log, and say how it went */
 router
 	.route("/destinations/:destination_id/test")
 	.options((_, res) => res.sendStatus(204))

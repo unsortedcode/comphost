@@ -106,10 +106,10 @@
     nan "^2.19.0"
     prebuild-install "^7.1.2"
 
-"@isaacs/nonrecursive-glob-match@^1.1.10":
-  version "1.1.10"
-  resolved "https://registry.yarnpkg.com/@isaacs/nonrecursive-glob-match/-/nonrecursive-glob-match-1.1.10.tgz#b3087b177b0e6530bdfc550cd26a56e1ed18d338"
-  integrity sha512-pQMvZGBgtTvvolXXMI9LP5wlvBWgSXYV9tsjn46E7oh6+LSm+xKCLwBEGblk6XUlyjcbKd1m4khoIwaiMCXs+w==
+"@isaacs/nonrecursive-glob-match@^1.1.13":
+  version "1.1.13"
+  resolved "https://registry.yarnpkg.com/@isaacs/nonrecursive-glob-match/-/nonrecursive-glob-match-1.1.13.tgz#ad11b1bca9c5c8b7d7e452258bf4be15a8f50f43"
+  integrity sha512-ap2HdFYRGVOtvlEWco4U6rroKG8eFIjVCZPggbCBzctGQ/b/U6AFpfYiQazEkpo7aHxf6e7rJjjuRttbcgCylQ==
 
 "@levischuck/tiny-cbor@^0.2.2":
   version "0.2.13"
@@ -1643,12 +1643,12 @@ mimic-response@^3.1.0:
   resolved "https://registry.yarnpkg.com/mimic-response/-/mimic-response-3.1.0.tgz#2d1d59af9c1b129815accc2c46a022a5ce1fa3c9"
   integrity sha512-z0yWI+4FDrrweS8Zmt4Ej5HdJmky15+L2e6Wgn3+iK5fWzb6T3fhNFq2+MeTRb064c6Wr4N/wv0DzQTjNzHNGQ==
 
-minimatch@11.0.22, minimatch@^10.2.1, minimatch@^10.2.2:
-  version "11.0.22"
-  resolved "https://registry.yarnpkg.com/minimatch/-/minimatch-11.0.22.tgz#eef35019c2e2b3b780b7086ff562538de56e56d0"
-  integrity sha512-1/hfIjxy9W/DwrhEJSixQiEok82IMlLFK8Wsov3AkQrDz4nYD2jkRhSApxw0enJAodDGUf6Z14aS0IFj5f9SxA==
+minimatch@11.0.25, minimatch@^10.2.1, minimatch@^10.2.2:
+  version "11.0.25"
+  resolved "https://registry.yarnpkg.com/minimatch/-/minimatch-11.0.25.tgz#182edb173ab902f090fba5fc53bfe8937154745b"
+  integrity sha512-Oru0C4Ixg+f5WOkcNlaA3a3ZSsLFuCcAlQ0WLA38XtPK55REJF5HwH2nU/c2uCwdDf4vpzrXsYQ/Bx4oigVlVA==
   dependencies:
-    "@isaacs/nonrecursive-glob-match" "^1.1.10"
+    "@isaacs/nonrecursive-glob-match" "^1.1.13"
     brace-expansion "^5.1.6"
 
 minimist@^1.2.0, minimist@^1.2.3:

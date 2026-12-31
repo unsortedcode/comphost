@@ -13,6 +13,60 @@ const target = () => {
 	return { socketPath: host.startsWith("unix://") ? host.slice("unix://".length) : "/var/run/docker.sock" };
 };
 
+/**
+ * GET an answer that goes on, such as a log that's followed. There's no time
+ * limit, not even for the first byte: older Docker answers once there's a line.
+ * @param {string} path
+ * @param {{onData: (chunk: Buffer) => void, onEnd: (err: Error|null) => void}} on
+ *        `onEnd` comes once, without an error when Docker had no more to say
+ * @returns {{pause: () => void, resume: () => void, close: () => void}}  after `close` nothing comes any more
+ */
+export const dockerStream = (path, { onData, onEnd }) => {
+	let answer = null;
+	let paused = false;
+	let over = false;
+	const end = (err) => {
+		if (over) return;
+		over = true;
+		onEnd(err);
+	};
+	const req = http.get({ ...target(), path, agent: false }, (res) => {
+		res.on("error", end);
+		res.on("close", () => end(new Error("Docker broke off")));
+		if (res.statusCode !== 200) {
+			const parts = [];
+			res.on("data", (part) => parts.push(part));
+			res.on("end", () => {
+				const text = Buffer.concat(parts).toString("utf8").slice(0, 300);
+				end(Object.assign(new Error(`Docker answered ${res.statusCode}: ${text}`), { status: res.statusCode }));
+			});
+			return;
+		}
+		answer = res;
+		if (paused) res.pause();
+		res.on("data", (chunk) => {
+			if (!over) onData(chunk);
+		});
+		res.on("end", () => end(null));
+	});
+	req.on("socket", (socket) => socket.setKeepAlive(true, 60 * 1000));
+	req.on("error", end);
+	return {
+		pause: () => {
+			paused = true;
+			answer?.pause();
+		},
+		resume: () => {
+			paused = false;
+			answer?.resume();
+		},
+		close: () => {
+			over = true;
+			req.destroy();
+		},
+	};
+};
+
 /** GET a JSON answer. */
 export const dockerGet = (path, { timeoutMs = 15 * 1000 } = {}) =>
 	new Promise((resolve, reject) => {

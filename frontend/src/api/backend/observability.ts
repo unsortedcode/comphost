@@ -6,7 +6,7 @@ export type OtlpAuth = (typeof OTLP_AUTHS)[number];
 
 export interface OtlpDestinationInput {
 	name: string;
-	/** Without the /v1/metrics that's added when sending. */
+	/** Without the /v1/metrics or /v1/logs that's added when sending. */
 	url: string;
 	auth: OtlpAuth;
 	username: string;
@@ -16,29 +16,46 @@ export interface OtlpDestinationInput {
 	headers: string;
 	sendHost: boolean;
 	sendStacks: boolean;
+	sendLogs: boolean;
 	enabled: boolean;
 }
 
-/** Where metrics are pushed. */
+/** How one kind of data gets there. */
+interface OtlpStatus {
+	lastOk: string | null;
+	/** Why it fails, or what was refused of an accepted request. */
+	error: string | null;
+	failing: boolean;
+}
+
+/** Where metrics and logs are pushed. */
 export interface OtlpDestination extends Omit<OtlpDestinationInput, "secret"> {
 	id: number;
 	hasSecret: boolean;
+	/** Null for what isn't sent there. */
 	status: {
-		lastOk: string | null;
-		/** How many values the last push had. */
-		values: number | null;
-		/** Why it fails, or what it refused of an accepted push. */
-		error: string | null;
-		failing: boolean;
-		/** Pushes kept until it can be reached again. */
-		waiting: number;
+		/** `waiting`: pushes kept until it can be reached again. */
+		metrics: (OtlpStatus & { values: number | null; waiting: number }) | null;
+		/** `waitingSince`: lines from then on are sent once it takes them again. */
+		logs: (OtlpStatus & { waitingSince: string | null }) | null;
 	};
+}
+
+/** What a stack sends: metrics and logs, metrics only, or nothing. */
+export const STACK_SENDS = ["all", "metrics", "off"] as const;
+export type StackSends = (typeof STACK_SENDS)[number];
+
+export interface ObservedStack {
+	id: number;
+	name: string;
+	sends: StackSends;
+	/** A destination's address leads to it. Then it doesn't send its own logs unless that's chosen. */
+	receivesLogs: boolean;
 }
 
 export interface Observability {
 	destinations: OtlpDestination[];
-	/** Stacks whose metrics aren't sent. */
-	leftOut: { id: number; name: string }[];
+	stacks: ObservedStack[];
 }
 
 export async function getObservability(): Promise<Observability> {
@@ -60,27 +77,34 @@ export async function deleteOtlpDestination(id: number): Promise<boolean> {
 	return await api.del({ url: `/observability/destinations/${id}` });
 }
 
-/** Sends the figures of right now. */
-export async function testOtlpDestination(id: number): Promise<{ ok: boolean; error: string | null; values: number }> {
+/** How sending right now went; null for what isn't sent there. */
+export interface OtlpTest {
+	metrics: { ok: boolean; error: string | null; values: number } | null;
+	logs: { ok: boolean; error: string | null } | null;
+}
+
+/** Sends the figures of right now, and a line of log. */
+export async function testOtlpDestination(id: number): Promise<OtlpTest> {
 	return await api.post({ url: `/observability/destinations/${id}/test` });
 }
 
-/** Leave out exactly these stacks. */
-export async function setStacksLeftOut(stacks: number[]): Promise<Observability> {
-	return await api.put({ url: "/observability/left-out", data: { stacks } });
+/** What these stacks send; the others stay as they are. */
+export async function setStackSends(stacks: { id: number; sends: StackSends }[]): Promise<Observability> {
+	return await api.put({ url: "/observability/stacks", data: { stacks } });
 }
 
 export interface StackTelemetry {
-	/** Its metrics are sent, if there is somewhere to send them. */
-	enabled: boolean;
-	/** How many destinations get stacks' metrics. */
-	destinations: number;
+	sends: StackSends;
+	receivesLogs: boolean;
+	/** How many destinations take stacks' metrics, and their logs. */
+	metrics: number;
+	logs: number;
 }
 
 export async function getStackTelemetry(stackId: number): Promise<StackTelemetry> {
 	return await api.get({ url: `/stacks/${stackId}/telemetry` });
 }
 
-export async function setStackTelemetry(stackId: number, enabled: boolean): Promise<StackTelemetry> {
-	return await api.put({ url: `/stacks/${stackId}/telemetry`, data: { enabled } });
+export async function setStackTelemetry(stackId: number, sends: StackSends): Promise<StackTelemetry> {
+	return await api.put({ url: `/stacks/${stackId}/telemetry`, data: { sends } });
 }

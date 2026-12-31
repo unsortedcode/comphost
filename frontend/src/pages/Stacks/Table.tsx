@@ -102,6 +102,7 @@ export default function Table({
 		() => [
 			columnHelper.accessor((row: any) => row.owner, {
 				id: "owner",
+				header: "",
 				enableSorting: false,
 				cell: (info: any) => {
 					const value = info.getValue();

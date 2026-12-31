@@ -16,6 +16,7 @@ import {
 	type Peer,
 	type PeerScope,
 	pairWith,
+	refreshPeers,
 	setInstanceName,
 	stopFollowing,
 	testPeer,
@@ -51,6 +52,13 @@ export default function PeersSettings() {
 	useEffect(() => {
 		if (peers.data) setName(peers.data.self);
 	}, [peers.data]);
+
+	// What's stored shows at once; what they say of themselves by now follows.
+	useEffect(() => {
+		refreshPeers()
+			.then(() => queryClient.invalidateQueries({ queryKey: ["peers"] }))
+			.catch(() => null);
+	}, [queryClient]);
 
 	const run = async (key: string, fn: () => Promise<ReactNode | undefined>) => {
 		setError(null);

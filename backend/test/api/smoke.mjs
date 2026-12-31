@@ -463,7 +463,7 @@ for (const h of [hook, byKey]) if (h.json?.id) await call("DELETE", `/webhooks/$
 receiver.closeAllConnections();
 receiver.close();
 
-// --- observability: metrics pushed over OTLP, with a sign-in -------------------------
+// --- observability: metrics and logs pushed over OTLP, with a sign-in ----------------
 const pushes = [];
 const otlp = http.createServer((req, res) => {
 	const chunks = [];
@@ -482,7 +482,8 @@ check("an admin adds where metrics go", place.json?.url === otlpUrl, why(place))
 check("…and its password isn't shown again", !!place.json && !JSON.stringify(place.json).includes(goal.secret));
 const placeUrl = `/observability/destinations/${place.json?.id}`;
 const pushed = await call("POST", `${placeUrl}/test`, { token: admin });
-check("…they arrive, signed in", pushed.json?.ok === true && pushes.length > 0, pushed.json?.error || why(pushed));
+check("…they arrive, signed in", pushed.json?.metrics?.ok === true && pushes.length > 0, why(pushed));
+check("…and no logs, which weren't chosen", pushed.json?.logs === null, why(pushed));
 const push = pushes[0] || { headers: {}, body: Buffer.alloc(0) };
 check(
 	"…as OTLP metrics of this server",
@@ -493,9 +494,21 @@ check(
 		),
 	push.path,
 );
+const nothing = await call("PUT", placeUrl, { token: admin, body: { send_host: false, send_stacks: false } });
+check("something has to be sent", nothing.status === 400, why(nothing));
+pushes.length = 0;
+const logsOnly = { send_host: false, send_stacks: false, send_logs: true };
+await call("PUT", placeUrl, { token: admin, body: logsOnly });
+const logged = await call("POST", `${placeUrl}/test`, { token: admin });
+const line = pushes.find((p) => p.path === "/otlp/v1/logs");
+check(
+	"logs go there too, once chosen",
+	logged.json?.logs?.ok === true && logged.json.metrics === null && !!line?.body.includes("service.name"),
+	why(logged),
+);
 await call("PUT", placeUrl, { token: admin, body: { secret: "wrong" } });
 const turnedAway = await call("POST", `${placeUrl}/test`, { token: admin });
-check("a wrong password is said", /401/.test(turnedAway.json?.error || ""), why(turnedAway));
+check("a wrong password is said", /401/.test(turnedAway.json?.logs?.error || ""), why(turnedAway));
 const elsewhere = await call("PUT", placeUrl, { token: admin, body: { url: "http://elsewhere.example/otlp" } });
 check("the password isn't taken along to another server", elsewhere.status === 400, why(elsewhere));
 const toItself = await call("PUT", placeUrl, { token: admin, body: { url: "http://127.0.0.1:3000/", secret: "x" } });
@@ -503,6 +516,8 @@ check("metrics can't go to the server itself", toItself.status === 400, why(toIt
 if (user) {
 	const peek = await call("GET", "/observability", { token: user });
 	check("only admins see where metrics go", peek.status === 403, why(peek));
+	const optOut = await call("PUT", "/observability/stacks", { token: user, body: { stacks: [] } });
+	check("…and only they choose what stacks send", optOut.status === 403, why(optOut));
 }
 if (place.json?.id) await call("DELETE", placeUrl, { token: admin });
 otlp.closeAllConnections();

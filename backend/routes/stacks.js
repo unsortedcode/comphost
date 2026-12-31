@@ -6,7 +6,7 @@ import express from "express";
 import internalBackup from "../internal/backup.js";
 import internalComposePolicy from "../internal/compose-policy.js";
 import internalDrift from "../internal/drift.js";
-import internalObservability from "../internal/observability.js";
+import internalObservability, { STACK_SENDS } from "../internal/observability.js";
 import internalRestore from "../internal/restore.js";
 import internalSmtpRelay from "../internal/smtp-relay.js";
 import internalSnapshot, { MODES as SNAPSHOT_MODES } from "../internal/snapshot.js";
@@ -609,8 +609,8 @@ router
 	);
 
 /**
- * Whether its metrics go to the observability stack — GET /api/stacks/123/telemetry
- * (anyone who sees the stack), PUT { enabled } (admins).
+ * What it sends to the observability stack — GET /api/stacks/123/telemetry
+ * (anyone who sees the stack), PUT { sends } (admins).
  */
 router
 	.route("/:stack_id/telemetry")
@@ -631,8 +631,8 @@ router
 				await validator(
 					{
 						additionalProperties: false,
-						required: ["enabled"],
-						properties: { enabled: { type: "boolean" } },
+						required: ["sends"],
+						properties: { sends: { type: "string", enum: STACK_SENDS } },
 					},
 					req.body,
 				),

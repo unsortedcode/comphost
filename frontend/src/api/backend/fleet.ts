@@ -42,7 +42,7 @@ export interface FleetInstance {
 	/** standby copies this server keeps for others */
 	standby?: { copies: StandbyCopy[] };
 	/** Where its metrics should go but haven't arrived for a while */
-	observability?: { failing: { name: string; error: string | null }[] };
+	observability?: { failing: { name: string; error: string | null; kind?: "metrics" | "logs" }[] };
 }
 
 export type FleetAction = "deploy" | "restart" | "stop" | "down" | "update" | "check-updates";

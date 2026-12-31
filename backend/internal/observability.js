@@ -1,17 +1,17 @@
-// Metrics for an observability stack, pushed over OTLP (HTTP, protobuf).
+// Metrics and logs for an observability stack, pushed over OTLP (HTTP, protobuf).
 //
-// - Every minute each destination gets what it's set up for: this server's
-//   figures, its stacks' or both (internal/metrics.js). All stacks take part
-//   unless an admin leaves one out.
-// - What a destination can't take right now waits, and is sent in order once it
+// - Every minute each destination gets the metrics it's set up for: this
+//   server's, its stacks' or both (internal/metrics.js). Stacks' logs go out as
+//   they're written (internal/stack-logs.js). All stacks take part unless an
+//   admin leaves one out.
+// - Metrics a destination can't take right now wait, and is sent in order once it
 //   can; after half an hour the oldest goes. What it refuses isn't sent again.
 // - A paired master can keep destinations in sync; every server sends its own
 //   figures directly, under its own name.
-import { promisify } from "node:util";
-import { gzip } from "node:zlib";
 import errs from "../lib/error.js";
-import { encodeMetrics, partialSuccess, refusalText } from "../lib/otlp.js";
-import { checkUrl, post } from "../lib/outbound.js";
+import { encodeMetrics } from "../lib/otlp.js";
+import { EXAMPLE_URL, headerPairs, pack, send } from "../lib/otlp-send.js";
+import { checkUrl } from "../lib/outbound.js";
 import { global as logger } from "../logger.js";
 import destinationModel from "../models/otlp_destination.js";
 import stackModel from "../models/stack.js";
@@ -20,30 +20,26 @@ import internalAuditLog from "./audit-log.js";
 import internalFleet from "./fleet.js";
 import { hostMetrics, hostName, stackMetrics } from "./metrics.js";
 import internalPeer from "./peer.js";
+import internalStackLogs, { sendsOf } from "./stack-logs.js";
 import internalSyncGuard from "./sync-guard.js";
 
-const compress = promisify(gzip);
-
 const PUSH_EVERY_MS = 60 * 1000;
-const TIMEOUT_MS = 15 * 1000;
 /** Pushes kept for a destination that can't be reached: one a minute. */
 const MAX_WAITING = 30;
 /** Seconds until a destination that couldn't take one is asked again: the last one from then on. */
 const RETRY_AFTER = [30, 60, 120, 300];
-const MAX_RETRY_AFTER = 15 * 60;
-/** Answers after which the same request may be sent again (OTLP specification). */
-const RETRYABLE = new Set([408, 429, 502, 503, 504]);
 /** How long a destination must have failed before the fleet view says so. */
 const FAILING_MS = 3 * 60 * 1000;
-const KEEP_ANSWER = 4096;
 
 const AUTHS = ["none", "basic", "bearer"];
 const MASK = "••••••••";
 /** The request's own, which a header of the admin's would break. */
 const OWN_HEADERS = ["content-type", "content-encoding", "content-length", "host", "connection", "transfer-encoding"];
 const CATEGORY = "observability";
+/** What a stack may be set to send. */
+export const STACK_SENDS = ["all", "metrics", "off"];
 
-/** Destination id → what waits for it and how it went lately. */
+/** Destination id → the metrics that wait for it and how it went lately. */
 const states = new Map();
 const stateOf = (id) => {
 	if (!states.has(id)) {
@@ -64,85 +60,6 @@ const stateOf = (id) => {
 const count = (metrics) => metrics.reduce((n, m) => n + m.points.length, 0);
 
 // --- sending ------------------------------------------------------------------------
-
-/** "Name: value" lines as pairs. */
-const headerPairs = (text) =>
-	String(text || "")
-		.split("\n")
-		.map((line) => line.trim())
-		.filter(Boolean)
-		.map((line) => {
-			const at = line.indexOf(":");
-			return [line.slice(0, at).trim(), line.slice(at + 1).trim()];
-		});
-
-const authorization = (d) => {
-	if (d.auth === "basic")
-		return { Authorization: `Basic ${Buffer.from(`${d.username}:${d.secret}`, "utf8").toString("base64")}` };
-	if (d.auth === "bearer") return { Authorization: `Bearer ${d.secret}` };
-	return {};
-};
-
-const metricsUrl = (url) => {
-	const u = new URL(url);
-	u.pathname = `${u.pathname.replace(/\/+$/, "")}/v1/metrics`;
-	return u.toString();
-};
-
-/** What an answer that isn't a yes means. */
-const explain = (d, answer) => {
-	const { status } = answer;
-	const said = refusalText(answer).slice(0, 300);
-	const why = (text) => `Answered ${status}${text ? `: ${text}` : ""}${said ? ` (${said})` : ""}`;
-	if (status === 401 || status === 403) {
-		return why(d.auth === "none" ? "it asks for a sign-in" : "the sign-in isn't accepted");
-	}
-	if (status === 404 || status === 405) {
-		return why(`nothing takes metrics at ${metricsUrl(d.url)}. Prometheus's own address ends in /api/v1/otlp`);
-	}
-	if (status >= 300 && status < 400) return why("a redirect. Use the address it leads to");
-	if (status === 429) return why("it takes no more for now");
-	return said ? `Answered ${status}: ${said}` : `Answered ${status}`;
-};
-
-/**
- * One request. Gives `{ ok, note }`, or `{ ok: false, error, retry }` where
- * `retry` is false when it's no use sending the same again, else seconds the
- * destination asked to wait (0: it didn't say).
- */
-const send = async (d, body) => {
-	let answer;
-	try {
-		answer = await post(checkUrl(metricsUrl(d.url), "https://otlp.example.com"), {
-			headers: {
-				...Object.fromEntries(headerPairs(d.headers)),
-				...authorization(d),
-				"Content-Type": "application/x-protobuf",
-				"Content-Encoding": "gzip",
-				"User-Agent": `CompHost/${pjson.version}`,
-			},
-			body,
-			timeoutMs: TIMEOUT_MS,
-			keep: KEEP_ANSWER,
-		});
-	} catch (err) {
-		return { ok: false, error: String(err.message || err.code || err).slice(0, 500), retry: 0 };
-	}
-	if (answer.status >= 200 && answer.status < 300) {
-		const partial = partialSuccess(answer);
-		return {
-			ok: true,
-			note: partial
-				? `It refused ${partial.rejected} of the values${partial.message ? `: ${partial.message.slice(0, 300)}` : ""}`
-				: null,
-		};
-	}
-	const error = explain(d, answer);
-	if (!RETRYABLE.has(answer.status)) return { ok: false, error, retry: false };
-	const wait = answer.headers["retry-after"];
-	const seconds = Number(wait) || (new Date(wait || 0).getTime() - Date.now()) / 1000;
-	return { ok: false, error, retry: Math.min(Math.max(0, Math.ceil(seconds) || 0), MAX_RETRY_AFTER) };
-};
 
 /** Note how a request went. */
 const remember = (state, result, values) => {
@@ -170,7 +87,7 @@ const drain = (d, { now = false } = {}) => {
 	state.busy = (async () => {
 		while (state.waiting.length) {
 			const [first] = state.waiting;
-			const result = await send(d, first.body);
+			const result = await send(d, "metrics", first.body);
 			remember(state, result, first.values);
 			if (!result.ok && result.retry !== false) {
 				const own = RETRY_AFTER[Math.min(state.failures, RETRY_AFTER.length) - 1];
@@ -226,17 +143,19 @@ const requestFor = async (d, measured) => {
 		time: measured.time,
 		metrics,
 	});
-	return { body: await compress(body), values: count(metrics) };
+	return { body: await pack(body), values: count(metrics) };
 };
 
 let pushing = false;
+
+const takesMetrics = (d) => d.send_host || d.send_stacks;
 
 /** Measure once and send it to every destination that's on. */
 const push = async () => {
 	if (pushing) return;
 	pushing = true;
 	try {
-		const all = await destinationModel.query().where("enabled", 1);
+		const all = (await destinationModel.query().where("enabled", 1)).filter(takesMetrics);
 		for (const id of states.keys()) if (!all.some((d) => d.id === id)) states.delete(id);
 		if (!all.length) return;
 		const measured = await measure({
@@ -254,33 +173,55 @@ const push = async () => {
 	}
 };
 const pushSoon = () => push().catch((err) => logger.warn(`Observability: ${err.message}`));
+/** A destination was added, changed or taken away. */
+const destinationsChanged = () => {
+	pushSoon();
+	internalStackLogs.changed();
+};
 
 // --- managing destinations ------------------------------------------------------------
 
-const shape = (d) => {
+/** How each kind of data gets there; null for what isn't sent. */
+const statusOf = (d) => {
 	const state = states.get(d.id);
+	const logs = d.send_logs ? internalStackLogs.status(d.id) : null;
 	return {
-		id: d.id,
-		name: d.name,
-		url: d.url,
-		auth: d.auth,
-		username: d.username,
-		has_secret: !!d.secret,
-		headers: headerPairs(d.headers)
-			.map(([name]) => `${name}: ${MASK}`)
-			.join("\n"),
-		send_host: d.send_host,
-		send_stacks: d.send_stacks,
-		enabled: d.enabled,
-		status: {
-			last_ok: state?.last_ok || null,
-			values: state?.values ?? null,
-			error: state?.error || null,
-			failing: !!state?.error_since,
-			waiting: state?.waiting.length || 0,
-		},
+		metrics: takesMetrics(d)
+			? {
+					last_ok: state?.last_ok || null,
+					values: state?.values ?? null,
+					error: state?.error || null,
+					failing: !!state?.error_since,
+					waiting: state?.waiting.length || 0,
+				}
+			: null,
+		logs: d.send_logs
+			? {
+					last_ok: logs?.last_ok || null,
+					error: logs?.error || null,
+					failing: !!logs?.error_since,
+					waiting_since: logs?.waiting_since || null,
+				}
+			: null,
 	};
 };
+
+const shape = (d) => ({
+	id: d.id,
+	name: d.name,
+	url: d.url,
+	auth: d.auth,
+	username: d.username,
+	has_secret: !!d.secret,
+	headers: headerPairs(d.headers)
+		.map(([name]) => `${name}: ${MASK}`)
+		.join("\n"),
+	send_host: d.send_host,
+	send_stacks: d.send_stacks,
+	send_logs: d.send_logs,
+	enabled: d.enabled,
+	status: statusOf(d),
+});
 
 /** Header lines as entered; a masked value keeps what `before` has under that name. */
 const cleanHeaders = (text, before) => {
@@ -320,7 +261,7 @@ const clean = async (d, before) => {
 	}
 
 	// The address without what's added per kind of data, which some copy along.
-	const entered = new URL(checkUrl(d.url, "https://otlp.example.com"));
+	const entered = new URL(checkUrl(d.url, EXAMPLE_URL));
 	if (entered.username || entered.password) {
 		throw new errs.ValidationError("Enter the user and password in their own fields, not in the address");
 	}
@@ -366,15 +307,16 @@ const clean = async (d, before) => {
 		headers,
 		send_host: flag(d.send_host, true),
 		send_stacks: flag(d.send_stacks, true),
+		send_logs: flag(d.send_logs, false),
 		enabled: flag(d.enabled, true),
 	};
-	if (!values.send_host && !values.send_stacks) {
-		throw new errs.ValidationError("Choose at least one kind of metrics to send");
+	if (!values.send_host && !values.send_stacks && !values.send_logs) {
+		throw new errs.ValidationError("Choose at least one thing to send");
 	}
 	return values;
 };
 
-const FIELDS = ["name", "url", "auth", "username", "headers", "send_host", "send_stacks", "enabled"];
+const FIELDS = ["name", "url", "auth", "username", "headers", "send_host", "send_stacks", "send_logs", "enabled"];
 
 const find = async (id) => {
 	const d = await destinationModel.query().findById(Number(id) || 0);
@@ -387,20 +329,36 @@ const audit = (access, action, d) =>
 		action,
 		object_type: "otlp-destination",
 		object_id: d.id,
-		meta: { name: d.name, host: new URL(d.url).host, sends: { host: d.send_host, stacks: d.send_stacks } },
+		meta: {
+			name: d.name,
+			host: new URL(d.url).host,
+			sends: { host: d.send_host, stacks: d.send_stacks, logs: d.send_logs },
+		},
 	});
 
+const stackOf = async (id) => {
+	const stack = await stackModel.query().where("is_deleted", 0).andWhere("id", id).first();
+	if (!stack) throw new errs.ItemNotFoundError(id);
+	return stack;
+};
+
 const internalObservability = {
-	/** The destinations, and the stacks left out. */
+	/** The destinations, and what each stack sends. */
 	get: async (access) => {
 		await access.can("settings:update");
-		const [destinations, stacks] = await Promise.all([
+		const [destinations, stacks, receiving] = await Promise.all([
 			destinationModel.query().orderBy("name", "ASC"),
-			stackModel.query().where("is_deleted", 0).andWhere("telemetry", "off").orderBy("name", "ASC"),
+			stackModel.query().where("is_deleted", 0).orderBy("name", "ASC"),
+			internalStackLogs.receiving(),
 		]);
 		return {
 			destinations: destinations.map(shape),
-			left_out: stacks.map((s) => ({ id: s.id, name: s.name })),
+			stacks: stacks.map((s) => ({
+				id: s.id,
+				name: s.name,
+				sends: sendsOf(s, receiving),
+				receives_logs: receiving.has(s.id),
+			})),
 		};
 	},
 
@@ -408,7 +366,7 @@ const internalObservability = {
 		await access.can("settings:update");
 		const d = await destinationModel.query().insertAndFetch(await clean(data || {}));
 		await audit(access, "created", d);
-		pushSoon();
+		destinationsChanged();
 		return shape(d);
 	},
 
@@ -427,7 +385,7 @@ const internalObservability = {
 		// What waited was meant for where it went before.
 		states.delete(saved.id);
 		await audit(access, "updated", saved);
-		pushSoon();
+		destinationsChanged();
 		return shape(saved);
 	},
 
@@ -438,82 +396,99 @@ const internalObservability = {
 		await destinationModel.query().deleteById(d.id);
 		states.delete(d.id);
 		await audit(access, "deleted", d);
+		destinationsChanged();
 		return true;
 	},
 
-	/** Send the figures of right now, also while it's switched off, and say how it went. */
+	/** Send the figures of right now and a line of log, also while it's switched off, and say how each went. */
 	test: async (access, id) => {
 		await access.can("settings:update");
 		const d = await find(id);
+		const [metrics, logs] = await Promise.all([
+			takesMetrics(d) ? internalObservability.testMetrics(d) : null,
+			d.send_logs ? internalStackLogs.test(d) : null,
+		]);
+		return {
+			metrics,
+			logs: logs && { ok: logs.ok, error: logs.ok ? logs.note : logs.error },
+		};
+	},
+
+	testMetrics: async (d) => {
 		const state = stateOf(d.id);
 		// What waits goes first: some destinations take figures only in order.
 		await drain(d, { now: true });
 		if (state.waiting.length) return { ok: false, error: state.error, values: 0 };
 		const request = await requestFor(d, await measure({ host: d.send_host, stacks: d.send_stacks }));
-		const result = await send(d, request.body);
+		const result = await send(d, "metrics", request.body);
 		remember(state, result, request.values);
 		return { ok: result.ok, error: result.ok ? result.note : result.error, values: request.values };
 	},
 
-	/** Whether a stack's metrics are sent: for its page. */
+	/** What a stack sends, and how many destinations take it: for its page. */
 	stack: async (id) => {
-		const [stack, destinations] = await Promise.all([
-			stackModel.query().where("is_deleted", 0).andWhere("id", id).first(),
-			destinationModel.query().where("enabled", 1).andWhere("send_stacks", 1),
+		const [stack, destinations, receiving] = await Promise.all([
+			stackOf(id),
+			destinationModel.query().where("enabled", 1),
+			internalStackLogs.receiving(),
 		]);
-		if (!stack) throw new errs.ItemNotFoundError(id);
-		return { enabled: stack.telemetry !== "off", destinations: destinations.length };
+		return {
+			sends: sendsOf(stack, receiving),
+			receives_logs: receiving.has(stack.id),
+			metrics: destinations.filter((d) => d.send_stacks).length,
+			logs: destinations.filter((d) => d.send_logs).length,
+		};
 	},
 
-	/** Leave a stack out, or let it take part again. Admins only: it's their view of the server. */
-	setStack: async (access, id, { enabled }) => {
+	/** What a stack sends: STACK_SENDS. Admins only: it's their view of the server. */
+	setStack: async (access, id, { sends }) => {
 		await access.can("settings:update");
-		const stack = await stackModel.query().where("is_deleted", 0).andWhere("id", id).first();
-		if (!stack) throw new errs.ItemNotFoundError(id);
-		if ((stack.telemetry !== "off") !== enabled) {
-			await stackModel
-				.query()
-				.patch({ telemetry: enabled ? "on" : "off" })
-				.where("id", stack.id);
+		const stack = await stackOf(id);
+		const receiving = await internalStackLogs.receiving();
+		if (sendsOf(stack, receiving) !== sends) {
+			// A stack that receives the logs sends its own only when that's been chosen for it.
+			const telemetry = sends === "all" && !receiving.has(stack.id) ? "on" : sends;
+			await stackModel.query().patch({ telemetry }).where("id", stack.id);
 			await internalAuditLog.add(access, {
 				action: "updated",
 				object_type: "stack",
 				object_id: stack.id,
-				meta: { name: stack.name, metrics_sent: enabled },
+				meta: { name: stack.name, observability: sends },
 			});
+			internalStackLogs.changed();
 		}
 		return internalObservability.stack(stack.id);
 	},
 
-	/** Leave out exactly these stacks; every other one takes part. */
-	setLeftOut: async (access, ids) => {
+	/** The same for several: [{ id, sends }]. */
+	setStacks: async (access, stacks) => {
 		await access.can("settings:update");
-		const wanted = new Set(ids.map(Number));
-		const stacks = await stackModel.query().where("is_deleted", 0);
-		if (![...wanted].every((id) => stacks.some((s) => s.id === id))) {
-			throw new errs.ValidationError("One of the chosen stacks doesn't exist");
-		}
-		for (const s of stacks) await internalObservability.setStack(access, s.id, { enabled: !wanted.has(s.id) });
+		for (const { id } of stacks) await stackOf(id);
+		for (const { id, sends } of stacks) await internalObservability.setStack(access, id, { sends });
 		return internalObservability.get(access);
 	},
+
+	/** Before the end: remember how far the logs got. */
+	stop: () => internalStackLogs.stop(),
 
 	init: () => {
 		setInterval(pushSoon, PUSH_EVERY_MS);
 		setTimeout(pushSoon, 5000);
+		internalStackLogs.init();
 		internalFleet.addSummarySection(async () => {
-			const names = new Map((await destinationModel.query().where("enabled", 1)).map((d) => [d.id, d.name]));
-			return {
-				observability: {
-					failing: [...states]
-						.filter(
-							([id, s]) =>
-								names.has(id) && Date.now() - new Date(s.error_since || Date.now()) > FAILING_MS,
-						)
-						.map(([id, s]) => ({ name: names.get(id), error: s.error })),
-				},
-			};
+			const long = (since) => since && Date.now() - new Date(since) > FAILING_MS;
+			const failing = [];
+			for (const d of await destinationModel.query().where("enabled", 1)) {
+				const metrics = takesMetrics(d) ? states.get(d.id) : null;
+				const logs = internalStackLogs.status(d.id);
+				if (long(metrics?.error_since)) failing.push({ name: d.name, kind: "metrics", error: metrics.error });
+				if (long(logs?.error_since)) failing.push({ name: d.name, kind: "logs", error: logs.error });
+			}
+			return { observability: { failing } };
 		});
-		logger.info("Observability started (metrics every minute, where a destination is set up)");
+		logger.info(
+			"Observability started (metrics every minute and logs as they come, where a destination is set up)",
+		);
 	},
 };
 

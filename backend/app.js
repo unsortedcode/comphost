@@ -6,6 +6,7 @@ import { isDebugMode } from "./lib/config.js";
 import { csrfGuard } from "./lib/express/cookies.js";
 import cors from "./lib/express/cors.js";
 import jwt from "./lib/express/jwt.js";
+import { zonedDates } from "./lib/zoned-dates.js";
 import { debug, express as logger } from "./logger.js";
 import mainRoutes from "./routes/main.js";
 
@@ -36,6 +37,8 @@ app.enable("strict routing");
 if (isDebugMode()) {
 	app.set("json spaces", 2);
 }
+
+app.set("json replacer", zonedDates);
 
 // CORS for everything
 app.use(cors);

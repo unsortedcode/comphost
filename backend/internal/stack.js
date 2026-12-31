@@ -37,7 +37,7 @@ const COMPHOST_NETWORK = process.env.COMPHOST_NETWORK || "comphost";
  * @param   {string} service
  * @returns {string}
  */
-const makeAlias = (stackName, service) =>
+export const makeAlias = (stackName, service) =>
 	`${stackName}-${service}`.toLowerCase().replace(/[^a-z0-9-]/g, "-").replace(/-+/g, "-");
 
 /**

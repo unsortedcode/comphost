@@ -10,7 +10,7 @@ import os from "node:os";
 import path from "node:path";
 import orchestrator from "../lib/compose/orchestrator.js";
 import { dockerGet } from "../lib/docker-api.js";
-import internalStack from "./stack.js";
+import { eachOf, stackContainers } from "./stack-containers.js";
 import internalVolumes from "./volumes.js";
 
 const INFO_MS = 60 * 60 * 1000;
@@ -224,31 +224,14 @@ const usageOf = async (id) => {
 
 /** Every running container of these stacks, with what it uses. */
 const containerUsage = async (stacks) => {
-	const stackOf = internalStack.finder(stacks);
-	const running = (await dockerGet("/containers/json"))
-		.map((c) => {
-			const label = (name) => c.Labels?.[`com.docker.compose.${name}`] || "";
-			return {
-				id: c.Id,
-				name: String(c.Names?.[0] || "").replace(/^\//, ""),
-				service: label("service"),
-				// `compose run` and the like: over in a moment, under a name of its own.
-				oneOff: label("oneoff").toLowerCase() === "true",
-				stack: stackOf({ workingDir: label("project.working_dir"), project: label("project") }),
-			};
-		})
-		.filter((c) => c.stack && !c.oneOff);
+	const running = await stackContainers(stacks);
 	for (const id of seen.keys()) if (!running.some((c) => c.id === id)) seen.delete(id);
-	const waiting = [...running];
 	const out = [];
-	const work = async () => {
-		for (let c = waiting.shift(); c; c = waiting.shift()) {
-			// One that stops right now has no figures, which is no reason to lose the others'.
-			const usage = await usageOf(c.id).catch(() => null);
-			if (usage) out.push({ ...c, usage });
-		}
-	};
-	await Promise.all(Array.from({ length: AT_ONCE }, work));
+	await eachOf(running, AT_ONCE, async (c) => {
+		// One that stops right now has no figures, which is no reason to lose the others'.
+		const usage = await usageOf(c.id).catch(() => null);
+		if (usage) out.push({ ...c, usage });
+	});
 	return out;
 };
 
@@ -290,7 +273,7 @@ const storagePoints = (stacks) => {
 /** What these stacks (database rows) use, per container, and what they keep on disk. */
 export const stackMetrics = async (stacks) => {
 	const storage = storagePoints(stacks);
-	const containers = stacks.length ? await containerUsage(stacks) : [];
+	const containers = await containerUsage(stacks);
 	/** One point per container that has the figure; `split`: attribute and its values' figures. */
 	const metric = (name, unit, kind, figures, attribute) => ({
 		name,

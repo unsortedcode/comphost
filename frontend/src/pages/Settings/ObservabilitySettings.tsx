@@ -1,33 +1,44 @@
 import { IconActivity, IconPencil, IconPlus, IconSend, IconTrash } from "@tabler/icons-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Alert } from "react-bootstrap";
-import { deleteOtlpDestination, getObservability, type OtlpDestination, testOtlpDestination } from "src/api/backend";
+import {
+	deleteOtlpDestination,
+	getObservability,
+	type OtlpDestination,
+	type OtlpTest,
+	testOtlpDestination,
+} from "src/api/backend";
 import { Button, IconButton, ManagedBadge, ManagedNotice } from "src/components";
 import { useLocaleState } from "src/context";
 import { useManaged } from "src/hooks";
 import { formatDateTime, T } from "src/locale";
-import { showDeleteConfirmModal, showOtlpDestinationModal, showStacksLeftOutModal } from "src/modals";
+import { showDeleteConfirmModal, showOtlpDestinationModal, showStackSendsModal } from "src/modals";
 
 const queryKey = ["observability"];
 const DOCS = "https://github.com/unsortedcode/comphost/blob/develop/comphost-docs/OBSERVABILITY.md";
 const CATEGORY = "observability";
 
-/** How sending to a destination goes. */
-const Status = ({ destination: d }: { destination: OtlpDestination }) => {
+/** How sending one kind of data goes; `none` is what it says before anything was sent. */
+const KindStatus = ({
+	kind,
+	status: { lastOk, error, failing },
+	none,
+	waiting,
+}: {
+	kind: "metrics" | "logs";
+	status: { lastOk: string | null; error: string | null; failing: boolean };
+	none: string;
+	waiting: ReactNode;
+}) => {
 	const { locale } = useLocaleState();
-	const { lastOk, error, failing, waiting } = d.status;
-	if (!d.enabled) {
-		return (
-			<span className="badge bg-secondary-lt">
-				<T id="observability.off" />
-			</span>
-		);
-	}
 	return (
-		<>
+		<div className="mb-1">
+			<span className="me-2">
+				<T id={`observability.kind.${kind}`} />
+			</span>
 			<span className={`badge ${failing ? "bg-red-lt" : lastOk ? "bg-green-lt" : "bg-secondary-lt"}`}>
-				<T id={failing ? "observability.failing" : lastOk ? "observability.ok" : "observability.starting"} />
+				<T id={failing ? "observability.failing" : lastOk ? "observability.ok" : none} />
 			</span>
 			{lastOk && (
 				<div className="small text-secondary">
@@ -42,29 +53,98 @@ const Status = ({ destination: d }: { destination: OtlpDestination }) => {
 					{error}
 				</div>
 			)}
-			{failing && waiting > 0 && (
-				<div className="small text-secondary">
-					<T id="observability.waiting" data={{ count: waiting }} />
-				</div>
+			{failing && waiting && <div className="small text-secondary">{waiting}</div>}
+		</div>
+	);
+};
+
+/** How sending to a destination goes. */
+const Status = ({ destination: d }: { destination: OtlpDestination }) => {
+	const { locale } = useLocaleState();
+	const { metrics, logs } = d.status;
+	if (!d.enabled) {
+		return (
+			<span className="badge bg-secondary-lt">
+				<T id="observability.off" />
+			</span>
+		);
+	}
+	return (
+		<>
+			{metrics && (
+				<KindStatus
+					kind="metrics"
+					status={metrics}
+					none="observability.starting"
+					waiting={metrics.waiting > 0 && <T id="observability.waiting" data={{ count: metrics.waiting }} />}
+				/>
+			)}
+			{logs && (
+				<KindStatus
+					kind="logs"
+					status={logs}
+					none="observability.no-lines"
+					waiting={
+						logs.waitingSince && (
+							<T
+								id="observability.waiting-logs"
+								data={{ at: formatDateTime(logs.waitingSince, locale) }}
+							/>
+						)
+					}
+				/>
 			)}
 		</>
 	);
 };
 
+/** How "Send Now and Check" went, for each kind of data. */
+const TestResult = ({ name, result, onClose }: { name: string; result: OtlpTest | string; onClose: () => void }) => {
+	const parts =
+		typeof result === "string"
+			? [{ kind: "", ok: false, error: result, text: null }]
+			: [
+					result.metrics && {
+						kind: "metrics",
+						...result.metrics,
+						text: <T id="observability.test.metrics" data={{ count: result.metrics.values }} />,
+					},
+					result.logs && { kind: "logs", ...result.logs, text: <T id="observability.test.logs" /> },
+				].filter((p) => !!p);
+	const variant = parts.some((p) => !p.ok) ? "danger" : parts.some((p) => p.error) ? "warning" : "success";
+	return (
+		<Alert variant={variant} onClose={onClose} dismissible>
+			<div style={{ overflowWrap: "anywhere" }}>
+				<strong>{name}</strong>
+				{parts.map((p) => (
+					<div key={p.kind}>
+						{p.error && p.kind && (
+							<>
+								<T id={`observability.kind.${p.kind}`} />:{" "}
+							</>
+						)}
+						{p.error || p.text}
+					</div>
+				))}
+			</div>
+		</Alert>
+	);
+};
+
 /**
- * Observability: where this server's and its stacks' metrics are pushed
- * (OTLP), added and changed in a dialog, and which stacks are left out.
+ * Observability: where this server's metrics and its stacks' metrics and logs
+ * are pushed (OTLP), added and changed in a dialog, and what each stack sends.
  */
 export default function ObservabilitySettings() {
 	const queryClient = useQueryClient();
 	const { managedBy } = useManaged();
 	const settings = useQuery({ queryKey, queryFn: getObservability, refetchInterval: 15 * 1000 });
 	const [testing, setTesting] = useState<number | null>(null);
-	const [result, setResult] = useState<{ name: string; ok: boolean; error: string | null; values: number } | null>(
-		null,
-	);
+	const [result, setResult] = useState<{ name: string; result: OtlpTest | string } | null>(null);
 	const destinations = settings.data?.destinations || [];
-	const leftOut = settings.data?.leftOut || [];
+	const stacks = settings.data?.stacks || [];
+	const namesOf = (sends: string) => stacks.filter((s) => s.sends === sends).map((s) => s.name);
+	const exceptions = (["metrics", "off"] as const).filter((sends) => namesOf(sends).length > 0);
 
 	const edit = (destination?: OtlpDestination) =>
 		showOtlpDestinationModal({ destination }).then((saved) => {
@@ -74,7 +154,7 @@ export default function ObservabilitySettings() {
 		});
 
 	const chooseStacks = () =>
-		showStacksLeftOutModal({ leftOut: leftOut.map((s) => s.id) }).then((saved) => {
+		showStackSendsModal({ stacks }).then((saved) => {
 			if (!saved) return;
 			settings.refetch();
 			queryClient.invalidateQueries({ queryKey: ["stack"] });
@@ -84,10 +164,10 @@ export default function ObservabilitySettings() {
 		setTesting(d.id);
 		setResult(null);
 		try {
-			setResult({ name: d.name, ...(await testOtlpDestination(d.id)) });
+			setResult({ name: d.name, result: await testOtlpDestination(d.id) });
 			settings.refetch();
 		} catch (e: any) {
-			setResult({ name: d.name, ok: false, error: e.message, values: 0 });
+			setResult({ name: d.name, result: e.message });
 		}
 		setTesting(null);
 	};
@@ -123,18 +203,7 @@ export default function ObservabilitySettings() {
 					<T id="observability.docs" />
 				</a>
 			</p>
-			{result && (
-				<Alert
-					variant={!result.ok ? "danger" : result.error ? "warning" : "success"}
-					onClose={() => setResult(null)}
-					dismissible
-				>
-					<div style={{ overflowWrap: "anywhere" }}>
-						<strong>{result.name}:</strong>{" "}
-						{result.error || <T id="observability.test.ok" data={{ count: result.values }} />}
-					</div>
-				</Alert>
-			)}
+			{result && <TestResult name={result.name} result={result.result} onClose={() => setResult(null)} />}
 			{settings.isError && <div className="text-danger">{(settings.error as Error).message}</div>}
 			{settings.isSuccess && !destinations.length && (
 				<p className="text-secondary">
@@ -181,6 +250,11 @@ export default function ObservabilitySettings() {
 													<T id="observability.stack-metrics" />
 												</div>
 											)}
+											{d.sendLogs && (
+												<div>
+													<T id="observability.stack-logs" />
+												</div>
+											)}
 										</td>
 										<td>
 											<Status destination={d} />
@@ -224,7 +298,7 @@ export default function ObservabilitySettings() {
 				</div>
 			)}
 
-			{(!!destinations.length || !!leftOut.length) && (
+			{!!stacks.length && (!!destinations.length || !!exceptions.length) && (
 				<>
 					<div className="d-flex align-items-center mb-2">
 						<h4 className="mb-0">
@@ -238,16 +312,14 @@ export default function ObservabilitySettings() {
 							/>
 						</div>
 					</div>
-					<p className="mb-0" style={{ overflowWrap: "anywhere" }}>
-						{leftOut.length ? (
-							<T
-								id="observability.stacks.except"
-								data={{ names: leftOut.map((s) => s.name).join(", ") }}
-							/>
-						) : (
-							<T id="observability.stacks.all" />
-						)}
-					</p>
+					<div style={{ overflowWrap: "anywhere" }}>
+						<T id={exceptions.length ? "observability.stacks.except" : "observability.stacks.all"} />
+						{exceptions.map((sends) => (
+							<div key={sends}>
+								<T id={`observability.stacks.${sends}`} data={{ names: namesOf(sends).join(", ") }} />
+							</div>
+						))}
+					</div>
 				</>
 			)}
 		</div>

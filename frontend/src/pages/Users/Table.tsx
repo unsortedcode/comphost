@@ -47,6 +47,7 @@ export default function Table({
 		() => [
 			columnHelper.accessor((row: any) => row, {
 				id: "avatar",
+				header: "",
 				cell: (info: any) => {
 					const value = info.getValue();
 					return <GravatarFormatter url={value.avatar} name={value.name} />;

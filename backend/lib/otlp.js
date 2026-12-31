@@ -1,5 +1,5 @@
 // The OpenTelemetry protocol (OTLP), as much of it as CompHost sends: metrics
-// in protobuf. The messages are few and fixed, so they're written here by hand
+// and logs in protobuf. The messages are few and fixed, so they're written here by hand
 // rather than through a library.
 // https://github.com/open-telemetry/opentelemetry-proto
 
@@ -104,6 +104,30 @@ export const encodeMetrics = ({ resource, scope, time, metrics }) =>
 		),
 	);
 
+// --- logs -----------------------------------------------------------------------------
+
+/** LogRecord: when, the line, and what's known of it. */
+const record = ({ time, text, attributes: about }) =>
+	message(fixed64(1, time), bytes(5, bytes(1, text)), attributes(6, about));
+
+/**
+ * ExportLogsServiceRequest: lines, grouped by who wrote them.
+ * @param {Array<{resource: Object<string, string>, records: Array<{time: bigint, text: string, attributes?: Object}>}>} groups
+ * @returns {Buffer}
+ */
+export const encodeLogs = (groups) =>
+	message(
+		groups.map(({ resource, records }) =>
+			bytes(
+				1,
+				message(
+					bytes(1, message(attributes(1, resource))),
+					bytes(2, message(records.map((r) => bytes(2, record(r))))),
+				),
+			),
+		),
+	);
+
 // --- answers --------------------------------------------------------------------------
 
 /** The fields of a message: [number, value], where a value is a BigInt or bytes. */
@@ -153,8 +177,8 @@ export const refusalText = ({ headers, body }) => {
 };
 
 /**
- * What of an accepted request was still refused:
- * ExportMetricsServiceResponse { partial_success = 1 { rejected = 1, error_message = 2 } }.
+ * What of an accepted request was still refused, metrics and logs alike:
+ * Export…ServiceResponse { partial_success = 1 { rejected = 1, error_message = 2 } }.
  * @returns {{rejected: number, message: string}|null}
  */
 export const partialSuccess = ({ headers, body }) => {

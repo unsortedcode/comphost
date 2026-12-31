@@ -77,6 +77,7 @@ const destinationPortable = (d) => ({
 	headers: d.headers,
 	send_host: bool(d.send_host),
 	send_stacks: bool(d.send_stacks),
+	send_logs: bool(d.send_logs),
 	enabled: bool(d.enabled),
 });
 
@@ -173,7 +174,7 @@ const CATEGORIES = {
 	},
 
 	observability: {
-		help: "Where metrics are sent, with the sign-in (each server sends its own; stacks left out are each server's choice)",
+		help: "Where metrics and logs are sent, with the sign-in (each server sends its own; what a stack sends is each server's choice)",
 		rename: true,
 		export: async () =>
 			(await otlpDestinationModel.query()).map((d) => ({

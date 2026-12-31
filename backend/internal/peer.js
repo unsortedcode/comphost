@@ -592,16 +592,38 @@ const internalPeer = {
 		const peer = await internalPeer.getRaw(access, id);
 		const started = Date.now();
 		const hello = await internalPeer.callOk(peer, "GET", "/api/peer/hello", undefined, "The pairing didn't work");
-		await peerModel
-			.query()
-			.patch({
-				last_seen: now(),
-				// The other side may have been given a name since pairing.
-				...(hello.name ? { name: cleanPeerName(hello.name) } : {}),
-				meta: { ...(peer.meta || {}), version: hello.version, granted: hello.scopes || null },
-			})
-			.where("id", peer.id);
+		await internalPeer.noteHello(peer, hello);
 		return { ok: true, name: hello.name, version: hello.version, ms: Date.now() - started };
+	},
+
+	/**
+	 * Keep what a peer said of itself: its admin may have named it, updated it
+	 * or changed what this server may do there since pairing.
+	 * @returns {Promise<Object>}  the peer as it's kept now
+	 */
+	noteHello: async (peer, hello) => {
+		// The one read at the start may be older than another change of it.
+		const { meta } = (await peerModel.query().findById(peer.id)) || peer;
+		return peerModel.query().patchAndFetchById(peer.id, {
+			last_seen: now(),
+			...(hello.name ? { name: cleanPeerName(hello.name) } : {}),
+			meta: { ...(meta || {}), version: hello.version || null, granted: hello.scopes || null },
+		});
+	},
+
+	/** Ask every peer who it is by now. One that doesn't answer stays as it was. */
+	refresh: async (access) => {
+		await access.can("settings:list");
+		const peers = await peerModel.query().where("status", "paired");
+		await Promise.all(
+			peers.map((p) =>
+				internalPeer
+					.callOk(p, "GET", "/api/peer/hello", undefined, p.name, { timeoutMs: 8000 })
+					.then((hello) => internalPeer.noteHello(p, hello))
+					.catch(() => null),
+			),
+		);
+		return internalPeer.list(access);
 	},
 
 	/**

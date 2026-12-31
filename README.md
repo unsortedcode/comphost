@@ -168,7 +168,7 @@ first: admins need a second sign-in step, and a few defaults got stricter.
 | [FEATURES.md](comphost-docs/FEATURES.md) | Everything CompHost adds, grouped by area |
 | [API.md](comphost-docs/API.md) | Listing, starting, stopping and upgrading stacks from scripts |
 | [WEBHOOKS.md](comphost-docs/WEBHOOKS.md) | Being told when an update is available, a service goes down, a sign-in fails… |
-| [OBSERVABILITY.md](comphost-docs/OBSERVABILITY.md) | Pushing server and stack metrics to Prometheus, Grafana and others |
+| [OBSERVABILITY.md](comphost-docs/OBSERVABILITY.md) | Pushing server and stack metrics and stacks' logs to Prometheus, Loki, Grafana and others |
 | [INSTALL.md](comphost-docs/INSTALL.md) | Installing on Docker or Ubuntu |
 | [MIGRATING-FROM-NPM.md](comphost-docs/MIGRATING-FROM-NPM.md) | Upgrading an existing NPM box |
 | [INSTALL.md → Upgrading](comphost-docs/INSTALL.md#upgrading-from-before-028) | What changes when an older CompHost is upgraded |

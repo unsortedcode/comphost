@@ -79,7 +79,9 @@ async function appStart() {
 
 				process.on("SIGTERM", () => {
 					logger.info(`PID ${process.pid} received SIGTERM`);
-					server.close(() => {
+					const saved = internalObservability.stop().catch((err) => logger.warn(err.message));
+					server.close(async () => {
+						await saved;
 						logger.info("Stopping.");
 						process.exit(0);
 					});

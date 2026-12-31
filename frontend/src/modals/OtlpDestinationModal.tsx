@@ -21,7 +21,7 @@ interface Props extends InnerModalProps<boolean>, ShowProps {}
 /** Resolves true once something was saved. */
 const showOtlpDestinationModal = (props: ShowProps = {}) => EasyModal.show(OtlpDestinationModal, props);
 
-/** Add or edit where metrics are pushed: the address, the sign-in, and which metrics. */
+/** Add or edit where metrics and logs are pushed: the address, the sign-in, and what goes there. */
 const OtlpDestinationModal = EasyModal.create(({ destination: d, visible, remove, resolve }: Props) => {
 	const saving = useSaving();
 	const [name, setName] = useState(d?.name || "");
@@ -32,6 +32,7 @@ const OtlpDestinationModal = EasyModal.create(({ destination: d, visible, remove
 	const [headers, setHeaders] = useState(d?.headers || "");
 	const [sendHost, setSendHost] = useState(d?.sendHost ?? true);
 	const [sendStacks, setSendStacks] = useState(d?.sendStacks ?? true);
+	const [sendLogs, setSendLogs] = useState(d?.sendLogs ?? false);
 	const [enabled, setEnabled] = useState(d?.enabled ?? true);
 
 	const close = (saved = false) => {
@@ -53,6 +54,7 @@ const OtlpDestinationModal = EasyModal.create(({ destination: d, visible, remove
 				headers,
 				sendHost,
 				sendStacks,
+				sendLogs,
 				enabled,
 			};
 			if (d) await updateOtlpDestination(d.id, input);
@@ -66,7 +68,7 @@ const OtlpDestinationModal = EasyModal.create(({ destination: d, visible, remove
 			size="lg"
 			title={<T id={d ? "observability.edit" : "observability.add"} />}
 			saving={saving}
-			complete={!!name.trim() && !!url.trim() && signInOk && (sendHost || sendStacks)}
+			complete={!!name.trim() && !!url.trim() && signInOk && (sendHost || sendStacks || sendLogs)}
 			onClose={() => close()}
 			onSave={save}
 		>
@@ -133,7 +135,7 @@ const OtlpDestinationModal = EasyModal.create(({ destination: d, visible, remove
 					</Field>
 				)}
 			</div>
-			{auth !== "none" && /^http:/i.test(url.trim()) && (
+			{(auth !== "none" || sendLogs) && /^http:/i.test(url.trim()) && (
 				<div className="alert alert-warning py-2 small">
 					<T id="observability.unencrypted" />
 				</div>
@@ -166,6 +168,18 @@ const OtlpDestinationModal = EasyModal.create(({ destination: d, visible, remove
 				disabled={saving.busy}
 				onChange={setSendStacks}
 			/>
+			<Check
+				label="observability.stack-logs"
+				hint="observability.stack-logs.help"
+				checked={sendLogs}
+				disabled={saving.busy}
+				onChange={setSendLogs}
+			/>
+			{sendLogs && !d?.sendLogs && (
+				<div className="alert alert-warning py-2 small">
+					<T id="observability.stack-logs.private" />
+				</div>
+			)}
 			<div className="mt-3">
 				<Check
 					label="observability.enabled"

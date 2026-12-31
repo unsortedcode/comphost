@@ -76,6 +76,11 @@ export async function getPeers(): Promise<PeerList> {
 	return await api.get({ url: "/peers" });
 }
 
+/** The same, once each of them was asked for its name, version and permissions. */
+export async function refreshPeers(): Promise<PeerList> {
+	return await api.post({ url: "/peers/refresh" });
+}
+
 export async function setInstanceName(name: string): Promise<{ name: string }> {
 	return await api.put({ url: "/peers/self", data: { name } });
 }

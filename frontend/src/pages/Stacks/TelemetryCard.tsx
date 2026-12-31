@@ -1,15 +1,15 @@
 import { IconActivity } from "@tabler/icons-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { getStackTelemetry, setStackTelemetry } from "src/api/backend";
+import { getStackTelemetry, STACK_SENDS, type StackSends, setStackTelemetry } from "src/api/backend";
 import { useUser } from "src/hooks";
-import { T } from "src/locale";
+import { intl, T } from "src/locale";
 import { isAdmin } from "src/modules/Permissions";
 
 /**
- * Whether this stack's metrics go to the observability stack. Shown once there
- * is one, or while the stack is left out; admins decide, everyone who sees the
- * stack sees the answer.
+ * What of this stack goes to the observability stack: metrics and logs, metrics
+ * only, or nothing. Shown once there is one, or while the stack is held back;
+ * admins decide, everyone who sees the stack sees the answer.
  */
 export default function TelemetryCard({ stackId }: { stackId: number }) {
 	const queryClient = useQueryClient();
@@ -20,13 +20,13 @@ export default function TelemetryCard({ stackId }: { stackId: number }) {
 	const [error, setError] = useState("");
 
 	const t = telemetry.data;
-	if (!t || (!t.destinations && t.enabled)) return null;
+	if (!t || (!t.metrics && !t.logs && t.sends === "all")) return null;
 
-	const change = async (enabled: boolean) => {
+	const change = async (sends: StackSends) => {
 		setBusy(true);
 		setError("");
 		try {
-			queryClient.setQueryData(queryKey, await setStackTelemetry(stackId, enabled));
+			queryClient.setQueryData(queryKey, await setStackTelemetry(stackId, sends));
 			queryClient.invalidateQueries({ queryKey: ["observability"] });
 		} catch (e: any) {
 			setError(e.message);
@@ -34,6 +34,7 @@ export default function TelemetryCard({ stackId }: { stackId: number }) {
 		setBusy(false);
 	};
 
+	const where = !t.metrics && !t.logs ? "nowhere" : !t.logs ? "no-logs" : !t.metrics ? "no-metrics" : "help";
 	return (
 		<div className="card mb-4">
 			<div className="card-header">
@@ -44,25 +45,35 @@ export default function TelemetryCard({ stackId }: { stackId: number }) {
 			</div>
 			<div className="card-body">
 				{isAdmin(me?.roles) ? (
-					<label className="form-check form-switch mb-0">
-						<input
-							type="checkbox"
-							className="form-check-input"
-							checked={t.enabled}
+					<label className="d-block">
+						<span className="form-label mb-1 d-block">
+							<T id="observability.sends" />
+						</span>
+						<select
+							className="form-select w-auto"
+							value={t.sends}
 							disabled={busy}
-							onChange={(e) => change(e.target.checked)}
-						/>
-						<span className="form-check-label">
-							<T id="stack.telemetry.send" />
-						</span>
-						<span className="form-check-description">
-							<T id={t.destinations ? "stack.telemetry.help" : "stack.telemetry.nowhere"} />
-						</span>
+							onChange={(e) => change(e.target.value as StackSends)}
+						>
+							{STACK_SENDS.map((sends) => (
+								<option key={sends} value={sends}>
+									{intl.formatMessage({ id: `observability.sends.${sends}` })}
+								</option>
+							))}
+						</select>
+						<small className="form-hint">
+							<T id={`stack.telemetry.${where}`} />
+						</small>
 					</label>
 				) : (
 					<span className="text-secondary">
-						<T id={t.enabled ? "stack.telemetry.on" : "stack.telemetry.off"} />
+						<T id={`stack.telemetry.${t.sends}`} />
 					</span>
+				)}
+				{t.receivesLogs && (
+					<div className="small text-secondary mt-2">
+						<T id={t.sends === "all" ? "observability.receives.anyway" : "observability.receives"} />
+					</div>
 				)}
 				{error && <div className="text-danger mt-2">{error}</div>}
 			</div>
