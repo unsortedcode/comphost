@@ -49,11 +49,30 @@ jobs:
 
       - name: Audit backend and frontend dependencies
         run: |
+          # yarn's exit code adds up the severities it found: 1 info, 2 low,
+          # 4 moderate, 8 high, 16 critical. Its --level only shortens the
+          # printed list, so the code decides here: high and critical fail.
           status=0
           for dir in backend frontend; do
+            # The registry sometimes refuses a request, so try up to 3 times.
+            for attempt in 1 2 3; do
+              code=0
+              out="$(cd "$dir" && yarn audit --groups dependencies 2>&1)" || code=$?
+              if grep -q "vulnerabilities found" <<< "$out"; then break; fi
+              if [ "$attempt" -lt 3 ]; then sleep 15; fi
+            done
             echo "::group::$dir"
-            (cd "$dir" && yarn audit --groups dependencies --level high) || status=1
+            echo "$out"
             echo "::endgroup::"
+            if ! grep -q "vulnerabilities found" <<< "$out"; then
+              echo "::error::$dir: the audit didn't run (exit code $code)"
+              status=1
+            elif [ $((code & 24)) -ne 0 ]; then
+              echo "::error::$dir: dependencies with high or critical vulnerabilities"
+              status=1
+            elif [ "$code" -ne 0 ]; then
+              echo "::warning::$dir: dependencies with vulnerabilities below high"
+            fi
           done
           exit $status
 
